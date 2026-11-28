@@ -8,7 +8,7 @@
   "display": {
     "description": "Use a summon item for the first time",
     "icon": {
-      "id": "minecraft:bone"
+      "id": "succorstadiums:dog_whistle"
     },
     "title": "Endless Companions"
   },

@@ -122,7 +122,7 @@ public class ModAdvancements extends FabricAdvancementProvider {
         AdvancementHolder ENDLESS_COMPANIONS = Advancement.Builder.advancement()
                 .parent(ROOT)
                 .display(
-                        Items.BONE,
+                        ModItems.DOG_WHISTLE,
                         Component.literal("Endless Companions"),
                         Component.literal("Use a summon item for the first time"),
                         null,
