@@ -74,7 +74,7 @@ public class ModAdvancements extends FabricAdvancementProvider {
         AdvancementHolder BABYS_FIRST_ARENA = Advancement.Builder.advancement()
                 .parent(ROOT)
                 .display(
-                        Items.IRON_SWORD,
+                        ModItems.OAK_SWORD,
                         Component.literal("Baby's First Arena"),
                         Component.literal("Complete the first arena"),
                         null,
