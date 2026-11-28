@@ -56,7 +56,7 @@ public class ModEntityAttributes {
         FabricDefaultAttributeRegistry.register(
                 ModEntityTypes.SKELCROW,
                 Stray.createAttributes()
-                        .add(Attributes.MAX_HEALTH, 10D)
+                        .add(Attributes.MAX_HEALTH, 6D)
         );
 
         // Register gray spider entity attributes
