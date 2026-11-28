@@ -56,6 +56,7 @@ public class ModEntityAttributes {
         FabricDefaultAttributeRegistry.register(
                 ModEntityTypes.SKELCROW,
                 Stray.createAttributes()
+                        .add(Attributes.MOVEMENT_SPEED, 0.22D)
                         .add(Attributes.MAX_HEALTH, 6D)
         );
 
