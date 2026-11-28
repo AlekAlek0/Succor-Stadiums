@@ -66,6 +66,7 @@ public class ModEntityAttributes {
                 Spider.createAttributes()
                         .add(Attributes.MOVEMENT_SPEED, 0.27D)
                         .add(Attributes.ATTACK_DAMAGE, 0.75)
+                        .add(Attributes.ARMOR_TOUGHNESS, 1D)
                         .add(Attributes.ATTACK_SPEED, 1.3D)
                         .add(Attributes.MAX_HEALTH, 8D)
                         .add(Attributes.ARMOR, 4D)
