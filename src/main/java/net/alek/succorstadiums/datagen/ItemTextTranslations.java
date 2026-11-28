@@ -115,6 +115,8 @@ public final class ItemTextTranslations {
         lore(b, "rotten_stew", "Cafeteria slop.");
         tooltip(b, "rotten_stew", "§c\uD83C\uDF56 Hunger II | 0:20 | 30%");
         tooltip(b, "chicken_stew", "§c\uD83C\uDF56 Hunger I | 0:20 | 10%");
+        lore(b, "plains_bandage", "Patches you up in seconds!");
+        tooltip(b, "plains_bandage", SP, "%1$s%2$s");
 
         // ---------- Trinkets ----------
         lore(b, "flint_charm", "Flint Charm? I just don't see it.");

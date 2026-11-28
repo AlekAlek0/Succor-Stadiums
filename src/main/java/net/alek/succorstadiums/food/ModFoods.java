@@ -189,4 +189,20 @@ public class ModFoods {
             .consumeSeconds(1.6f)
 
             .build();
+
+    // Create a new food called plains bandage with the following nutrition and saturation and always edible
+    public static final FoodProperties PLAINS_BANDAGE = new FoodProperties.Builder()
+            .nutrition(0)
+            .saturationModifier(0)
+            .alwaysEdible()
+            .build();
+
+    // Create the consumable for the plains bandage with the consume duration and heal consume effect
+    public static final Consumable PLAINS_BANDAGE_CONSUMABLE = Consumables.defaultFood()
+            .consumeSeconds(0.6f)
+
+            .onConsume(new HealConsumeEffect(3.0f))
+
+            .build();
+
 }

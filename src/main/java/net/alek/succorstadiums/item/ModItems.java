@@ -27,6 +27,7 @@ import net.alek.succorstadiums.item.weapons.ranged.OakBowItem;
 import static net.alek.succorstadiums.item.ModToolMaterials.*;
 import net.alek.succorstadiums.item.summons.SummonersCaneItem;
 import net.alek.succorstadiums.item.trinkets.FlintCharmItem;
+import net.alek.succorstadiums.item.foods.PlainsBandageItem;
 import net.alek.succorstadiums.item.summons.DogWhistleItem;
 import net.alek.succorstadiums.item.foods.CreeperSalveItem;
 import net.alek.succorstadiums.item.armor.BaleArmorItem;
@@ -219,6 +220,9 @@ public class ModItems {
     public static final Item ROTTEN_STEW = registerItem("rotten_stew", properties -> new Item(properties.food(ModFoods.ROTTEN_STEW, ModFoods.ROTTEN_STEW_CONSUMABLE)
             .stacksTo(16)));
     public static final Item ROASTED_GRAY_SPIDER_LEG = registerItem("roasted_gray_spider_leg", properties -> new Item(properties.food(ModFoods.ROASTED_GRAY_SPIDER_LEG, ModFoods.ROASTED_GRAY_SPIDER_LEG_CONSUMABLE)));
+    public static final Item PLAINS_BANDAGE = registerItem("plains_bandage",  properties -> new PlainsBandageItem(properties.food(ModFoods.PLAINS_BANDAGE, ModFoods.PLAINS_BANDAGE_CONSUMABLE)
+            .useCooldown(10)
+            .stacksTo(12)));
 
     // Trinket Items
     public static final Item FLINT_CHARM = registerItem("flint_charm", properties -> new FlintCharmItem(properties
