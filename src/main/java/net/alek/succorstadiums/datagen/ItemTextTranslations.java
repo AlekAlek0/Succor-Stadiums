@@ -109,7 +109,7 @@ public final class ItemTextTranslations {
                 "§cSlowness IV | 0:14 | 30%", "§cWeakness I | 0:12 | 65%", "§cParalysis I | 0:08 | 8%");
         lore(b, "mana_paste", "Restores mana in seconds!");
         tooltip(b, "mana_paste", SP, "%3$s%3$s%4$s");
-        lore(b, "creeper_salve", "Patches you up in seconds!");
+        lore(b, "creeper_salve", "Lathered up, you’re good as new!");
         tooltip(b, "creeper_salve", SP, "%1$s%1$s%1$s");
         lore(b, "plant_powder", "DO NOT CONSUME");
         lore(b, "rotten_stew", "Cafeteria slop.");
