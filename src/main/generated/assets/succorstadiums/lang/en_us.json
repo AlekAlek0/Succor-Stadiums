@@ -248,6 +248,7 @@
   "key.succorstadiums.open_backpack": "Open Backpack",
   "key.succorstadiums.open_config": "Open Config Screen",
   "key.succorstadiums.open_mob_arena": "Open Mob Arena GUI",
+  "message.succorstadiums.health_full": "§cHealth is already full",
   "message.succorstadiums.mana_full": "§cMana is already full",
   "message.succorstadiums.no_coins_to_deposit": "§cNo coins left to deposit in pouch",
   "message.succorstadiums.no_coins_to_withdraw": "§cNo coins left to withdraw from pouch",

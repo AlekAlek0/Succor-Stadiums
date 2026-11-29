@@ -128,6 +128,7 @@ public class ModEnglishLangProvider extends FabricLanguageProvider {
         // Gameplay message translations
         translationBuilder.add("death.attack.plant_powder_1", "%1$s tried to consume plant powder");
         translationBuilder.add("death.attack.plant_powder_2", "%1$s just wanted to know what it would do");
+        translationBuilder.add("message.succorstadiums.health_full", "§cHealth is already full");
         translationBuilder.add("message.succorstadiums.mana_full", "§cMana is already full");
         translationBuilder.add("message.succorstadiums.not_enough_mana", "§cInsufficient Mana");
         translationBuilder.add("message.succorstadiums.no_coins_to_deposit", "§cNo coins left to deposit in pouch");
