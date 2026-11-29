@@ -19,7 +19,7 @@ public class CardboardShieldItem extends ShieldItem {
     }
 
     private static Item.Properties configure(Item.Properties properties) {
-        return properties.durability(64)
+        return properties.durability(120)
                 .component(DataComponents.BANNER_PATTERNS, BannerPatternLayers.EMPTY)
                 .equippableUnswappable(EquipmentSlot.OFFHAND)
                 .delayedComponent(DataComponents.BLOCKS_ATTACKS, context -> new BlocksAttacks(
