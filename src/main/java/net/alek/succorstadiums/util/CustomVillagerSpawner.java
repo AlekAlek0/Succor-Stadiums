@@ -211,6 +211,10 @@ public class CustomVillagerSpawner {
                 ModItems.MANA_PASTE, 6,
                 9999999, 0, 0.0F);
 
+        addOffer(offers, ModItems.EMERALD_COIN, 12,
+                ModItems.CARDBOARD_SHIELD, 1,
+                9999999, 0, 0.0F);
+
         // Add villager to the level
         level.addFreshEntity(villager);
     }
