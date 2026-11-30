@@ -44,6 +44,7 @@ public class RoseboundTomeItem extends Item {
     private static final int REGEN_DURATION = 20 * 30; // 30 seconds
     private static final int REGEN_AMPLIFIER = 0; // Regeneration I
     private static final int REGEN_CHECK_INTERVAL = 10; // ticks between ring occupancy checks
+    private static final int PARTICLE_INTERVAL = 20; // ticks between ring particle spawns
 
     private static final Component NOT_ENOUGH_MANA_MESSAGE =
             Component.translatable("message.succorstadiums.not_enough_mana");
@@ -125,10 +126,14 @@ public class RoseboundTomeItem extends Item {
                 return;
             }
 
-            // Increment ticks alive get the center as a 3d vector and spawn ring at the players pos
+            // Increment ticks alive and get the center as a 3d vector
             ticksAlive++;
             Vec3 center = player.position();
-            spawnRing(center);
+
+            // Only spawn the ring particles once every particle interval ticks
+            if (ticksAlive % PARTICLE_INTERVAL == 0) {
+                spawnRing(center);
+            }
 
             // Only check ring occupancy every regen check interval ticks instead of every tick
             if (ticksAlive % REGEN_CHECK_INTERVAL == 0) {
