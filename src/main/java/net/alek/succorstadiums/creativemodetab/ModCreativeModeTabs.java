@@ -116,6 +116,7 @@ public class ModCreativeModeTabs {
                     .displayItems((parameters, output) -> {
                         output.accept(ModItems.FIRECHARGED_CANE);
                         output.accept(ModItems.AQUAONDUIT);
+                        output.accept(ModItems.ROSEBOUND_TOME);
 
 
 
@@ -157,7 +158,6 @@ public class ModCreativeModeTabs {
                     .displayItems((parameters, output) -> {
                         output.accept(ModItems.FLINT_CHARM);
                         output.accept(ModItems.RESURRECTION_AMULET);
-                        output.accept(ModItems.ROSEBOUND_TOME);
 
 
 
