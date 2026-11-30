@@ -45,7 +45,7 @@ public class ModAdvancements extends FabricAdvancementProvider {
                         ModItems.BRENNON_ORE,
                         Component.literal("Succor Stadiums"),
                         Component.literal(""),
-                        Identifier.withDefaultNamespace("gui/advancements/backgrounds/adventure"),
+                        Identifier.withDefaultNamespace("block/hay_block_top"),
                         AdvancementType.TASK,
                         false,
                         false,

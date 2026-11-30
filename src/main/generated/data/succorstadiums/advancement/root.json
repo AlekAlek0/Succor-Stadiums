@@ -6,7 +6,7 @@
   },
   "display": {
     "announce_to_chat": false,
-    "background": "minecraft:gui/advancements/backgrounds/adventure",
+    "background": "minecraft:block/hay_block_top",
     "description": "",
     "icon": {
       "id": "succorstadiums:brennon_ore"
