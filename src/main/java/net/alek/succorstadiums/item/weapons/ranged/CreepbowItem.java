@@ -1,5 +1,6 @@
 package net.alek.succorstadiums.item.weapons.ranged;
 
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.core.particles.ParticleTypes;
@@ -31,9 +32,9 @@ public class CreepbowItem extends BowItem implements ModdedBow {
     private static final int HOLD_AFTER_FULL_CHARGE_TICKS = 30;
     private static final int TRIGGER_TICK = FULL_CHARGE_TICKS + HOLD_AFTER_FULL_CHARGE_TICKS;
 
-    private static final double BLAST_RADIUS = 3.0;
+    private static final double BLAST_RADIUS = 3.5;
     private static final float MOB_DAMAGE = 3.0F;
-    private static final double KNOCKBACK_MULTIPLIER = 1.5;
+    private static final double KNOCKBACK_STRENGTH = 1.5;
 
     private static final double DETONATION_ARROW_DAMAGE = 16.0;
 
@@ -146,30 +147,19 @@ public class CreepbowItem extends BowItem implements ModdedBow {
         );
 
         List<Mob> mobs = level.getEntitiesOfClass(Mob.class, affectedArea, Mob::isAlive);
+        DamageSource damageSource = level.damageSources().explosion(null, source);
+        double radiusSqr = BLAST_RADIUS * BLAST_RADIUS;
 
         for (Mob mob : mobs) {
             Vec3 mobCenter = mob.position().add(0, mob.getBbHeight() / 2.0, 0);
-            double distance = mobCenter.distanceTo(center);
-            if (distance > BLAST_RADIUS) {
+            if (mobCenter.distanceToSqr(center) > radiusSqr) {
                 continue;
             }
 
-            mob.hurtServer(level, level.damageSources().explosion(null, source), MOB_DAMAGE);
-            applyKnockback(mob, center, mobCenter, distance);
+            if (mob.hurtServer(level, damageSource, MOB_DAMAGE)) {
+                mob.knockback(KNOCKBACK_STRENGTH, center.x - mob.getX(), center.z - mob.getZ(), damageSource, MOB_DAMAGE);
+            }
         }
-    }
-
-    private void applyKnockback(Mob mob, Vec3 center, Vec3 mobCenter, double distance) {
-        Vec3 direction = mobCenter.subtract(center);
-        direction = direction.lengthSqr() < 1.0E-4
-                ? new Vec3(0, 1, 0)
-                : direction.normalize();
-
-        double falloff = 1.0 - (distance / BLAST_RADIUS);
-        double strength = falloff * KNOCKBACK_MULTIPLIER;
-
-        mob.setDeltaMovement(mob.getDeltaMovement().add(direction.scale(strength)));
-        mob.hurtMarked = true;
     }
 
     // Return the custom velocity multiplier for ModdedBow interface for mobs
