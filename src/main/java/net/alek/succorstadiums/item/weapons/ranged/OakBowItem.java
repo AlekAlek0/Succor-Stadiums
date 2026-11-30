@@ -22,23 +22,24 @@ public class OakBowItem extends BowItem implements ModdedBow {
     // Vanilla velocity is 3.0F
     private static final float VELOCITY_MULTIPLIER = 2.0F;
 
+    // Vanilla full draw is 20 ticks, this is 10% faster
+    private static final float FULL_CHARGE_TICKS = 18.0F;
+
     @Override
     public boolean releaseUsing(final @NonNull ItemStack itemStack, final @NonNull Level level, final @NonNull LivingEntity entity, final int remainingTime) {
 
-        // Return false if instance is not a player
         if (!(entity instanceof Player player)) {
             return false;
         } else {
 
-            // Get player ammo and if projectile is empty return false
             ItemStack projectile = player.getProjectile(itemStack);
             if (projectile.isEmpty()) {
                 return false;
             } else {
 
-                // Get how long the bow was drawn for and convert that to draw power
+                // Get how long the bow was drawn for, scaled so a shorter draw reaches full power sooner
                 int timeHeld = this.getUseDuration(itemStack, entity) - remainingTime;
-                float pow = getPowerForTime(timeHeld);
+                float pow = getPower(timeHeld);
 
                 // Check power for a minimum power before firing
                 if ((double)pow < 0.1) {
@@ -63,6 +64,12 @@ public class OakBowItem extends BowItem implements ModdedBow {
                 }
             }
         }
+    }
+
+    private static float getPower(int ticksHeld) {
+        float pow = ticksHeld / FULL_CHARGE_TICKS;
+        pow = (pow * pow + pow * 2.0F) / 3.0F;
+        return Math.min(pow, 1.0F);
     }
 
     // Return the custom velocity multiplier for ModdedBow interface for mobs
