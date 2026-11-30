@@ -48,9 +48,6 @@ public class RoseboundTomeItem extends Item {
     private static final Component NOT_ENOUGH_MANA_MESSAGE =
             Component.translatable("message.succorstadiums.not_enough_mana");
 
-    private static final Component OFFHAND_ONLY_MESSAGE =
-            Component.translatable("message.succorstadiums.offhand_only");
-
     // Create the rosebound tome dust particle
     private static final DustParticleOptions ROSEBOUND_TOME_DUST =
             new DustParticleOptions(0xFF1313, 1.0f);
@@ -85,14 +82,6 @@ public class RoseboundTomeItem extends Item {
 
         // Check to see if player is a server player if false return a pass value for the interaction result
         if (!(player instanceof ServerPlayer serverPlayer)) return InteractionResult.PASS;
-
-        // Check if interaction hand is the offhand if no return a pass value for the interaction result
-        if (hand !=  InteractionHand.OFF_HAND) {
-            level.playSound(null, player, SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.UI, 1.0f, 1.0f);
-            player.sendOverlayMessage(OFFHAND_ONLY_MESSAGE);
-            return InteractionResult.FAIL;
-
-        }
 
         // Check if player has enough mana to cast cane
         if (!ManaHelper.consumeMana(player, MANA_COST)) {

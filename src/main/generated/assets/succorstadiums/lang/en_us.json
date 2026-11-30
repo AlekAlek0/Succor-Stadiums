@@ -254,6 +254,5 @@
   "message.succorstadiums.no_coins_to_withdraw": "§cNo coins left to withdraw from pouch",
   "message.succorstadiums.no_summons": "§cYou have no summons spawned",
   "message.succorstadiums.no_target_in_view": "§cNo entity in view to target",
-  "message.succorstadiums.not_enough_mana": "§cInsufficient Mana",
-  "message.succorstadiums.offhand_only": "§cMust be held in the offhand"
+  "message.succorstadiums.not_enough_mana": "§cInsufficient Mana"
 }
