@@ -3,12 +3,21 @@ package net.alek.succorstadiums.item.weapons.ranged;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 import org.jspecify.annotations.NonNull;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.UUID;
+import java.util.Set;
+
+import net.alek.succorstadiums.item.armor.ArachnoCarapaceArmorItem;
 
 // ArachnoCrossbowItem class
 public class ArachnoCrossbowItem extends CrossbowItem {
@@ -25,10 +34,38 @@ public class ArachnoCrossbowItem extends CrossbowItem {
     // Extra charge time on top of vanilla's 1.25s (0.7s = 14 ticks)
     private static final int EXTRA_CHARGE_TICKS = 14;
 
-    // Delay vanilla's charge logic by the extra ticks so loading finishes 0.7s later
+    // Chance per reload for the full set bonus to double reload speed
+    private static final float FAST_RELOAD_CHANCE = 0.125f;
+
+    // Players whose current reload rolled the fast reload bonus (server side only)
+    private static final Set<UUID> FAST_RELOAD_PLAYERS = ConcurrentHashMap.newKeySet();
+
+    // Roll the bonus once when the player starts drawing the crossbow
+    @Override
+    public @NonNull InteractionResult use(@NonNull Level level, @NonNull Player player, @NonNull InteractionHand hand) {
+        if (!level.isClientSide() && !isCharged(player.getItemInHand(hand))) {
+            if (ArachnoCarapaceArmorItem.isWearingFullArachnoSet(player)
+                    && player.getRandom().nextFloat() < FAST_RELOAD_CHANCE) {
+                FAST_RELOAD_PLAYERS.add(player.getUUID());
+            } else {
+                FAST_RELOAD_PLAYERS.remove(player.getUUID());
+            }
+        }
+        return super.use(level, player, hand);
+    }
+
+    // Delay vanilla's charge logic by the extra ticks, and double the charge rate if the bonus rolled
     @Override
     public void onUseTick(@NonNull Level level, @NonNull LivingEntity entity, @NonNull ItemStack itemStack, int ticksRemaining) {
-        super.onUseTick(level, entity, itemStack, ticksRemaining + EXTRA_CHARGE_TICKS);
+        int adjusted = ticksRemaining + EXTRA_CHARGE_TICKS;
+
+        if (entity instanceof ServerPlayer player && FAST_RELOAD_PLAYERS.contains(player.getUUID())) {
+            // elapsed' = 2 * elapsed - extra  ->  total reload time is halved (extra delay included)
+            int useDuration = this.getUseDuration(itemStack, entity);
+            adjusted = 2 * ticksRemaining - useDuration + EXTRA_CHARGE_TICKS;
+        }
+
+        super.onUseTick(level, entity, itemStack, adjusted);
     }
 
     // Remove enchantment glint from item
