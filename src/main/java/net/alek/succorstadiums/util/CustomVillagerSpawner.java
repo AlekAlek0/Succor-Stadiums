@@ -205,8 +205,7 @@ public class CustomVillagerSpawner {
                 ModItems.CREEPER_SALVE, 3,
                 9999999, 0, 0.0F);
 
-        addOffer(offers, ModItems.EMERALD_COIN, 6,
-                ModItems.MAGIC_FLESH, 2,
+        addOffer(offers, ModItems.MAGIC_FLESH, 3,
                 ModItems.MANA_PASTE, 6,
                 9999999, 0, 0.0F);
 
