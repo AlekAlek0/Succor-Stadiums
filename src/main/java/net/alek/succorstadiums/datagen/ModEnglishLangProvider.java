@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import java.util.concurrent.CompletableFuture;
 import org.jspecify.annotations.NonNull;
 
+import net.alek.succorstadiums.block.ModBlocks;
 import net.alek.succorstadiums.item.ModItems;
 
 // ModEnglishLangProvider class
@@ -23,6 +24,7 @@ public class ModEnglishLangProvider extends FabricLanguageProvider {
     public void generateTranslations(HolderLookup.@NonNull Provider holderLookup, FabricLanguageProvider.@NonNull TranslationBuilder translationBuilder) {
 
         // Creative Mode Tab translations
+        translationBuilder.add("creativemodetab.succorstadiums.succor_stadium_blocks", "Succor Stadium Blocks");
         translationBuilder.add("creativemodetab.succorstadiums.succor_stadium_items", "Succor Stadium Items");
         translationBuilder.add("creativemodetab.succorstadiums.succor_stadium_armor", "Succor Stadium Armor");
         translationBuilder.add("creativemodetab.succorstadiums.succor_stadium_melee", "Succor Stadium Melee");
@@ -32,6 +34,9 @@ public class ModEnglishLangProvider extends FabricLanguageProvider {
         translationBuilder.add("creativemodetab.succorstadiums.succor_stadium_foods", "Succor Stadium Food");
         translationBuilder.add("creativemodetab.succorstadiums.succor_stadium_equipment", "Succor Stadium Equipment");
         translationBuilder.add("creativemodetab.succorstadiums.succor_stadium_summons", "Succor Stadium Summons");
+
+        // Block translations
+        translationBuilder.add(ModBlocks.ENHANCEMENT_ANVIL, "Enhancement Anvil");
 
         // Item translations
         translationBuilder.add(ModItems.BRENNON_ORE, "Brennon Ore");

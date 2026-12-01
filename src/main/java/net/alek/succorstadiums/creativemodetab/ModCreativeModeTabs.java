@@ -9,11 +9,27 @@ import net.minecraft.core.Registry;
 
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 
+import net.alek.succorstadiums.block.ModBlocks;
 import net.alek.succorstadiums.SuccorStadiums;
 import net.alek.succorstadiums.item.ModItems;
 
+
 // Mod creative mode tabs class
 public class ModCreativeModeTabs {
+
+
+    // Create a new creative mode tab for succor stadium blocks with the given namespace identifier
+    public static final CreativeModeTab SUCCOR_STADIUM_BLOCK_TAB = Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB,
+            Identifier.fromNamespaceAndPath(SuccorStadiums.MOD_ID, "succor_stadium_blocks"),
+
+            // Set the icon, title, and items for the creative tab menu
+            FabricCreativeModeTab.builder().icon(() -> new ItemStack(ModBlocks.ENHANCEMENT_ANVIL))
+                    .title(Component.translatable("creativemodetab.succorstadiums.succor_stadium_blocks"))
+                    .displayItems((parameters, output) -> {
+                        output.accept(ModBlocks.ENHANCEMENT_ANVIL);
+
+
+                    }).build());
 
     // Create a new creative mode tab for succor stadium items with the given namespace identifier
     public static final CreativeModeTab SUCCOR_STADIUM_ITEM_TAB = Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB,

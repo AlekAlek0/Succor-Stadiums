@@ -5,6 +5,7 @@ import net.alek.succorstadiums.advancement.criterion.summon.SummonItemHandler;
 import net.alek.succorstadiums.arena.ArenaSessionManager;
 import net.alek.succorstadiums.arena.MobArenaManager;
 import net.alek.succorstadiums.attachment.ModAttachments;
+import net.alek.succorstadiums.block.ModBlocks;
 import net.alek.succorstadiums.command.ModCommands;
 import net.alek.succorstadiums.component.*;
 import net.alek.succorstadiums.creativemodetab.ModCreativeModeTabs;
@@ -60,6 +61,7 @@ public class SuccorStadiums implements ModInitializer {
 		ModCommands.registerModCommands();
 		ModSounds.registerModSounds();
 		ModEffects.registerModEffects();
+		ModBlocks.registerModBlocks();
 		ModItems.registerModItems();
 		ModComponents.registerModComponents();
 		ModConsumeEffects.registerModConsumeEffects();
