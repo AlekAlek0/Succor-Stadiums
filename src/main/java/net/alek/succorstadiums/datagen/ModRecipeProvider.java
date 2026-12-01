@@ -154,9 +154,9 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                 shaped(RecipeCategory.FOOD, ModItems.ROTTEN_STEW)
                         .pattern("xxx")
                         .pattern(" p ")
-                        .define('x', Items.ROTTEN_FLESH)
+                        .define('x', ModItems.SUNBURNT_FLESH)
                         .define('p', ModItems.BONE_BROTH)
-                        .unlockedBy(getHasName(Items.ROTTEN_FLESH), has(Items.ROTTEN_FLESH))
+                        .unlockedBy(getHasName(ModItems.SUNBURNT_FLESH), has(ModItems.SUNBURNT_FLESH))
                         .unlockedBy(getHasName(ModItems.BONE_BROTH), has(ModItems.BONE_BROTH))
                         .save(output);
 

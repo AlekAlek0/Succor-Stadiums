@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "key": {
     "p": "succorstadiums:bone_broth",
-    "x": "minecraft:rotten_flesh"
+    "x": "succorstadiums:sunburnt_flesh"
   },
   "pattern": [
     "xxx",
