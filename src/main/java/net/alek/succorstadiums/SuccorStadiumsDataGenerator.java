@@ -21,6 +21,7 @@ public class SuccorStadiumsDataGenerator implements DataGeneratorEntrypoint {
 		pack.addProvider(ModBlockLootTableProvider::new);
 		pack.addProvider(ModEntityLootTableProvider::new);
 		pack.addProvider(ModEnglishLangProvider::new);
+		pack.addProvider(ModBlockTagsProvider::new);
 		pack.addProvider(ModItemTagProvider::new);
 		pack.addProvider(ModEnchantmentGenerator::new);
 		pack.addProvider(ModDamageTypeProvider::new);

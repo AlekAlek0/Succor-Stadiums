@@ -21,8 +21,8 @@ public class ModBlocks {
 
     public static final Block ENHANCEMENT_ANVIL = registerBlock("enhancement_anvil",
             properties -> new EnhancementAnvilBlock(properties
-                    .strength(4.0F)
                     .requiresCorrectToolForDrops()
+                    .strength(5.0F, 1200.0F)
                     .sound(SoundType.ANVIL)));
 
 
