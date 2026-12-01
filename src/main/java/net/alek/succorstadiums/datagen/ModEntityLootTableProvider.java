@@ -56,7 +56,7 @@ public class ModEntityLootTableProvider extends SimpleFabricLootTableSubProvider
 
         exporter.accept(ModLootTables.FARMBIE_LOOT,
                 LootTable.lootTable()
-                        // 75% chance to drop 0-4 rotten flesh
+                        // 75% chance to drop 0-4 sunburnt flesh
                         .withPool(
                                 LootPool.lootPool()
                                         .when(LootItemRandomChanceCondition.randomChance(0.75f))
@@ -90,7 +90,7 @@ public class ModEntityLootTableProvider extends SimpleFabricLootTableSubProvider
 
         exporter.accept(ModLootTables.FARMBIE_BLUE_LOOT,
                 LootTable.lootTable()
-                        // 75% chance to drop 0-5 rotten flesh
+                        // 75% chance to drop 0-5 sun burnt flesh
                         .withPool(
                                 LootPool.lootPool()
                                         .when(LootItemRandomChanceCondition.randomChance(0.75f))
