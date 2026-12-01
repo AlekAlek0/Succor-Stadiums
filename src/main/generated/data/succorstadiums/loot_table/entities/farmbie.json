@@ -21,7 +21,7 @@
               "function": "minecraft:set_count"
             }
           ],
-          "name": "minecraft:rotten_flesh"
+          "name": "succorstadiums:sunburnt_flesh"
         }
       ],
       "rolls": 1.0

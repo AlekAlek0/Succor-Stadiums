@@ -61,7 +61,7 @@ public class ModEntityLootTableProvider extends SimpleFabricLootTableSubProvider
                                 LootPool.lootPool()
                                         .when(LootItemRandomChanceCondition.randomChance(0.75f))
                                         .add(
-                                                LootItem.lootTableItem(Items.ROTTEN_FLESH)
+                                                LootItem.lootTableItem(ModItems.SUNBURNT_FLESH)
                                                         .apply(SetItemCountFunction.setCount(
                                                                 UniformGenerator.between(0, 4)))
                                         )
@@ -95,7 +95,7 @@ public class ModEntityLootTableProvider extends SimpleFabricLootTableSubProvider
                                 LootPool.lootPool()
                                         .when(LootItemRandomChanceCondition.randomChance(0.75f))
                                         .add(
-                                                LootItem.lootTableItem(Items.ROTTEN_FLESH)
+                                                LootItem.lootTableItem(ModItems.SUNBURNT_FLESH)
                                                         .apply(SetItemCountFunction.setCount(
                                                                 UniformGenerator.between(0, 5)))
                                         )
