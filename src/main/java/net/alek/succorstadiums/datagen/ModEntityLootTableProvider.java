@@ -158,6 +158,32 @@ public class ModEntityLootTableProvider extends SimpleFabricLootTableSubProvider
                         )
         );
 
+        exporter.accept(ModLootTables.SKELCROW_LOOT,
+                LootTable.lootTable()
+                        // 83% chance to drop 0-3 gray spider eyes
+                        .withPool(
+                                LootPool.lootPool()
+                                        .when(LootItemRandomChanceCondition.randomChance(0.83f))
+                                        .add(
+                                                LootItem.lootTableItem(Items.BONE)
+                                                        .apply(SetItemCountFunction.setCount(
+                                                                        UniformGenerator.between(0, 3)
+                                                                )
+                                                        )
+                                        )
+                        )
+                        // 95% chance to drop 0-2 bale arrows
+                        .withPool(
+                                LootPool.lootPool()
+                                        .when(LootItemRandomChanceCondition.randomChance(0.95f))
+                                        .add(
+                                                LootItem.lootTableItem(ModItems.BALE_ARROW)
+                                                        .apply(SetItemCountFunction.setCount(
+                                                                UniformGenerator.between(0, 2)))
+                                        )
+                        )
+        );
+
         exporter.accept(ModLootTables.GRAY_SPIDER_LOOT,
                 LootTable.lootTable()
                         // 35% chance to drop 1-3 gray spider eyes
