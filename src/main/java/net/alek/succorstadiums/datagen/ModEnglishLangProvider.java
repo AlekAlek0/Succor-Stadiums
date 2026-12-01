@@ -53,6 +53,7 @@ public class ModEnglishLangProvider extends FabricLanguageProvider {
         translationBuilder.add(ModItems.GRAY_SPIDER_LEG, "Gray Spider Leg");
         translationBuilder.add(ModItems.PLANT_FIBER, "Plant Fiber");
         translationBuilder.add(ModItems.SUNBURNT_FLESH, "Sunburnt Flesh");
+        translationBuilder.add(ModItems.BLUE_CLOTH_SCRAP, "Blue Cloth Scrap");
 
         // Armor translations
         translationBuilder.add(ModItems.BALE_HELMET, "§fBale Bucket");
