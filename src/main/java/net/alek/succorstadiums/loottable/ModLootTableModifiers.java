@@ -33,12 +33,12 @@ public class ModLootTableModifiers {
     public static void registerModLootTableModifiers() {
         LootTableEvents.MODIFY.register((key, tableBuilder, source, registries) -> {
             if (source.isBuiltin() && key.equals(ZOMBIE_LOOT)) {
-                // 66% chance to drop 3-5 rotten flesh
+                // 66% chance to drop 3-5 sunburnt flesh
                 tableBuilder.withPool(
                         LootPool.lootPool()
                                 .when(LootItemRandomChanceCondition.randomChance(0.66f))
                                 .add(
-                                        LootItem.lootTableItem(Items.ROTTEN_FLESH)
+                                        LootItem.lootTableItem(ModItems.SUNBURNT_FLESH)
                                                 .apply(SetItemCountFunction.setCount(
                                                         UniformGenerator.between(3, 5)))
                                 )
