@@ -54,6 +54,7 @@ public class ModCreativeModeTabs {
                         output.accept(ModItems.PLANT_FIBER);
                         output.accept(ModItems.SUNBURNT_FLESH);
                         output.accept(ModItems.BLUE_CLOTH_SCRAP);
+                        output.accept(ModItems.RED_CLOTH_SCRAP);
 
 
                     }).build());
