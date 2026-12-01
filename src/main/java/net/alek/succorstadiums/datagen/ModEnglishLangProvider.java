@@ -161,6 +161,7 @@ public class ModEnglishLangProvider extends FabricLanguageProvider {
         translationBuilder.add("key.succorstadiums.coin.pouch_transfer_modifier", "Coin Pouch Transfer Modifier");
 
         // Mod container translations
+        translationBuilder.add("container.succorstadiums.enhancement_anvil", "Enhance Equipment");
         translationBuilder.add("container.succorstadiums.backpack", "Backpack");
         translationBuilder.add("container.succorstadiums.plains_coin_pouch", "Plains Coin Pouch");
 

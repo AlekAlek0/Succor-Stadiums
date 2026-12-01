@@ -18,6 +18,7 @@ import net.alek.succorstadiums.item.armor.ArachnoCarapaceArmorItem;
 import net.alek.succorstadiums.item.summons.DogWhistleItem;
 import net.alek.succorstadiums.loottable.ModLootTableModifiers;
 import net.alek.succorstadiums.mana.ManaRegenHandler;
+import net.alek.succorstadiums.menu.ModMenus;
 import net.alek.succorstadiums.network.arena.*;
 import net.alek.succorstadiums.network.backpack.BackpackPacketHandler;
 import net.alek.succorstadiums.network.backpack.OpenBackpackPayload;
@@ -64,6 +65,7 @@ public class SuccorStadiums implements ModInitializer {
 		ModBlocks.registerModBlocks();
 		ModItems.registerModItems();
 		ModComponents.registerModComponents();
+		ModMenus.registerModMenus();
 		ModConsumeEffects.registerModConsumeEffects();
 		ModCriteria.registerModCriteria();
 		ModParticles.registerModParticles();

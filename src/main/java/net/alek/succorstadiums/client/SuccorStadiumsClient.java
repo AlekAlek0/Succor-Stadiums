@@ -1,9 +1,11 @@
 package net.alek.succorstadiums.client;
 
+
 import net.minecraft.client.renderer.special.SpecialModelRenderers;
 import net.minecraft.client.model.object.equipment.ShieldModel;
 import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
@@ -29,12 +31,14 @@ import net.alek.succorstadiums.network.arena.OpenMobArenaPayload;
 import net.alek.succorstadiums.network.arena.AdvancementIdCache;
 import net.alek.succorstadiums.client.render.entity.monsters.*;
 import net.alek.succorstadiums.client.render.entity.items.*;
+import net.alek.succorstadiums.screen.EnhancementScreen;
 import net.alek.succorstadiums.client.tooltip.ItemLore;
 import net.alek.succorstadiums.particle.ModParticles;
 import net.alek.succorstadiums.entity.ModEntityTypes;
 import net.alek.succorstadiums.screen.mobarenagui.*;
 import net.alek.succorstadiums.network.item.armor.*;
 import net.alek.succorstadiums.item.ModItems;
+import net.alek.succorstadiums.menu.ModMenus;
 
 // SuccorStadiumsClient class
 public class SuccorStadiumsClient implements ClientModInitializer {
@@ -69,6 +73,8 @@ public class SuccorStadiumsClient implements ClientModInitializer {
         MobArenaScreenHandler.register();
         ArenaRadiusRenderer.register();
         ItemLore.register();
+
+        MenuScreens.register(ModMenus.ENHANCEMENT, EnhancementScreen::new);
 
         ClientPlayNetworking.registerGlobalReceiver(ResurrectionAmuletPayload.TYPE, (payload, context) -> context.client().execute(() -> {
             ItemStack stack = new ItemStack(ModItems.RESURRECTION_AMULET);
