@@ -1,5 +1,6 @@
 package net.alek.succorstadiums.menu;
 
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.entity.player.Inventory;
@@ -15,6 +16,9 @@ import net.alek.succorstadiums.block.ModBlocks;
 
 // EnhancementMenu class
 public class EnhancementMenu extends AbstractContainerMenu {
+
+    private static final Identifier MATERIAL_SLOT_ICON =
+            Identifier.fromNamespaceAndPath("succorstadiums", "slot/enhancement_material");
 
     private final ContainerLevelAccess access;
     private final Container inputs = new SimpleContainer(2) {
@@ -35,7 +39,14 @@ public class EnhancementMenu extends AbstractContainerMenu {
         this.access = access;
 
         this.addSlot(new Slot(inputs, 0, 8, 48));
-        this.addSlot(new Slot(inputs, 1, 44, 48));
+        this.addSlot(new Slot(inputs, 1, 44, 48) {
+
+            @Override
+            public Identifier getNoItemIcon() {
+                return MATERIAL_SLOT_ICON;
+            }
+        });
+
         Container result = new SimpleContainer(1);
         this.addSlot(new Slot(result, 0, 98, 48) {
             @Override
