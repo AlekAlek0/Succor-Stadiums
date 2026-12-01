@@ -160,13 +160,14 @@ public class ModEntityLootTableProvider extends SimpleFabricLootTableSubProvider
 
         exporter.accept(ModLootTables.GRAY_SPIDER_LOOT,
                 LootTable.lootTable()
-                        // 100% chance to drop 0-2 gray spider eyes
+                        // 35% chance to drop 1-3 gray spider eyes
                         .withPool(
                                 LootPool.lootPool()
+                                        .when(LootItemRandomChanceCondition.randomChance(0.35f))
                                         .add(
                                                 LootItem.lootTableItem(ModItems.GRAY_SPIDER_EYE)
                                                         .apply(SetItemCountFunction.setCount(
-                                                                        UniformGenerator.between(0, 2)
+                                                                        UniformGenerator.between(1, 3)
                                                                 )
                                                         )
                                         )
