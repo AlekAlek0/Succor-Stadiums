@@ -33,12 +33,12 @@ public class ModLootTableModifiers {
     public static void registerModLootTableModifiers() {
         LootTableEvents.MODIFY.register((key, tableBuilder, source, registries) -> {
             if (source.isBuiltin() && key.equals(ZOMBIE_LOOT)) {
-                // 66% chance to drop 3-5 sunburnt flesh
+                // 66% chance to drop 3-5 rotten flesh
                 tableBuilder.withPool(
                         LootPool.lootPool()
                                 .when(LootItemRandomChanceCondition.randomChance(0.66f))
                                 .add(
-                                        LootItem.lootTableItem(ModItems.SUNBURNT_FLESH)
+                                        LootItem.lootTableItem(Items.ROTTEN_FLESH)
                                                 .apply(SetItemCountFunction.setCount(
                                                         UniformGenerator.between(3, 5)))
                                 )
@@ -55,10 +55,10 @@ public class ModLootTableModifiers {
                                                         UniformGenerator.between(0, 2)))
                                 )
                 );
-                // 5% chance to drop 2-4 spider carapace
+                // 7% chance to drop 2-4 spider carapace
                 tableBuilder.withPool(
                         LootPool.lootPool()
-                                .when(LootItemRandomChanceCondition.randomChance(0.05f))
+                                .when(LootItemRandomChanceCondition.randomChance(0.07f))
                                 .add(
                                         LootItem.lootTableItem(ModItems.SPIDER_CARAPACE)
                                                 .apply(SetItemCountFunction.setCount(
