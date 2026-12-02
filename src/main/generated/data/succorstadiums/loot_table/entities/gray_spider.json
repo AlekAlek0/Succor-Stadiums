@@ -2,12 +2,6 @@
   "type": "minecraft:entity",
   "pools": [
     {
-      "conditions": [
-        {
-          "chance": 0.35,
-          "condition": "minecraft:random_chance"
-        }
-      ],
       "entries": [
         {
           "type": "minecraft:item",
@@ -15,8 +9,8 @@
             {
               "count": {
                 "type": "minecraft:uniform",
-                "max": 3.0,
-                "min": 1.0
+                "max": 2.0,
+                "min": 0.0
               },
               "function": "minecraft:set_count"
             }
@@ -29,7 +23,7 @@
     {
       "conditions": [
         {
-          "chance": 0.2,
+          "chance": 0.35,
           "condition": "minecraft:random_chance"
         }
       ],

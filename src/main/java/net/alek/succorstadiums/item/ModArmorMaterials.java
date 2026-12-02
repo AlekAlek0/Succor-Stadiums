@@ -22,8 +22,9 @@ public class ModArmorMaterials {
     // Create registries for armor
     public static final ResourceKey<EquipmentAsset> BALE_ARMOR_KEY = ResourceKey.create(REGISTRY_KEY, Identifier.fromNamespaceAndPath(SuccorStadiums.MOD_ID, "bale_armor"));
     public static final ResourceKey<EquipmentAsset> ARACHNO_CARAPACE_ARMOR_KEY = ResourceKey.create(REGISTRY_KEY, Identifier.fromNamespaceAndPath(SuccorStadiums.MOD_ID, "arachno_carapace_armor"));
-    public static final ResourceKey<EquipmentAsset> ARMOR_OF_THE_FOREST_KEY = ResourceKey.create(REGISTRY_KEY, Identifier.fromNamespaceAndPath(SuccorStadiums.MOD_ID, "armor_of_the_forest"));
     public static final ResourceKey<EquipmentAsset> NANNER_WADERS_KEY = ResourceKey.create(REGISTRY_KEY, Identifier.fromNamespaceAndPath(SuccorStadiums.MOD_ID, "nanner_water_waders"));
+    public static final ResourceKey<EquipmentAsset> ARMOR_OF_THE_FOREST_KEY = ResourceKey.create(REGISTRY_KEY, Identifier.fromNamespaceAndPath(SuccorStadiums.MOD_ID, "armor_of_the_forest"));
+    public static final ResourceKey<EquipmentAsset> RED_CLOTH_ARMOR_KEY = ResourceKey.create(REGISTRY_KEY, Identifier.fromNamespaceAndPath(SuccorStadiums.MOD_ID, "red_cloth_armor"));
 
     // Create bale armor material
     public static final ArmorMaterial BALE_ARMOR_MATERIAL = new ArmorMaterial(0,
@@ -44,5 +45,10 @@ public class ModArmorMaterials {
     public static final ArmorMaterial ARMOR_OF_THE_FOREST_ARMOR_MATERIAL = new ArmorMaterial(0,
             ArmorMaterials.makeDefense(0,0,0,0, 0),
             25, SoundEvents.ARMOR_EQUIP_COPPER, 1.0f, 0.2f, null, ARMOR_OF_THE_FOREST_KEY);
+
+    // Create red cloth armor material
+    public static final ArmorMaterial RED_CLOTH_ARMOR_MATERIAL = new ArmorMaterial(0,
+            ArmorMaterials.makeDefense(1,2,2,1, 0),
+            25, Holder.direct(SoundEvents.WOOL_HIT), 0.0f, 0.0f, null, RED_CLOTH_ARMOR_KEY);
 
 }

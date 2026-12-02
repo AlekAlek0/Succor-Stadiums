@@ -21,6 +21,12 @@
       "rolls": 1.0
     },
     {
+      "conditions": [
+        {
+          "chance": 0.66,
+          "condition": "minecraft:random_chance"
+        }
+      ],
       "entries": [
         {
           "type": "minecraft:item",

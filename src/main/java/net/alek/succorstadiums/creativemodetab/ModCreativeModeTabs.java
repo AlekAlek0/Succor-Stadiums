@@ -81,6 +81,10 @@ public class ModCreativeModeTabs {
                         output.accept(ModItems.CHESTPLATE_OF_THE_FOREST);
                         output.accept(ModItems.LEGGINGS_OF_THE_FOREST);
                         output.accept(ModItems.BOOTS_OF_THE_FOREST);
+                        output.accept(ModItems.RED_CLOTH_HOOD);
+                        output.accept(ModItems.RED_CLOTH_ROBE);
+                        output.accept(ModItems.RED_CLOTH_PANTS);
+                        output.accept(ModItems.RED_CLOTH_SHOES);
 
 
 

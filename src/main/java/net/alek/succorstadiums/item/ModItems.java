@@ -28,6 +28,7 @@ import static net.alek.succorstadiums.item.ModToolMaterials.*;
 import net.alek.succorstadiums.item.summons.SummonersCaneItem;
 import net.alek.succorstadiums.item.trinkets.FlintCharmItem;
 import net.alek.succorstadiums.item.foods.PlainsBandageItem;
+import net.alek.succorstadiums.item.armor.RedClothArmorItem;
 import net.alek.succorstadiums.item.summons.DogWhistleItem;
 import net.alek.succorstadiums.item.foods.CreeperSalveItem;
 import net.alek.succorstadiums.item.armor.BaleArmorItem;
@@ -124,6 +125,18 @@ public class ModItems {
                             .durability(328),
             ArmorType.BOOTS
     ));
+
+    public static final Item RED_CLOTH_HOOD = registerItem("red_cloth_hood", properties -> new RedClothArmorItem(
+            RED_CLOTH_ARMOR_MATERIAL, ArmorType.HELMET, properties));
+
+    public static final Item RED_CLOTH_ROBE = registerItem("red_cloth_robe", properties -> new RedClothArmorItem(
+            RED_CLOTH_ARMOR_MATERIAL, ArmorType.CHESTPLATE, properties));
+
+    public static final Item RED_CLOTH_PANTS = registerItem("red_cloth_pants", properties -> new RedClothArmorItem(
+            RED_CLOTH_ARMOR_MATERIAL, ArmorType.LEGGINGS, properties));
+
+    public static final Item RED_CLOTH_SHOES = registerItem("red_cloth_shoes", properties -> new RedClothArmorItem(
+            RED_CLOTH_ARMOR_MATERIAL, ArmorType.BOOTS, properties));
 
     // Melee Weapon Items
     public static final Item BEAN_POLE = registerItem("bean_pole", properties -> new BeanPoleItem(

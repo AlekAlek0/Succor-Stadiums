@@ -1,7 +1,7 @@
 // 26.2	-999999999-01-01T00:00:00	Succor Stadiums/minecraft:entity Loot Table
-d0c138ab63fc3b7c9ed82fbfe5161cb378790ed5 data/succorstadiums/loot_table/entities/banana_slime.json
+5bddca8665f4438444f590ddf62faa4e1b9c3788 data/succorstadiums/loot_table/entities/banana_slime.json
 6a78acef88f9b79f7e75804510e384bd68501b10 data/succorstadiums/loot_table/entities/farmbie.json
 72f6b1d3140d5036f313b3a95ed7b3fd74da6e32 data/succorstadiums/loot_table/entities/farmbie_blue.json
-43a82b4a90ede23eb71c14f0250ed200537b8c24 data/succorstadiums/loot_table/entities/grass_creeper.json
-50175e6e7a388ce597abe3c8fa070230c17fd304 data/succorstadiums/loot_table/entities/gray_spider.json
+7e69001c9dfb53be6086a357d743e84620ec466f data/succorstadiums/loot_table/entities/grass_creeper.json
+24342f5c475a600dc452b9cb184861a85057b232 data/succorstadiums/loot_table/entities/gray_spider.json
 6740d00a8e16717e8620432139d4ef10fb81ebb2 data/succorstadiums/loot_table/entities/skelcrow.json

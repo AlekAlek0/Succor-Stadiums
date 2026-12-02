@@ -71,6 +71,10 @@ public class ModEnglishLangProvider extends FabricLanguageProvider {
         translationBuilder.add(ModItems.CHESTPLATE_OF_THE_FOREST, "§2Chestplate Of The Forest");
         translationBuilder.add(ModItems.LEGGINGS_OF_THE_FOREST, "§2Leggings Of The Forest");
         translationBuilder.add(ModItems.BOOTS_OF_THE_FOREST, "§2Boots Of The Forest");
+        translationBuilder.add(ModItems.RED_CLOTH_HOOD, "Red Cloth Hood");
+        translationBuilder.add(ModItems.RED_CLOTH_ROBE, "Red Cloth Robe");
+        translationBuilder.add(ModItems.RED_CLOTH_PANTS, "Red Cloth Pants");
+        translationBuilder.add(ModItems.RED_CLOTH_SHOES, "Red Cloth Shoes");
 
         // Melee Weapon translations
         translationBuilder.add(ModItems.BEAN_POLE, "10ft Beanpole");

@@ -69,6 +69,11 @@ public class ModModelProvider extends FabricModelProvider {
         itemModelGenerators.generateFlatItem(ModItems.LEGGINGS_OF_THE_FOREST, ModelTemplates.FLAT_ITEM);
         itemModelGenerators.generateFlatItem(ModItems.BOOTS_OF_THE_FOREST, ModelTemplates.FLAT_ITEM);
 
+        itemModelGenerators.generateFlatItem(ModItems.RED_CLOTH_HOOD, ModelTemplates.FLAT_ITEM);
+        itemModelGenerators.generateFlatItem(ModItems.RED_CLOTH_ROBE, ModelTemplates.FLAT_ITEM);
+        itemModelGenerators.generateFlatItem(ModItems.RED_CLOTH_PANTS, ModelTemplates.FLAT_ITEM);
+        itemModelGenerators.generateFlatItem(ModItems.RED_CLOTH_SHOES, ModelTemplates.FLAT_ITEM);
+
         // Melee weapon datagen
         itemModelGenerators.generateFlatItem(ModItems.BEAN_POLE, ModelTemplates.FLAT_HANDHELD_ITEM);
         itemModelGenerators.generateFlatItem(ModItems.BONE_DAGGER, ModelTemplates.FLAT_HANDHELD_ITEM);
