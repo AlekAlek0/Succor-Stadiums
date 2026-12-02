@@ -53,6 +53,7 @@ public final class ItemTextTranslations {
         lore(b, "banana_branch", "The Banana must remain unharmed.");
         lore(b, "blue_cloth_scrap", "Combine with red cloth scrap in crafting.");
         lore(b, "red_cloth_scrap", "Used in various crafting recipes.");
+        lore(b, "purple_cloth_scrap", "Magically infused Cloth!");
 
         // ---------- Armor ----------
         lore(b, "bale_helmet", "Why a bale bucket you may ask... well it sounded nice.");

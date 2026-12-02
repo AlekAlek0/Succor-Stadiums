@@ -55,6 +55,7 @@ public class ModEnglishLangProvider extends FabricLanguageProvider {
         translationBuilder.add(ModItems.SUNBURNT_FLESH, "Sunburnt Flesh");
         translationBuilder.add(ModItems.BLUE_CLOTH_SCRAP, "Blue Cloth Scrap");
         translationBuilder.add(ModItems.RED_CLOTH_SCRAP, "Red Cloth Scrap");
+        translationBuilder.add(ModItems.PURPLE_CLOTH_SCRAP, "Purple Cloth Scrap");
 
         // Armor translations
         translationBuilder.add(ModItems.BALE_HELMET, "§fBale Bucket");

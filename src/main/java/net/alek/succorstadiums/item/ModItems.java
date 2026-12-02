@@ -57,6 +57,7 @@ public class ModItems {
     public static final Item SUNBURNT_FLESH = registerItem("sunburnt_flesh", Item::new);
     public static final Item BLUE_CLOTH_SCRAP = registerItem("blue_cloth_scrap", Item::new);
     public static final Item RED_CLOTH_SCRAP = registerItem("red_cloth_scrap", Item::new);
+    public static final Item PURPLE_CLOTH_SCRAP = registerItem("purple_cloth_scrap", Item::new);
 
     // Armor Items
     public static final Item BALE_HELMET = registerItem("bale_helmet",
