@@ -17,6 +17,8 @@ public final class ItemTextTranslations {
             "arachno_carapace_helmet", "arachno_carapace_chestplate", "arachno_carapace_leggings", "arachno_carapace_boots");
     private static final List<String> FOREST_ARMOR = List.of(
             "helm_of_the_forest", "chestplate_of_the_forest", "leggings_of_the_forest", "boots_of_the_forest");
+    private static final List<String> RED_CLOTH_ARMOR = List.of(
+            "red_cloth_hood", "red_cloth_robe", "red_cloth_pants", "red_cloth_shoes");
 
     private ItemTextTranslations() {}
 
@@ -81,6 +83,7 @@ public final class ItemTextTranslations {
         lore(b, "red_cloth_robe", "Hand made Red Cloth Robe.");
         lore(b, "red_cloth_pants", "Made using the clothes of the dead!");
         lore(b, "red_cloth_shoes", "Barely Functional.");
+        tooltip(b, RED_CLOTH_ARMOR, SP, "§5Full Set Bonus:", "§9+4 Max Mana", "§b-20s Rosebound Tome Cooldown");
 
         // ---------- Melee ----------
         lore(b, "bean_pole", "I wouldn't even touch you with a...");
