@@ -54,6 +54,16 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                         .unlockedBy(getHasName(Items.BOWL), has(Items.BOWL))
                         .save(output);
 
+                // Purple Cloth Scrap Recipe
+                shapeless(RecipeCategory.MISC, ModItems.PURPLE_CLOTH_SCRAP, 4)
+                        .requires(ModItems.RED_CLOTH_SCRAP, 2)
+                        .requires(ModItems.BLUE_CLOTH_SCRAP, 2)
+                        .requires(ModItems.MAGIC_FLESH)
+                        .unlockedBy(getHasName(ModItems.RED_CLOTH_SCRAP), has(ModItems.RED_CLOTH_SCRAP))
+                        .unlockedBy(getHasName(ModItems.BLUE_CLOTH_SCRAP), has(ModItems.BLUE_CLOTH_SCRAP))
+                        .unlockedBy(getHasName(ModItems.MAGIC_FLESH), has(ModItems.MAGIC_FLESH))
+                        .save(output);
+
                 // ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
                 // ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
                 // ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------

@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "succorstadiums:red_cloth_scrap",
+    "succorstadiums:red_cloth_scrap",
+    "succorstadiums:blue_cloth_scrap",
+    "succorstadiums:blue_cloth_scrap",
+    "succorstadiums:magic_flesh"
+  ],
+  "result": {
+    "count": 4,
+    "id": "succorstadiums:purple_cloth_scrap"
+  }
+}
