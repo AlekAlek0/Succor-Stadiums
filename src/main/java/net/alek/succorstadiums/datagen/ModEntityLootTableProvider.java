@@ -30,26 +30,16 @@ public class ModEntityLootTableProvider extends SimpleFabricLootTableSubProvider
     @Override
     public void generate(BiConsumer<ResourceKey<LootTable>, LootTable.Builder> exporter) {
 
+        // 33% chance to drop 2-4 lapis lazuli
         exporter.accept(ModLootTables.BANANA_SLIME_LOOT,
                 LootTable.lootTable()
-                        // 10% chance to drop 1 banana branch
                         .withPool(
                                 LootPool.lootPool()
-                                        .when(LootItemRandomChanceCondition.randomChance(0.10f))
+                                        .when(LootItemRandomChanceCondition.randomChance(0.33f))
                                         .add(
-                                                LootItem.lootTableItem(ModItems.BANANA_BRANCH)
+                                                LootItem.lootTableItem(Items.LAPIS_LAZULI)
                                                         .apply(SetItemCountFunction.setCount(
-                                                                ConstantValue.exactly(1)))
-                                        )
-                        )
-                        // 5% chance to drop 1-3 banana slime ball
-                        .withPool(
-                                LootPool.lootPool()
-                                        .when(LootItemRandomChanceCondition.randomChance(0.05f))
-                                        .add(
-                                                LootItem.lootTableItem(ModItems.BANANA_SLIME_BALL)
-                                                        .apply(SetItemCountFunction.setCount(
-                                                                UniformGenerator.between(1, 3)))
+                                                                UniformGenerator.between(2, 4)))
                                         )
                         )
         );
@@ -160,14 +150,15 @@ public class ModEntityLootTableProvider extends SimpleFabricLootTableSubProvider
                                         .add(
                                                 LootItem.lootTableItem(ModItems.PLANT_POWDER)
                                                         .apply(SetItemCountFunction.setCount(
-                                                                UniformGenerator.between(0, 3)
+                                                                        UniformGenerator.between(0, 3)
+                                                                )
                                                         )
-                                                )
                                         )
                         )
                         // 66% chance to drop 0-4 plant fiber
                         .withPool(
                                 LootPool.lootPool()
+                                        .when(LootItemRandomChanceCondition.randomChance(0.66f))
                                         .add(
                                                 LootItem.lootTableItem(ModItems.PLANT_FIBER)
                                                         .apply(SetItemCountFunction.setCount(
@@ -180,7 +171,7 @@ public class ModEntityLootTableProvider extends SimpleFabricLootTableSubProvider
 
         exporter.accept(ModLootTables.SKELCROW_LOOT,
                 LootTable.lootTable()
-                        // 83% chance to drop 0-3 gray spider eyes
+                        // 83% chance to drop 0-3 bone
                         .withPool(
                                 LootPool.lootPool()
                                         .when(LootItemRandomChanceCondition.randomChance(0.83f))
@@ -206,22 +197,21 @@ public class ModEntityLootTableProvider extends SimpleFabricLootTableSubProvider
 
         exporter.accept(ModLootTables.GRAY_SPIDER_LOOT,
                 LootTable.lootTable()
-                        // 35% chance to drop 1-3 gray spider eyes
+                        // 100% chance to drop 0-2 gray spider eyes
                         .withPool(
                                 LootPool.lootPool()
-                                        .when(LootItemRandomChanceCondition.randomChance(0.35f))
                                         .add(
                                                 LootItem.lootTableItem(ModItems.GRAY_SPIDER_EYE)
                                                         .apply(SetItemCountFunction.setCount(
-                                                                        UniformGenerator.between(1, 3)
+                                                                        UniformGenerator.between(0, 2)
                                                                 )
                                                         )
                                         )
                         )
-                        // 20% chance to drop 1-3 gray spider legs
+                        // 35% chance to drop 1-3 gray spider legs
                         .withPool(
                                 LootPool.lootPool()
-                                        .when(LootItemRandomChanceCondition.randomChance(0.2f))
+                                        .when(LootItemRandomChanceCondition.randomChance(0.35f))
                                         .add(
                                                 LootItem.lootTableItem(ModItems.GRAY_SPIDER_LEG)
                                                         .apply(SetItemCountFunction.setCount(
