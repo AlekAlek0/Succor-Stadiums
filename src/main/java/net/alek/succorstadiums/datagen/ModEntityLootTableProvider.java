@@ -86,6 +86,16 @@ public class ModEntityLootTableProvider extends SimpleFabricLootTableSubProvider
                                                                 UniformGenerator.between(0, 2)))
                                         )
                         )
+                        // 12.5% chance to drop 1-5 red cloth
+                        .withPool(
+                                LootPool.lootPool()
+                                        .when(LootItemRandomChanceCondition.randomChance(0.125f))
+                                        .add(
+                                                LootItem.lootTableItem(ModItems.RED_CLOTH_SCRAP)
+                                                        .apply(SetItemCountFunction.setCount(
+                                                                UniformGenerator.between(1, 5)))
+                                        )
+                        )
         );
 
         exporter.accept(ModLootTables.FARMBIE_BLUE_LOOT,
@@ -128,6 +138,16 @@ public class ModEntityLootTableProvider extends SimpleFabricLootTableSubProvider
                                                 LootItem.lootTableItem(ModItems.ROTTEN_STEW)
                                                         .apply(SetItemCountFunction.setCount(
                                                                 UniformGenerator.between(0, 2)))
+                                        )
+                        )
+                        // 15% chance to drop 2-5 blue cloth
+                        .withPool(
+                                LootPool.lootPool()
+                                        .when(LootItemRandomChanceCondition.randomChance(0.15f))
+                                        .add(
+                                                LootItem.lootTableItem(ModItems.BLUE_CLOTH_SCRAP)
+                                                        .apply(SetItemCountFunction.setCount(
+                                                                UniformGenerator.between(2, 5)))
                                         )
                         )
         );

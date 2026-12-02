@@ -75,6 +75,31 @@
         }
       ],
       "rolls": 1.0
+    },
+    {
+      "conditions": [
+        {
+          "chance": 0.125,
+          "condition": "minecraft:random_chance"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "count": {
+                "type": "minecraft:uniform",
+                "max": 5.0,
+                "min": 1.0
+              },
+              "function": "minecraft:set_count"
+            }
+          ],
+          "name": "succorstadiums:red_cloth_scrap"
+        }
+      ],
+      "rolls": 1.0
     }
   ]
 }
