@@ -16,6 +16,7 @@ import net.alek.succorstadiums.entity.ModEntityTypes;
 import net.alek.succorstadiums.food.ModConsumeEffects;
 import net.alek.succorstadiums.item.ModItems;
 import net.alek.succorstadiums.item.armor.ArachnoCarapaceArmorItem;
+import net.alek.succorstadiums.item.armor.RedClothArmorItem;
 import net.alek.succorstadiums.item.summons.DogWhistleItem;
 import net.alek.succorstadiums.loottable.ModLootTableModifiers;
 import net.alek.succorstadiums.mana.ManaRegenHandler;
@@ -86,6 +87,7 @@ public class SuccorStadiums implements ModInitializer {
 		PayloadTypeRegistry.serverboundPlay().register(ArachnoDoubleJumpPayload.TYPE, ArachnoDoubleJumpPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ArachnoDoubleJumpResultPayload.TYPE, ArachnoDoubleJumpResultPayload.CODEC);
 		ArachnoCarapaceArmorItem.registerSetBonus();
+		RedClothArmorItem.registerSetBonus();
 		ArachnoDoubleJumpHandler.register();
 		SummonItemHandler.register();
 
