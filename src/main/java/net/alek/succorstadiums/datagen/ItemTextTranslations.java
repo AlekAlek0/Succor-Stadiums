@@ -77,6 +77,11 @@ public final class ItemTextTranslations {
         lore(b, "boots_of_the_forest", "Boots of a Forest Guardian.");
         tooltip(b, FOREST_ARMOR, SP, "§5Full Set Bonus:", "§9 20% Knockback Resist");
 
+        lore(b, "red_cloth_hood", "A Red Cloth Hood.");
+        lore(b, "red_cloth_robe", "Hand made Red Cloth Robe.");
+        lore(b, "red_cloth_pants", "Made using the clothes of the dead!");
+        lore(b, "red_cloth_shoes", "Barely Functional.");
+
         // ---------- Melee ----------
         lore(b, "bean_pole", "I wouldn't even touch you with a...");
         lore(b, "bone_dagger", "3 inches is actually pretty big..");
