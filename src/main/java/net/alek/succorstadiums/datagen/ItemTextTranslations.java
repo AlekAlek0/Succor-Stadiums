@@ -135,7 +135,7 @@ public final class ItemTextTranslations {
         tooltip(b, "flint_charm", SP, "§7When in Off Hand:", "§2 +1 Melee Attack Damage");
         lore(b, "resurrection_amulet", "I mean the name tells you all you need to know.");
         lore(b, "rosebound_tome", "Spawns a healing aura.");
-        tooltip(b, "rosebound_tome", SP, "§7When Used:", "§2 0 Magic Damage", "§b 90s Cooldown", "§b 20s Ring Duration",
+        tooltip(b, "rosebound_tome", SP, "§3Red Cloth Armor Bonus:", "§b-20s Cooldown", SP, "§7When Used:", "§2 0 Magic Damage", "§b 90s Cooldown", "§b 20s Ring Duration",
                 "§2 Regeneration I | 00:30 | 100%", "§c-5 Mana");
 
         // ---------- Summons ----------

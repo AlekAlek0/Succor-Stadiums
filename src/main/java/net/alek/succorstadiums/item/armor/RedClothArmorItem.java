@@ -1,5 +1,7 @@
 package net.alek.succorstadiums.item.armor;
 
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.equipment.ArmorMaterial;
 import net.minecraft.world.item.equipment.ArmorType;
@@ -21,4 +23,11 @@ public class RedClothArmorItem extends Item {
         };
     }
 
+    // Accessor method to get if player is wearing full red cloth armor set
+    public static boolean isWearingFullRedClothArmorSet(LivingEntity entity) {
+        return entity.getItemBySlot(EquipmentSlot.HEAD).getItem() instanceof RedClothArmorItem
+                && entity.getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof RedClothArmorItem
+                && entity.getItemBySlot(EquipmentSlot.LEGS).getItem() instanceof RedClothArmorItem
+                && entity.getItemBySlot(EquipmentSlot.FEET).getItem() instanceof RedClothArmorItem;
+    }
 }

@@ -44,6 +44,11 @@ public class ModEquipmentAssetProvider implements DataProvider {
                 EquipmentClientInfo.builder()
                         .addHumanoidLayers(Identifier.fromNamespaceAndPath(SuccorStadiums.MOD_ID, "armor_of_the_forest"))
                         .build());
+
+        consumer.accept(ModArmorMaterials.RED_CLOTH_ARMOR_KEY,
+                EquipmentClientInfo.builder()
+                        .addHumanoidLayers(Identifier.fromNamespaceAndPath(SuccorStadiums.MOD_ID, "red_cloth_armor"))
+                        .build());
     }
 
     @Override
