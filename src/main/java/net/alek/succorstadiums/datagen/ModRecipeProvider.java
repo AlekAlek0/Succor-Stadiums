@@ -166,7 +166,15 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                 simpleCookingRecipe("campfire_cooking", CampfireCookingRecipe::new, 540, ModItems.GRAY_SPIDER_LEG, ModItems.ROASTED_GRAY_SPIDER_LEG, 0F);
 
                 // Plains Bandage Recipe
-                slab(RecipeCategory.FOOD, ModItems.PLAINS_BANDAGE, ModItems.PLANT_FIBER);
+                shaped(RecipeCategory.FOOD, ModItems.PLAINS_BANDAGE, 4)
+                        .pattern("aaa")
+                        .pattern("b  ")
+                        .pattern("bbb")
+                        .define('a', ModItems.RED_CLOTH_SCRAP)
+                        .define('b', ModItems.PLANT_FIBER)
+                        .unlockedBy(getHasName(ModItems.RED_CLOTH_SCRAP), has(ModItems.RED_CLOTH_SCRAP))
+                        .unlockedBy(getHasName(ModItems.PLANT_FIBER), has(ModItems.PLANT_FIBER))
+                        .save(output);
 
             }
         };
