@@ -20,6 +20,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import net.alek.succorstadiums.attachment.ModAttachments;
 import net.alek.succorstadiums.effect.ModEffects;
 import net.alek.succorstadiums.mana.HypermanaData;
+import net.alek.succorstadiums.mana.ManaHelper;
 import net.alek.succorstadiums.mana.ManaData;
 
 @Mixin(Hud.class)
@@ -108,7 +109,7 @@ public abstract class HudManaMixin {
         HypermanaData hyperData = player.getAttachedOrCreate(ModAttachments.HYPERMANA, HypermanaData::new);
 
         int mana = manaData.getMana();
-        int maxMana = manaData.getMaxMana();
+        int maxMana = ManaHelper.getMaxMana(player);
         int hypermana = hyperData.getHypermana();
         int maxHypermana = hyperData.getMaxHypermana();
 

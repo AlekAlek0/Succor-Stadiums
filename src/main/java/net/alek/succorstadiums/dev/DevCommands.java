@@ -125,7 +125,7 @@ public class DevCommands {
                 if (!INFINITE_MANA_PLAYERS.contains(player.getUUID())) continue;
 
                 ManaData data = ManaHelper.get(player);
-                int missing = data.getMaxMana() - data.getMana();
+                int missing = ManaHelper.getMaxMana(player) - data.getMana();
                 if (missing > 0) {
                     ManaHelper.addMana(player, missing);
                 }
@@ -211,7 +211,7 @@ public class DevCommands {
 
         assert player != null;
         ManaData current = ManaHelper.get(player);
-        if (current.getMana() >= current.getMaxMana()) {
+        if (current.getMana() >= ManaHelper.getMaxMana(player)) {
             level.playSound(null, player, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.UI, 1.0f, 0.7f);
             player.sendOverlayMessage(MANA_FULL_MESSAGE);
             return 0;

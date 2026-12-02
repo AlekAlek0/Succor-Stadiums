@@ -5,7 +5,6 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import com.mojang.serialization.Codec;
-import net.minecraft.util.Mth;
 
 // ManaData class
 public final class ManaData {
@@ -19,7 +18,6 @@ public final class ManaData {
 
     public static final Codec<ManaData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                     Codec.INT.fieldOf("mana").forGetter(ManaData::getMana),
-                    Codec.INT.fieldOf("maxMana").forGetter(ManaData::getMaxMana),
                     Codec.INT.fieldOf("ticksSinceLastUse").forGetter(ManaData::getTicksSinceLastUse),
                     Codec.INT.fieldOf("regenTickCounter").forGetter(ManaData::getRegenTickCounter)
             ).apply(instance, ManaData::new)
@@ -28,34 +26,27 @@ public final class ManaData {
     public static final StreamCodec<RegistryFriendlyByteBuf, ManaData> STREAM_CODEC =
             StreamCodec.composite(
                     ByteBufCodecs.VAR_INT, ManaData::getMana,
-                    ByteBufCodecs.VAR_INT, ManaData::getMaxMana,
                     ByteBufCodecs.VAR_INT, ManaData::getTicksSinceLastUse,
                     ByteBufCodecs.VAR_INT, ManaData::getRegenTickCounter,
                     ManaData::new
             );
 
     private final int mana;
-    private final int maxMana;
     private final int ticksSinceLastUse;
     private final int regenTickCounter;
 
     public ManaData() {
-        this(DEFAULT_MAX_MANA, DEFAULT_MAX_MANA, REGEN_DELAY_TICKS, 0);
+        this(DEFAULT_MAX_MANA, REGEN_DELAY_TICKS, 0);
     }
 
-    public ManaData(int mana, int maxMana, int ticksSinceLastUse, int regenTickCounter) {
-        this.maxMana = maxMana;
-        this.mana = Mth.clamp(mana, 0, maxMana);
+    public ManaData(int mana, int ticksSinceLastUse, int regenTickCounter) {
+        this.mana = Math.max(0, mana);
         this.ticksSinceLastUse = ticksSinceLastUse;
         this.regenTickCounter = regenTickCounter;
     }
 
     public int getMana() {
         return this.mana;
-    }
-
-    public int getMaxMana() {
-        return this.maxMana;
     }
 
     public int getTicksSinceLastUse() {
@@ -70,15 +61,15 @@ public final class ManaData {
         if (this.mana < amount) {
             return this;
         }
-        return new ManaData(this.mana - amount, this.maxMana, 0, 0);
+        return new ManaData(this.mana - amount, 0, 0);
     }
 
-    public ManaData withManaAdded(int amount) {
-        int newMana = Math.min(this.mana + amount, this.maxMana);
+    public ManaData withManaAdded(int amount, int maxMana) {
+        int newMana = Math.min(this.mana + amount, maxMana);
         if (newMana == this.mana) {
             return this;
         }
-        return new ManaData(newMana, this.maxMana, this.ticksSinceLastUse, this.regenTickCounter);
+        return new ManaData(newMana, this.ticksSinceLastUse, this.regenTickCounter);
     }
 
     public ManaData withManaConsumedClamped(int amount) {
@@ -86,7 +77,17 @@ public final class ManaData {
         if (newMana == this.mana) {
             return this;
         }
-        return new ManaData(newMana, this.maxMana, 0, 0);
+        return new ManaData(newMana, 0, 0);
+    }
+
+    /**
+     * Lowers mana to the max if the max attribute dropped below the current mana.
+     */
+    public ManaData withManaCappedTo(int maxMana) {
+        if (this.mana <= maxMana) {
+            return this;
+        }
+        return new ManaData(maxMana, this.ticksSinceLastUse, this.regenTickCounter);
     }
 
     public boolean hasEnoughMana(int amount) {
@@ -96,8 +97,8 @@ public final class ManaData {
     /**
      * @param sick whether Mana Sickness is active: delay 40->60 ticks, interval 10->20 ticks
      */
-    public ManaData ticked(boolean sick) {
-        if (this.mana >= this.maxMana) {
+    public ManaData ticked(boolean sick, int maxMana) {
+        if (this.mana >= maxMana) {
             return this;
         }
 
@@ -105,15 +106,15 @@ public final class ManaData {
         int interval = sick ? REGEN_INTERVAL_TICKS_SICK : REGEN_INTERVAL_TICKS;
 
         if (this.ticksSinceLastUse < delay) {
-            return new ManaData(this.mana, this.maxMana, this.ticksSinceLastUse + 1, this.regenTickCounter);
+            return new ManaData(this.mana, this.ticksSinceLastUse + 1, this.regenTickCounter);
         }
 
         int newCounter = this.regenTickCounter + 1;
         if (newCounter >= interval) {
-            int newMana = Math.min(this.mana + REGEN_AMOUNT, this.maxMana);
-            return new ManaData(newMana, this.maxMana, this.ticksSinceLastUse, 0);
+            int newMana = Math.min(this.mana + REGEN_AMOUNT, maxMana);
+            return new ManaData(newMana, this.ticksSinceLastUse, 0);
         }
 
-        return new ManaData(this.mana, this.maxMana, this.ticksSinceLastUse, newCounter);
+        return new ManaData(this.mana, this.ticksSinceLastUse, newCounter);
     }
 }

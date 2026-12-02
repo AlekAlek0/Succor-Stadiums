@@ -26,7 +26,7 @@ public class ManaPasteItem extends Item {
     public @NonNull InteractionResult use(@NonNull Level level, @NonNull Player player, @NonNull InteractionHand hand) {
 
         // Check to not allow eating if mana is full
-        if (ManaHelper.get(player).getMana() >= ManaHelper.get(player).getMaxMana()) {
+        if (ManaHelper.get(player).getMana() >= ManaHelper.getMaxMana(player)) {
             if (!level.isClientSide()) {
                 level.playSound(null, player, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.UI, 1.0f, 0.7f);
                 player.sendOverlayMessage(MANA_FULL_MESSAGE);

@@ -4,6 +4,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.server.level.ServerPlayer;
 
 import net.alek.succorstadiums.attachment.ModAttachments;
+import net.alek.succorstadiums.attribute.ModAttributes;
 import net.alek.succorstadiums.effect.ModEffects;
 
 // ManaHelper class
@@ -13,13 +14,17 @@ public final class ManaHelper {
         return player.getAttachedOrCreate(ModAttachments.MANA, ManaData::new);
     }
 
+    public static int getMaxMana(Player player) {
+        return Math.max(0, (int) Math.round(player.getAttributeValue(ModAttributes.MAX_MANA)));
+    }
+
     public static HypermanaData getHypermana(Player player) {
         return player.getAttachedOrCreate(ModAttachments.HYPERMANA, HypermanaData::new);
     }
 
     public static void addMana(Player player, int amount) {
         ManaData data = get(player);
-        ManaData updated = data.withManaAdded(amount);
+        ManaData updated = data.withManaAdded(amount, getMaxMana(player));
         if (updated != data) {
             player.setAttached(ModAttachments.MANA, updated);
         }
@@ -69,9 +74,10 @@ public final class ManaHelper {
 
     public static void tick(ServerPlayer player) {
         boolean sick = player.hasEffect(ModEffects.MANA_SICKNESS);
+        int maxMana = getMaxMana(player);
 
         ManaData data = get(player);
-        ManaData updated = data.ticked(sick);
+        ManaData updated = data.withManaCappedTo(maxMana).ticked(sick, maxMana);
         if (updated != data) {
             player.setAttached(ModAttachments.MANA, updated);
         }

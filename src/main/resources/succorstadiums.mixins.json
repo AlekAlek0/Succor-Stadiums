@@ -12,7 +12,8 @@
     "item.armor.NannerWaterWadersMixin",
     "item.equipment.ItemEntityPouchPickupMixin",
     "item.trinkets.ResurrectionAmuletMixin",
-    "item.weapons.melee.BoneDaggerCritMixin"
+    "item.weapons.melee.BoneDaggerCritMixin",
+    "mana.PlayerMaxManaMixin"
   ],
   "injectors": {
     "defaultRequire": 1
