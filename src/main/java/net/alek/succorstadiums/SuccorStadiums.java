@@ -28,6 +28,7 @@ import net.alek.succorstadiums.network.item.armor.ArachnoDoubleJumpResultPayload
 import net.alek.succorstadiums.network.item.equipment.pouch.*;
 import net.alek.succorstadiums.network.item.trinkets.ResurrectionAmuletPayload;
 import net.alek.succorstadiums.particle.ModParticles;
+import net.alek.succorstadiums.registries.ModFuels;
 import net.alek.succorstadiums.sound.ModSounds;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -64,6 +65,7 @@ public class SuccorStadiums implements ModInitializer {
 		ModEffects.registerModEffects();
 		ModBlocks.registerModBlocks();
 		ModItems.registerModItems();
+		ModFuels.registerModFuels();
 		ModComponents.registerModComponents();
 		ModMenus.registerModMenus();
 		ModConsumeEffects.registerModConsumeEffects();
