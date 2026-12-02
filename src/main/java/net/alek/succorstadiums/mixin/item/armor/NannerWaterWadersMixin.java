@@ -4,7 +4,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.BlockPos;
 
@@ -14,15 +13,18 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.Mixin;
 
+import net.alek.succorstadiums.item.ModItems;
+
 // NannerWaterWadersMixin class
+// Mixin to handle special logic for Nanner Water Waders speed boost on certain blocks
 @Mixin(Player.class)
 public class NannerWaterWadersMixin {
-    // Mixin to handle special logic for Nanner Water Waders speed boost on certain blocks
+
 
     // Helper method to check if player is wearing nanner water waders
     @Unique
     private boolean isWearingWaders(Player player) {
-        return player.getItemBySlot(EquipmentSlot.FEET).getItem() instanceof Item;
+        return player.getItemBySlot(EquipmentSlot.FEET).is(ModItems.NANNER_WATER_WADERS);
     }
 
     // Helper method to get the block under the player, and suppress level resource warning
