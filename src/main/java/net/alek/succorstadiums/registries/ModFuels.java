@@ -8,7 +8,6 @@ import net.alek.succorstadiums.item.ModItems;
 // ModFuels
 public class ModFuels {
 
-
     public static void registerModFuels() {
 
         SuccorStadiums.LOGGER.info("Registering Mod Fuels for " + SuccorStadiums.MOD_ID);
