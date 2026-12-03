@@ -176,12 +176,9 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                 simpleCookingRecipe("campfire_cooking", CampfireCookingRecipe::new, 540, ModItems.GRAY_SPIDER_LEG, ModItems.ROASTED_GRAY_SPIDER_LEG, 0F);
 
                 // Plains Bandage Recipe
-                shaped(RecipeCategory.FOOD, ModItems.PLAINS_BANDAGE, 4)
-                        .pattern("aaa")
-                        .pattern("b  ")
-                        .pattern("bbb")
-                        .define('a', ModItems.RED_CLOTH_SCRAP)
-                        .define('b', ModItems.PLANT_FIBER)
+                shapeless(RecipeCategory.FOOD, ModItems.PLAINS_BANDAGE, 3)
+                        .requires(ModItems.RED_CLOTH_SCRAP, 3)
+                        .requires(ModItems.PLANT_FIBER, 4)
                         .unlockedBy(getHasName(ModItems.RED_CLOTH_SCRAP), has(ModItems.RED_CLOTH_SCRAP))
                         .unlockedBy(getHasName(ModItems.PLANT_FIBER), has(ModItems.PLANT_FIBER))
                         .save(output);

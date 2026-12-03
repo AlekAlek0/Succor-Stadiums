@@ -1,16 +1,16 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "key": {
-    "a": "succorstadiums:red_cloth_scrap",
-    "b": "succorstadiums:plant_fiber"
-  },
-  "pattern": [
-    "aaa",
-    "b  ",
-    "bbb"
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "succorstadiums:red_cloth_scrap",
+    "succorstadiums:red_cloth_scrap",
+    "succorstadiums:red_cloth_scrap",
+    "succorstadiums:plant_fiber",
+    "succorstadiums:plant_fiber",
+    "succorstadiums:plant_fiber",
+    "succorstadiums:plant_fiber"
   ],
   "result": {
-    "count": 4,
+    "count": 3,
     "id": "succorstadiums:plains_bandage"
   }
 }
