@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "a": "succorstadiums:red_cloth_scrap",
+    "b": "succorstadiums:plains_bandage"
+  },
+  "pattern": [
+    "b b",
+    "aaa",
+    "aaa"
+  ],
+  "result": {
+    "id": "succorstadiums:red_cloth_robe"
+  }
+}

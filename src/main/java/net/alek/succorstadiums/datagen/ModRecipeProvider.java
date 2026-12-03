@@ -120,6 +120,48 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                         .unlockedBy(getHasName(ModItems.SPIDER_LEG), has(ModItems.SPIDER_LEG))
                         .save(output);
 
+                // Red Cloth Hood Recipe
+                shaped(RecipeCategory.COMBAT, ModItems.RED_CLOTH_HOOD, 1)
+                        .pattern("aba")
+                        .pattern("a a")
+                        .define('a', ModItems.RED_CLOTH_SCRAP)
+                        .define('b', ModItems.PLAINS_BANDAGE)
+                        .unlockedBy(getHasName(ModItems.RED_CLOTH_SCRAP), has(ModItems.RED_CLOTH_SCRAP))
+                        .unlockedBy(getHasName(ModItems.PLAINS_BANDAGE), has(ModItems.PLAINS_BANDAGE))
+                        .save(output);
+
+                // Red Cloth Robe Recipe
+                shaped(RecipeCategory.COMBAT, ModItems.RED_CLOTH_ROBE, 1)
+                        .pattern("b b")
+                        .pattern("aaa")
+                        .pattern("aaa")
+                        .define('a', ModItems.RED_CLOTH_SCRAP)
+                        .define('b', ModItems.PLAINS_BANDAGE)
+                        .unlockedBy(getHasName(ModItems.RED_CLOTH_SCRAP), has(ModItems.RED_CLOTH_SCRAP))
+                        .unlockedBy(getHasName(ModItems.PLAINS_BANDAGE), has(ModItems.PLAINS_BANDAGE))
+                        .save(output);
+
+                // Red Cloth Pants Recipe
+                shaped(RecipeCategory.COMBAT, ModItems.RED_CLOTH_PANTS, 1)
+                        .pattern("bab")
+                        .pattern("a a")
+                        .pattern("a a")
+                        .define('a', ModItems.RED_CLOTH_SCRAP)
+                        .define('b', ModItems.PLAINS_BANDAGE)
+                        .unlockedBy(getHasName(ModItems.RED_CLOTH_SCRAP), has(ModItems.RED_CLOTH_SCRAP))
+                        .unlockedBy(getHasName(ModItems.PLAINS_BANDAGE), has(ModItems.PLAINS_BANDAGE))
+                        .save(output);
+
+                // Red Cloth Shoes Recipe
+                shaped(RecipeCategory.COMBAT, ModItems.RED_CLOTH_SHOES, 1)
+                        .pattern("b b")
+                        .pattern("a a")
+                        .define('a', ModItems.RED_CLOTH_SCRAP)
+                        .define('b', ModItems.PLAINS_BANDAGE)
+                        .unlockedBy(getHasName(ModItems.RED_CLOTH_SCRAP), has(ModItems.RED_CLOTH_SCRAP))
+                        .unlockedBy(getHasName(ModItems.PLAINS_BANDAGE), has(ModItems.PLAINS_BANDAGE))
+                        .save(output);
+
                 // ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
                 // ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
                 // ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
