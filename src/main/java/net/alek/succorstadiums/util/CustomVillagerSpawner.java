@@ -301,7 +301,8 @@ public class CustomVillagerSpawner {
                 Items.POISONOUS_POTATO, 2,
                 9999999, 0, 0.0F);
 
-        addOffer(offers, Items.POISONOUS_POTATO, 8,
+        addOffer(offers, Items.POISONOUS_POTATO, 10,
+                ModItems.PLANT_POWDER, 4,
                 ModItems.ROSEBOUND_TOME, 1,
                 9999999, 0, 0.0F);
 
