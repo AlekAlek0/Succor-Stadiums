@@ -62,7 +62,7 @@ public class SummonersCaneItem extends Item implements MagicIndicator {
                                 Attributes.ATTACK_KNOCKBACK,
                                 new AttributeModifier(
                                         Identifier.withDefaultNamespace("summoners_cane_attack_knockback"),
-                                        2.0,
+                                        1.0,
                                         AttributeModifier.Operation.ADD_VALUE
                                 ),
                                 EquipmentSlotGroup.MAINHAND
