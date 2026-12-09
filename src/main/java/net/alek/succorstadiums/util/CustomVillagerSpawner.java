@@ -287,8 +287,9 @@ public class CustomVillagerSpawner {
                 ModItems.EMERALD_COIN, 3,
                 9999999, 0, 0.0F);
 
-        addOffer(offers, Items.POISONOUS_POTATO, 2,
-                ModItems.GHRAMBLE_BAPPLE, 2,
+        addOffer(offers, Items.POISONOUS_POTATO, 4,
+                ModItems.PLANT_POWDER, 4,
+                ModItems.GHRAMBLE_BAPPLE, 3,
                 9999999, 0, 0.0F);
 
         addOffer(offers, ModItems.PLANT_POWDER, 4,
