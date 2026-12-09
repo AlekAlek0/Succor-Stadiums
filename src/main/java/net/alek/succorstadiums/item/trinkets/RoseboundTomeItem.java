@@ -13,6 +13,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.phys.AABB;
@@ -93,9 +94,17 @@ public class RoseboundTomeItem extends Item {
             return InteractionResult.FAIL;
         }
 
+        // Get the item in user hand as itemStack
+        ItemStack itemStack = player.getItemInHand(hand);
+
         // Replace any ring this player already has so they never stack
         activeRings.removeIf(ring -> ring.player == serverPlayer);
         activeRings.add(new FollowingRing(serverLevel, serverPlayer));
+
+        // Damage the item by 1 durability if damageable
+        if (itemStack.isDamageableItem()) {
+            itemStack.hurtAndBreak(1, player, hand);
+        }
 
         // Set cooldown, play a sound effect and return a success value for the interaction result
         player.getCooldowns().addCooldown(this.getDefaultInstance(), RedClothArmorItem.isWearingFullRedClothArmorSet(player) ? COOLDOWN_TICKS_WITH_ARMOR : COOLDOWN_TICKS);

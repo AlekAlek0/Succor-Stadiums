@@ -247,6 +247,7 @@ public class ModItems {
     public static final Item RESURRECTION_AMULET = registerItem("resurrection_amulet", properties -> new Item(properties
             .stacksTo(1)));
     public static final Item ROSEBOUND_TOME = registerItem("rosebound_tome", properties -> new RoseboundTomeItem(properties
+            .durability(80)
             .stacksTo(1)
     ));
 
