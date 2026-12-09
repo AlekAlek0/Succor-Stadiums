@@ -39,7 +39,7 @@ public class DogWhistleItem extends Item implements MagicIndicator {
     }
 
     // Ticks for cooldown and despawn timers
-    private static final int COOLDOWN_TICKS = 20 * 10; // 10 seconds
+    private static final int COOLDOWN_TICKS = 20 * 35; // 35 seconds
     private static final int DESPAWN_TICKS = 20 * 30; // 30 seconds
     private static final int MANA_COST = 8; // 4 Stars
 
