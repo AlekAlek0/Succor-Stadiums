@@ -66,6 +66,16 @@ public class SummonersCaneItem extends Item implements MagicIndicator {
                                         AttributeModifier.Operation.ADD_VALUE
                                 ),
                                 EquipmentSlotGroup.MAINHAND
+
+                        )
+                        .add(
+                                Attributes.ENTITY_INTERACTION_RANGE,
+                                new AttributeModifier(
+                                        Identifier.withDefaultNamespace("summoners_cane_range"),
+                                        0.5,
+                                        AttributeModifier.Operation.ADD_VALUE
+                                ),
+                                EquipmentSlotGroup.MAINHAND
                         ).build()
         ));
     }
