@@ -209,10 +209,6 @@ public class CustomVillagerSpawner {
                 ModItems.MANA_PASTE, 6,
                 9999999, 0, 0.0F);
 
-        addOffer(offers, ModItems.EMERALD_COIN, 12,
-                ModItems.CARDBOARD_SHIELD, 1,
-                9999999, 0, 0.0F);
-
         // Add villager to the level
         level.addFreshEntity(villager);
     }
@@ -341,6 +337,10 @@ public class CustomVillagerSpawner {
         addOffer(offers, ModItems.OAK_BOW, 1,
                 ModItems.PLANT_POWDER, 8,
                 ModItems.CREEPBOW, 1,
+                9999999, 0, 0.0F);
+
+        addOffer(offers, ModItems.EMERALD_COIN, 12,
+                ModItems.CARDBOARD_SHIELD, 1,
                 9999999, 0, 0.0F);
 
         // Add the villager to the level
