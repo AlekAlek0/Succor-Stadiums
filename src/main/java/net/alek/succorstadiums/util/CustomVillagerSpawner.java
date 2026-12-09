@@ -292,6 +292,11 @@ public class CustomVillagerSpawner {
                 ModItems.GHRAMBLE_BAPPLE, 3,
                 9999999, 0, 0.0F);
 
+        addOffer(offers, ModItems.SPIDER_CARAPACE, 6,
+                ModItems.PLANT_POWDER, 3,
+                ModItems.GHRAMBLE_BAPPLE, 3,
+                9999999, 0, 0.0F);
+
         addOffer(offers, ModItems.PLANT_POWDER, 4,
                 Items.POISONOUS_POTATO, 2,
                 9999999, 0, 0.0F);
