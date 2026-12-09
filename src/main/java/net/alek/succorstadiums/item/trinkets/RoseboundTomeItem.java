@@ -40,7 +40,7 @@ public class RoseboundTomeItem extends Item {
     // Constants for rosebound tome
     private static final int COOLDOWN_TICKS = 20 * 90; // 90 seconds
     private static final int COOLDOWN_TICKS_WITH_ARMOR = 20 * 70; // 70 seconds with red cloth armor set
-    private static final int MANA_COST = 5; // 2.5 Stars
+    private static final int MANA_COST = 10; // 5 Stars
     private static final int RING_DURATION_TICKS = 20 * 20; // 20 seconds
     private static final int PARTICLE_COUNT = 72;
     private static final double ROSEBOUND_TOME_RING_RADIUS = 3.75;

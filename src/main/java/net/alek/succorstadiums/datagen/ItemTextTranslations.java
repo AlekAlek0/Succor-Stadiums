@@ -136,7 +136,7 @@ public final class ItemTextTranslations {
         lore(b, "resurrection_amulet", "I mean the name tells you all you need to know.");
         lore(b, "rosebound_tome", "Spawns a healing aura.");
         tooltip(b, "rosebound_tome", SP, "§3Red Cloth Armor Bonus:", "§b-20s Cooldown", SP, "§7When Used:", "§2 0 Magic Damage", "§b 90s Cooldown", "§b 20s Ring Duration",
-                "§2 Regeneration I | 00:30 | 100%", "§c-5 Mana");
+                "§2 Regeneration I | 00:30 | 100%", "§c-10 Mana");
 
         // ---------- Summons ----------
         lore(b, "summoners_cane", "A trusty tool for any summoner.");
