@@ -43,7 +43,7 @@ public class SummonersCaneItem extends Item implements MagicIndicator {
                                 Attributes.ATTACK_DAMAGE,
                                 new AttributeModifier(
                                         Item.BASE_ATTACK_DAMAGE_ID,
-                                        1.0,
+                                        3.0,
                                         AttributeModifier.Operation.ADD_VALUE
                                 ),
                                 EquipmentSlotGroup.MAINHAND
