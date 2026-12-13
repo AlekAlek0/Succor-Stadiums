@@ -114,6 +114,10 @@ public record ArenaActionPayload(Action action, String arenaName, String newName
     public static ArenaActionPayload reorderArenas(List<String> arenaNames) {
         return new ArenaActionPayload(Action.REORDER_ARENAS, "", "", 0, 0, 0, 0, 0, 0, 0, arenaNames);
     }
+    /** The same, also moving one arena into another group ("" = no group) in the same step. */
+    public static ArenaActionPayload reorderArenas(List<String> arenaNames, String movedArena, String newGroup) {
+        return new ArenaActionPayload(Action.REORDER_ARENAS, movedArena, newGroup, 0, 0, 0, 0, 0, 0, 0, arenaNames);
+    }
     public static ArenaActionPayload stopArena(String arena) {
         return new ArenaActionPayload(Action.STOP_ARENA, arena, "", 0, 0, 0, 0, 0, 0, 0, List.of());
     }

@@ -242,8 +242,11 @@ public class ArenaPacketHandler {
                 ArenaSessionManager.stopSession(p.arenaName());
                 sendData(player);
             }
-            // Arenas or groups dragged in the sidebar: the packet carries every arena name in the new order
+            // Arenas or groups dragged in the sidebar: the packet carries every arena name in the new order.
+            // An arena dragged into another group also names that arena and its new group ("" = ungrouped).
             case REORDER_ARENAS -> {
+                MobArena moved = p.arenaName().isEmpty() ? null : MobArenaManager.getArena(p.arenaName());
+                if (moved != null) moved.setGroup(p.newName());
                 MobArenaManager.reorder(p.playerNames());
                 sendData(player);
             }
