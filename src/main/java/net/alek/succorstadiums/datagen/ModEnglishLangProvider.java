@@ -138,6 +138,9 @@ public class ModEnglishLangProvider extends FabricLanguageProvider {
         translationBuilder.add("effect.succorstadiums.paralysis", "Paralysis");
         translationBuilder.add("effect.succorstadiums.mana_sickness", "Mana Sickness");
 
+        // Attribute translations
+        translationBuilder.add("attribute.name.succorstadiums.max_mana", "Max Mana");
+
         // Gameplay message translations
         translationBuilder.add("death.attack.plant_powder_1", "%1$s tried to consume plant powder");
         translationBuilder.add("death.attack.plant_powder_2", "%1$s just wanted to know what it would do");
