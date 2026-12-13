@@ -6,6 +6,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.KeyEvent;
 import org.jspecify.annotations.Nullable;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 
@@ -73,13 +74,25 @@ public final class SuggestionDropdown {
         }
     }
 
-    /** Up / Down move through the list, Enter picks. Returns true if the key was used. */
+    /**
+     * Up / Down move through the list, Enter or Tab picks. Returns true if the key was used.
+     * <p>
+     * Tab only autocompletes while the list is open and would change the text: when the field
+     * already holds the highlighted ID, or with Shift held, Tab falls through to the screen and
+     * moves to the next (or previous) field as usual.
+     */
     public static boolean keyPressed(List<SuggestionManager> managers, KeyEvent event) {
         SuggestionManager m = open(managers);
         if (m == null) return false;
         if (event.isDown()) { m.selectNextSuggestion(); return true; }
         if (event.isUp()) { m.selectPreviousSuggestion(); return true; }
         if (event.isConfirmation()) { m.applySuggestion(); return true; }
+        if (event.key() == GLFW.GLFW_KEY_TAB && !event.hasShiftDown()) {
+            String picked = m.getFilteredSuggestions().get(m.getSelectedSuggestionIndex());
+            if (picked.equals(m.getTypedText())) return false;
+            m.applySuggestion();
+            return true;
+        }
         return false;
     }
 

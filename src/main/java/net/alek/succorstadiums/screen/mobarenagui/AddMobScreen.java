@@ -704,7 +704,7 @@ public class AddMobScreen {
         } else if (hasUnsavedChanges()) {
             ArenaUi.unsavedNote(g, font, t, dx + PAD, fy + 4);
         } else {
-            g.text(font, ArenaUi.truncate(font, "Tab moves between fields · Enter adds · Esc goes back", textMax),
+            g.text(font, ArenaUi.truncate(font, "Tab completes an ID or moves to the next field · Enter adds · Esc goes back", textMax),
                     dx + PAD, fy + 4, t.subtext.getRGB(), false);
         }
     }
