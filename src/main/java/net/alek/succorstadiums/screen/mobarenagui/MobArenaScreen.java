@@ -2,110 +2,149 @@ package net.alek.succorstadiums.screen.mobarenagui;
 
 import net.alek.succorstadiums.client.ModKeyBindings;
 import net.alek.succorstadiums.client.render.arena.ArenaRadiusRenderer;
-import net.alek.succorstadiums.config.SuccorStadiumsConfigScreen;
 import net.alek.succorstadiums.config.Theme;
 import net.alek.succorstadiums.network.arena.ArenaActionPayload;
 import net.alek.succorstadiums.network.arena.ArenaDataPayload;
 import net.alek.succorstadiums.network.arena.ArenaPasteWavePayload;
+import net.alek.succorstadiums.network.arena.ArenaSaveWavePayload;
 import net.alek.succorstadiums.network.arena.ArenaSetRewardsPayload;
+import net.alek.succorstadiums.screen.mobarenagui.ui.ArenaUi;
+import net.alek.succorstadiums.screen.mobarenagui.ui.ContextMenu;
+import net.alek.succorstadiums.screen.mobarenagui.ui.FlatButton;
+import net.alek.succorstadiums.screen.mobarenagui.ui.FlatButton.Style;
+import net.alek.succorstadiums.screen.mobarenagui.ui.Icon;
+import net.alek.succorstadiums.screen.mobarenagui.ui.ThemedField;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.Component;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Util;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import org.jspecify.annotations.NonNull;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.jspecify.annotations.Nullable;
 
-import java.util.LinkedHashMap;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-import static net.alek.succorstadiums.SuccorStadiums.MOD_ID;
-
+/**
+ * The Mob Arena manager: a sidebar listing every arena, and a detail panel for the selected one.
+ *
+ * The detail panel's overview (header, live progress, Waves / Rewards / Participation tabs) is drawn
+ * here. The editors it opens (arena form, wave editor, add mob, reward editor, player picker) live in
+ * their own classes and are shown in the same panel.
+ *
+ * How Minecraft screens work, in short: {@link #rebuildWidgets()} creates the clickable widgets
+ * (buttons, text boxes) for the current state, and {@link #extractRenderState} runs every frame to
+ * draw everything else. Whenever the state changes we rebuild the widgets.
+ */
 public class MobArenaScreen extends Screen {
 
-    public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+    // ── Layout constants (GUI pixels) ────────────────────────────────────────
 
-    // ── Layout constants ─────────────────────────────────────────────────────
-
-    private static final int SIDEBAR_W = 175;
-    private static final int PANEL_PAD = 8;
+    private static final int PAD = 8;
     private static final int BTN_H = 16;
-    private static final int ROW_H = 18;
+    private static final int SIDE_ROW_H = 13;
+    private static final int WAVE_ROW_H = 24;
+    private static final int WAVE_ROW_GAP = 3;
+    private static final int WAVE_PITCH = WAVE_ROW_H + WAVE_ROW_GAP;
+    private static final int REWARD_ROW_H = 20;
+    private static final int GRIP_W = 12;
+    private static final int ROW_ICON_BTN = 14;
+    private static final int ROW_ACTIONS_W = ROW_ICON_BTN * 3 + 2 * 2;
 
-    // ── Screens ─────────────────────────────────────────────────────
+    // ── Editors shown in the detail panel ────────────────────────────────────
 
-    private final MobViewScreen mobViewScreen = new MobViewScreen();
     private final ArenaFormScreen arenaFormScreen = new ArenaFormScreen();
     private final WaveFormScreen waveFormScreen = new WaveFormScreen();
-    private final DelMobScreen delMobScreen = new DelMobScreen();
     private final PlayerPickerScreen playerPickerScreen = new PlayerPickerScreen();
     private final RewardScreen rewardScreen = new RewardScreen();
-
-    // ── Theme ─────────────────────────────────────────────────────
+    private final AddMobScreen addMobScreen = new AddMobScreen();
 
     private Theme theme() {
-        return SuccorStadiumsConfigScreen.getConfig().mobArenaTheme;
+        return ArenaUi.theme();
     }
 
-    // ── UI state ─────────────────────────────────────────────────────────────
+    // ── State ────────────────────────────────────────────────────────────────
 
     private List<ArenaDataPayload.ArenaEntry> arenas = new ArrayList<>();
     private int selectedArena = -1;
-    private int selectedWave  = -1;
+    // Remembered by name too, so the selection follows the arena when the list order changes
+    private @Nullable String selectedArenaName = null;
+    private int selectedWave = -1;
 
-    private enum DetailView { OVERVIEW, ADD_ARENA, VIEW_MOB, ADD_MOB, DEL_MOB, EDIT_ARENA, EDIT_WAVE, REWARD_ARENA, REWARD_ARENA_PARTICIPATION, REWARD_WAVE }
+    private enum DetailView { OVERVIEW, ADD_ARENA, ADD_MOB, EDIT_ARENA, EDIT_WAVE, REWARD_ARENA, REWARD_ARENA_PARTICIPATION, REWARD_WAVE }
     private DetailView detailView = DetailView.OVERVIEW;
 
-    private boolean addMobFromEditWave = false;
-    private ArenaDataPayload.MobEntry editingMobOriginal = null;
+    private enum Tab { WAVES, REWARDS, PARTICIPATION }
+    private Tab tab = Tab.WAVES;
 
-    private final AddMobScreen addMobScreen = new AddMobScreen();
+    // Pop-up dialogs drawn over the whole GUI
+    private enum Dialog { NONE, NEW_WAVE, DELETE_ARENA, DELETE_WAVE, DISCARD_CHANGES }
+    private Dialog dialog = Dialog.NONE;
+    private int pendingDeleteWave = -1;
+    private @Nullable Runnable afterDiscard; // what "Discard" does in the Discard changes? dialog
+    private @Nullable EditBox newWaveNameBox;
+    private @Nullable EditBox newWaveDelayBox;
+    private String newWaveError = "";
 
     private boolean showPlayerPicker = false;
 
-    private boolean showNewWavePrompt = false;
-    private EditBox newWaveNameBox;
-    private EditBox newWaveDelayBox;
-
-    private boolean showDeleteArenaConfirm = false;
-
-    // ── Wave clipboard ───────────────────────────────────────────────────────
-
-    private static ArenaDataPayload.WaveEntry copiedWave = null;
-    private String pasteError = "";
-
-    // ── Arena groups (sidebar collapse state) ────────────────────────────────
-
-    private static final String UNGROUPED_LABEL = "Ungrouped";
-    private final Set<String> collapsedGroups = new HashSet<>();
-
-    // ── Rewards ───────────────────────────────────────────────────────────────
+    private boolean addMobFromEditWave = false;
+    private ArenaDataPayload.@Nullable MobEntry editingMobOriginal = null;
 
     private List<ArenaDataPayload.RewardEntry> pendingArenaRewards = new ArrayList<>();
     private List<ArenaDataPayload.RewardEntry> pendingParticipationRewards = new ArrayList<>();
     private DetailView rewardReturnView = DetailView.OVERVIEW;
 
-    // ── Scroll / tick ─────────────────────────────────────────────────────────
+    // Wave clipboard: kept across screen openings, so you can copy a wave from one arena into another
+    private static ArenaDataPayload.@Nullable WaveEntry copiedWave = null;
+    private static @Nullable String copiedFromArena = null;
+    // Mob and reward clipboards, filled from the right-click menu, also kept across screen openings
+    private static ArenaDataPayload.@Nullable MobEntry copiedMob = null;
+    private static @Nullable List<ArenaDataPayload.RewardEntry> copiedRewards = null;
 
-    private int waveScroll  = 0;
+    // The open right-click menu, or null. It lives outside the widget list, so rebuilds don't close it.
+    private @Nullable ContextMenu contextMenu = null;
+    private int menuWave = -1; // wave the menu was opened on, kept highlighted while the menu is open
+    private int menuReward = -1; // same for a reward row on the Rewards / Participation tabs
+
+    // Sidebar
+    private static final String UNGROUPED_LABEL = "Ungrouped";
+    private final Set<String> collapsedGroups = new HashSet<>();
+    private @Nullable EditBox searchBox;   // kept between rebuilds so typing isn't interrupted
+    private String search = "";
+
+    // Scrolling, polling, dragging
     private int arenaScroll = 0;
+    private int waveScroll = 0;
     private int tickCounter = 0;
+    private int dragWave = -1;        // index of the wave being dragged, -1 when not dragging
+    private double dragMouseY = 0;
+    private int dragGrabOffset = 0;   // where inside the row the mouse grabbed it
+    private boolean rebuildAfterDrag = false;
+    private int hoveredWave = -1;     // updated every frame, used by Ctrl+C
 
-    // ── Constructor ───────────────────────────────────────────────────────────
+    // Text boxes drawn with our own field background: the EditBox draws only the text
+    private record StyledField(EditBox box, int x, int y, int w, int h) {}
+    private final List<StyledField> styledFields = new ArrayList<>();
 
     public MobArenaScreen(Component title) {
         super(title);
     }
 
-    // ── Screen lifecycle ──────────────────────────────────────────────────────
+    // ── Lifecycle ────────────────────────────────────────────────────────────
 
     @Override
     protected void init() {
@@ -116,11 +155,10 @@ public class MobArenaScreen extends Screen {
     @Override
     public void tick() {
         super.tick();
-        if (detailView != DetailView.OVERVIEW
-                && detailView != DetailView.DEL_MOB
-                && detailView != DetailView.VIEW_MOB) return;
-        tickCounter++;
-        if (tickCounter >= 20) {
+        // Refresh once a second while the overview is showing, so the live progress bar moves.
+        // Editors aren't refreshed: a rebuild there would overwrite what you're typing.
+        if (detailView != DetailView.OVERVIEW) return;
+        if (++tickCounter >= 20) {
             tickCounter = 0;
             ClientPlayNetworking.send(ArenaActionPayload.requestData());
         }
@@ -130,879 +168,1906 @@ public class MobArenaScreen extends Screen {
         this.arenas = new ArrayList<>(payload.arenas());
         ArenaRadiusRenderer.onArenaData(payload);
 
-        if (selectedArena >= arenas.size()) {
-            selectedArena = arenas.size() - 1;
+        // Find the selected arena again by name (its index may have changed)
+        selectedArena = -1;
+        if (selectedArenaName != null) {
+            for (int i = 0; i < arenas.size(); i++) {
+                if (arenas.get(i).name().equals(selectedArenaName)) { selectedArena = i; break; }
+            }
+            if (selectedArena < 0 && detailView != DetailView.ADD_ARENA) {
+                // The arena was deleted (or renamed by someone else): go back to the empty overview
+                selectedArenaName = null;
+                detailView = DetailView.OVERVIEW;
+                showPlayerPicker = false;
+                dialog = Dialog.NONE;
+                contextMenu = null; // its actions were for the arena that's gone
+            }
+        }
+        if (selectedArena >= 0) {
+            int waves = arenas.get(selectedArena).waves().size();
+            waveScroll = Math.min(waveScroll, Math.max(0, waves - visibleWaveRows()));
         }
 
-        if (showDeleteArenaConfirm && selectedArena < 0) {
-            showDeleteArenaConfirm = false;
-        }
-
-        if (showNewWavePrompt) return;
-
+        // Don't rebuild under the user's hands: it would reset the New Wave fields or cancel a drag
+        if (dialog == Dialog.NEW_WAVE) return;
+        if (dragWave >= 0) { rebuildAfterDrag = true; return; }
         rebuildWidgets();
     }
 
-    // ── Layout helpers ────────────────────────────────────────────────────────
+    private ArenaDataPayload.@Nullable ArenaEntry arena() {
+        return selectedArena >= 0 && selectedArena < arenas.size() ? arenas.get(selectedArena) : null;
+    }
 
-    private int guiLeft()  { return (width  - guiWidth())  / 2; }
-    private int guiTop()   { return (height - guiHeight()) / 2; }
-    private int guiWidth() { return Math.min(width  - 40, 960); }
-    private int guiHeight(){ return Math.min(height - 40, 600); }
-    private int sidebarX() { return guiLeft(); }
-    private int detailX()  { return guiLeft() + SIDEBAR_W + 1; }
-    private int detailW()  { return guiWidth() - SIDEBAR_W - 1; }
+    private void selectArena(int idx) {
+        selectedArena = idx;
+        selectedArenaName = arenas.get(idx).name();
+        selectedWave = -1;
+        waveScroll = 0;
+        detailView = DetailView.OVERVIEW;
+        showPlayerPicker = false;
+        rebuildWidgets();
+    }
 
-    // ── Sidebar grouping ──────────────────────────────────────────────────────
+    // ── Layout ───────────────────────────────────────────────────────────────
 
-    private List<Object> buildSidebarRows() {
-        List<Object> rows = new ArrayList<>();
+    private int guiWidth()  { return Math.min(width - 20, 900); }
+    private int guiHeight() { return Math.min(height - 20, 560); }
+    private int guiLeft()   { return (width - guiWidth()) / 2; }
+    private int guiTop()    { return (height - guiHeight()) / 2; }
+    private int sidebarW()  { return Math.clamp(guiWidth() / 4, 120, 170); }
+    private int sidebarX()  { return guiLeft(); }
+    private int detailX()   { return guiLeft() + sidebarW() + 1; }
+    private int detailW()   { return guiWidth() - sidebarW() - 1; }
+
+    private int sideListTop()    { return guiTop() + 42; }
+    private int sideListBottom() { return guiTop() + guiHeight() - 28; }
+    private int sideVisibleRows() { return Math.max(1, (sideListBottom() - sideListTop()) / SIDE_ROW_H); }
+
+    private int footerY() { return guiTop() + guiHeight() - 14; }
+
+    /** Info chips shown under the arena name. */
+    private List<String> infoChips(ArenaDataPayload.ArenaEntry a) {
+        List<String> chips = new ArrayList<>();
+        chips.add(ArenaUi.prettyId(a.dimension()));
+        chips.add(ArenaUi.coord(a.x()) + ", " + ArenaUi.coord(a.y()) + ", " + ArenaUi.coord(a.z()));
+        chips.add(a.width() + " × " + a.length() + " blocks");
+        chips.add(a.delaySeconds() + "s between waves");
+        if (a.group() != null && !a.group().isBlank()) chips.add("Group: " + a.group());
+        return chips;
+    }
+
+    /** How many lines the info chips wrap onto (max 2). */
+    private int chipLines(ArenaDataPayload.ArenaEntry a) {
+        int maxX = detailX() + detailW() - PAD - 2;
+        int x = detailX() + 10;
+        int lines = 1;
+        for (String c : infoChips(a)) {
+            int w = font.width(c) + 8;
+            if (x + w > maxX && x > detailX() + 10) {
+                if (lines == 2) break;
+                lines++;
+                x = detailX() + 10;
+            }
+            x += w + 4;
+        }
+        return lines;
+    }
+
+    private int headerBottom(ArenaDataPayload.ArenaEntry a) { return guiTop() + 30 + chipLines(a) * 15 + 3; }
+    private int stripY(ArenaDataPayload.ArenaEntry a)      { return headerBottom(a) + 6; }
+    private int tabsY(ArenaDataPayload.ArenaEntry a)       { return (a.session() != null ? stripY(a) + 18 : headerBottom(a)) + 6; }
+    private int listTop(ArenaDataPayload.ArenaEntry a)     { return tabsY(a) + 16 + 5; }
+    private int listBottom()                               { return footerY() - 4; }
+    private int rowX()                                     { return detailX() + PAD; }
+    private int rowW()                                     { return detailW() - PAD * 2 - 4; }
+
+    private int visibleWaveRows() {
+        ArenaDataPayload.ArenaEntry a = arena();
+        if (a == null) return 1;
+        return Math.max(1, (listBottom() - listTop(a) + WAVE_ROW_GAP) / WAVE_PITCH);
+    }
+
+    // ── Sidebar rows ─────────────────────────────────────────────────────────
+
+    /** One line of the sidebar: a group header (arenaIdx == -1) or an arena. */
+    private record SideRow(String group, int arenaIdx, int count) {
+        boolean header() { return arenaIdx < 0; }
+    }
+
+    private List<SideRow> sidebarRows() {
+        String q = search.trim().toLowerCase(Locale.ROOT);
         Map<String, List<Integer>> byGroup = new LinkedHashMap<>();
         List<Integer> ungrouped = new ArrayList<>();
 
         for (int i = 0; i < arenas.size(); i++) {
-            String g = arenas.get(i).group();
-            if (g == null || g.isBlank()) {
-                ungrouped.add(i);
-            } else {
-                byGroup.computeIfAbsent(g, k -> new ArrayList<>()).add(i);
-            }
+            ArenaDataPayload.ArenaEntry a = arenas.get(i);
+            String g = a.group();
+            boolean match = q.isEmpty()
+                    || a.name().toLowerCase(Locale.ROOT).contains(q)
+                    || (g != null && g.toLowerCase(Locale.ROOT).contains(q));
+            if (!match) continue;
+            if (g == null || g.isBlank()) ungrouped.add(i);
+            else byGroup.computeIfAbsent(g, k -> new ArrayList<>()).add(i);
         }
 
-        List<String> sortedGroups = new ArrayList<>(byGroup.keySet());
-        sortedGroups.sort(String.CASE_INSENSITIVE_ORDER);
+        List<String> groups = new ArrayList<>(byGroup.keySet());
+        groups.sort(String.CASE_INSENSITIVE_ORDER);
 
-        for (String g : sortedGroups) {
-            rows.add(g);
-            if (!collapsedGroups.contains(g)) {
-                rows.addAll(byGroup.get(g));
+        List<SideRow> rows = new ArrayList<>();
+        for (String g : groups) {
+            List<Integer> members = byGroup.get(g);
+            rows.add(new SideRow(g, -1, members.size()));
+            // While searching, every group is open so matches are never hidden
+            if (!q.isEmpty() || !collapsedGroups.contains(g)) {
+                for (int i : members) rows.add(new SideRow(g, i, 0));
             }
         }
-
-        rows.addAll(ungrouped);
-
+        // Ungrouped arenas only get a header when there are groups to tell them apart from
+        if (!ungrouped.isEmpty() && !groups.isEmpty()) {
+            rows.add(new SideRow(UNGROUPED_LABEL, -1, ungrouped.size()));
+            if (!q.isEmpty() || !collapsedGroups.contains(UNGROUPED_LABEL)) {
+                for (int i : ungrouped) rows.add(new SideRow(UNGROUPED_LABEL, i, 0));
+            }
+        } else {
+            for (int i : ungrouped) rows.add(new SideRow(UNGROUPED_LABEL, i, 0));
+        }
         return rows;
     }
 
-    // ── Widget construction ───────────────────────────────────────────────────
+    // ── Widgets ──────────────────────────────────────────────────────────────
 
     @Override
     protected void rebuildWidgets() {
+        // Rebuilding makes new text boxes; remember which one had focus so typing isn't interrupted
+        String focusedKey = getFocused() instanceof ThemedField f && f.isFocused() ? f.key : null;
+
         clearWidgets();
-        buildSidebarButtons();
+        styledFields.clear();
 
-        if (showDeleteArenaConfirm)                    buildDeleteArenaConfirmWidgets();
-        else if (showNewWavePrompt)                    buildNewWavePromptWidgets();
-        else if (showPlayerPicker)                     buildPlayerPickerButtons();
-        else if (detailView == DetailView.ADD_ARENA)   buildAddArenaWidgets();
-        else if (detailView == DetailView.VIEW_MOB)    buildViewMobWidgets();
-        else if (detailView == DetailView.ADD_MOB)     buildAddMobWidgets();
-        else if (detailView == DetailView.DEL_MOB)     buildDelMobWidgets();
-        else if (detailView == DetailView.EDIT_ARENA)  buildEditArenaWidgets();
-        else if (detailView == DetailView.EDIT_WAVE)   buildEditWaveWidgets();
-        else if (detailView == DetailView.REWARD_ARENA) buildRewardArenaWidgets();
-        else if (detailView == DetailView.REWARD_WAVE)  buildRewardWaveWidgets();
-        else if (detailView == DetailView.REWARD_ARENA_PARTICIPATION) buildRewardArenaParticipationWidgets();
-        else                                            buildDetailButtons();
-    }
+        // Dialogs take over: only their own buttons are clickable while one is open
+        if (dialog == Dialog.NEW_WAVE)          { buildNewWaveDialog(); return; }
+        if (dialog == Dialog.DELETE_ARENA
+                || dialog == Dialog.DELETE_WAVE) { buildDeleteDialog(); return; }
+        if (dialog == Dialog.DISCARD_CHANGES)   { buildDiscardDialog(); return; }
 
-    private void buildSidebarButtons() {
-        int x = sidebarX() + PANEL_PAD;
-        int y = guiTop() + 24;
-        int maxVisible = (guiHeight() - 40) / ROW_H;
+        buildSidebar();
 
-        List<Object> rows = buildSidebarRows();
+        if (showPlayerPicker)                                         buildPlayerPicker();
+        else if (detailView == DetailView.ADD_ARENA)                  buildAddArena();
+        else if (detailView == DetailView.EDIT_ARENA)                 buildEditArena();
+        else if (detailView == DetailView.EDIT_WAVE)                  buildEditWave();
+        else if (detailView == DetailView.ADD_MOB)                    buildAddMob();
+        else if (detailView == DetailView.REWARD_ARENA)               buildRewardEditor(false);
+        else if (detailView == DetailView.REWARD_ARENA_PARTICIPATION) buildRewardEditor(true);
+        else if (detailView == DetailView.REWARD_WAVE)                buildWaveRewardEditor();
+        else                                                          buildOverview();
 
-        for (int i = arenaScroll; i < Math.min(rows.size(), arenaScroll + maxVisible); i++) {
-            Object row = rows.get(i);
-            int ry = y + (i - arenaScroll) * ROW_H;
-
-            if (row instanceof String groupName) {
-                boolean collapsed = collapsedGroups.contains(groupName);
-                int available = SIDEBAR_W - PANEL_PAD * 2 - 14;
-                addRenderableWidget(Button.builder(
-                        Component.literal((collapsed ? "▶ " : "▼ ") + truncate(groupName, available)),
-                        btn -> {
-                            if (collapsed) collapsedGroups.remove(groupName);
-                            else collapsedGroups.add(groupName);
-                            rebuildWidgets();
-                        }
-                ).bounds(x, ry, SIDEBAR_W - PANEL_PAD * 2, BTN_H).build());
-            } else {
-                final int idx = (Integer) row;
-                int available = SIDEBAR_W - PANEL_PAD * 2 - 10;
-                String label = truncate(arenas.get(idx).name(), available);
-                addRenderableWidget(Button.builder(Component.literal("  " + label),
-                        btn -> {
-                            selectedArena = idx;
-                            selectedWave  = -1;
-                            waveScroll    = 0;
-                            detailView    = DetailView.OVERVIEW;
-                            pasteError    = "";
-                            rebuildWidgets();
-                        }
-                ).bounds(x, ry, SIDEBAR_W - PANEL_PAD * 2, BTN_H).build());
+        if (focusedKey != null) {
+            for (var child : children()) {
+                if (child instanceof ThemedField f && f.key.equals(focusedKey)) { setFocused(f); break; }
             }
         }
-
-        addRenderableWidget(Button.builder(Component.literal("+ New Arena"),
-                btn -> {
-                    detailView = DetailView.ADD_ARENA;
-                    selectedArena = -1;
-                    pendingArenaRewards = new ArrayList<>();
-                    pendingParticipationRewards = new ArrayList<>();
-                    arenaFormScreen.reset();
-                    rebuildWidgets();
-                }
-        ).bounds(x, guiTop() + guiHeight() - BTN_H - PANEL_PAD, SIDEBAR_W - PANEL_PAD * 2, BTN_H).build());
     }
 
-    private void buildDetailButtons() {
-        if (selectedArena < 0 || selectedArena >= arenas.size()) return;
-        ArenaDataPayload.ArenaEntry arena = arenas.get(selectedArena);
+    /** Adds an EditBox that we draw a themed background for, instead of vanilla's black box. */
+    private EditBox addStyledField(int x, int y, int w, int h, String hint) {
+        EditBox box = new EditBox(font, x + 4, y + (h - 8) / 2, w - 8, h - (h - 8) / 2, Component.literal(hint));
+        box.setBordered(false);
+        box.setHint(Component.literal(hint).withStyle(ChatFormatting.DARK_GRAY));
+        box.setTextColor(theme().text.getRGB());
+        styledFields.add(new StyledField(box, x, y, w, h));
+        addRenderableWidget(box);
+        return box;
+    }
 
-        int bx = detailX() + PANEL_PAD;
-        int by = guiTop() + guiHeight() - BTN_H - PANEL_PAD;
+    private void buildSidebar() {
+        int x = sidebarX() + 6;
+        int w = sidebarW() - 12;
 
-        if (!arena.running()) {
-            Button startBtn = Button.builder(Component.literal("▶ Start Arena"),
-                    btn -> { showPlayerPicker = true; rebuildWidgets(); }
-            ).bounds(bx, by, 80, BTN_H).build();
-            startBtn.active = !arena.waves().isEmpty();
-            addRenderableWidget(startBtn);
+        // The search box is created once and re-added on every rebuild, so its text and focus survive
+        if (searchBox == null) {
+            searchBox = new EditBox(font, 0, 0, 0, 0, Component.literal("Search arenas"));
+            searchBox.setBordered(false);
+            searchBox.setMaxLength(48);
+            searchBox.setHint(Component.literal("Search arenas").withStyle(ChatFormatting.DARK_GRAY));
+            searchBox.setResponder(text -> {
+                search = text;
+                arenaScroll = 0;
+                rebuildWidgets();
+            });
+        }
+        int sy = guiTop() + 22;
+        searchBox.setRectangle(w - 18, 9, x + 14, sy + 3);
+        searchBox.setTextColor(theme().text.getRGB());
+        styledFields.add(new StyledField(searchBox, x, sy, w, 14));
+        addRenderableWidget(searchBox);
+
+        addRenderableWidget(FlatButton.of(x, guiTop() + guiHeight() - 22, w, BTN_H, "New Arena", Icon.PLUS, Style.NORMAL,
+                () -> confirmLeave(this::openNewArena)));
+    }
+
+    private void openNewArena() {
+        detailView = DetailView.ADD_ARENA;
+        showPlayerPicker = false;
+        pendingArenaRewards = new ArrayList<>();
+        pendingParticipationRewards = new ArrayList<>();
+        arenaFormScreen.reset();
+        rebuildWidgets();
+    }
+
+    private void buildOverview() {
+        ArenaDataPayload.ArenaEntry a = arena();
+        if (a == null) return;
+
+        int right = detailX() + detailW() - PAD;
+        int top = guiTop() + 6;
+
+        // ── Header buttons, right to left ──
+        boolean compact = detailW() < 430;
+        String areaLabel = ArenaRadiusRenderer.isEnabled(a.name()) ? "Hide Area" : "Show Area";
+        int bx = right;
+
+        FlatButton startStop;
+        if (a.running()) {
+            String label = "Stop Arena";
+            int w = FlatButton.fitWidth(font, label, Icon.STOP);
+            startStop = FlatButton.of(bx - w, top, w, BTN_H, label, Icon.STOP, Style.DANGER,
+                    () -> ClientPlayNetworking.send(ArenaActionPayload.stopArena(a.name())));
         } else {
-            addRenderableWidget(Button.builder(Component.literal("■ Stop Arena"),
-                    btn -> ClientPlayNetworking.send(ArenaActionPayload.stopArena(arena.name()))
-            ).bounds(bx, by, 80, BTN_H).build());
+            String label = "Start Arena";
+            int w = FlatButton.fitWidth(font, label, Icon.PLAY);
+            startStop = FlatButton.of(bx - w, top, w, BTN_H, label, Icon.PLAY, Style.SUCCESS,
+                    () -> { showPlayerPicker = true; rebuildWidgets(); });
+            startStop.active = !a.waves().isEmpty();
+            if (a.waves().isEmpty()) startStop.tooltip("Add a wave first");
         }
+        addRenderableWidget(startStop);
+        bx = startStop.getX() - 4;
 
-        addRenderableWidget(Button.builder(Component.literal("✎ Edit Arena"),
-                btn -> { arenaFormScreen.reset(); detailView = DetailView.EDIT_ARENA; rebuildWidgets(); }
-        ).bounds(detailX() + detailW() - PANEL_PAD - 70, guiTop() + 18, 70, 14).build());
+        addRenderableWidget(FlatButton.of(bx - 16, top, 16, BTN_H, "", Icon.TRASH, Style.DANGER_OUTLINE,
+                () -> { dialog = Dialog.DELETE_ARENA; rebuildWidgets(); }).tooltip("Delete arena"));
+        bx -= 20;
 
-        addRenderableWidget(Button.builder(
-                Component.literal(ArenaRadiusRenderer.isEnabled(arena.name()) ? "Hide Area" : "Show Area"),
-                btn -> {
-                    ArenaRadiusRenderer.toggle(arena);
-                    rebuildWidgets();
-                }
-        ).bounds(detailX() + detailW() - PANEL_PAD - 70 - 4 - 86,
-                guiTop() + 18, 86, 14).build());
+        int settingsW = compact ? 16 : FlatButton.fitWidth(font, "Settings", Icon.PENCIL);
+        addRenderableWidget(FlatButton.of(bx - settingsW, top, settingsW, BTN_H, compact ? "" : "Settings", Icon.PENCIL, Style.NORMAL,
+                () -> { arenaFormScreen.reset(); detailView = DetailView.EDIT_ARENA; rebuildWidgets(); })
+                .tooltip("Name, group, position, size and delay"));
+        bx -= settingsW + 4;
 
-        addRenderableWidget(Button.builder(Component.literal("+ Wave"),
-                btn -> { showNewWavePrompt = true; rebuildWidgets(); }
-        ).bounds(bx + 84, by, 50, BTN_H).build());
+        int areaW = compact ? 16 : FlatButton.fitWidth(font, areaLabel, Icon.EYE);
+        addRenderableWidget(FlatButton.of(bx - areaW, top, areaW, BTN_H, compact ? "" : areaLabel, Icon.EYE, Style.NORMAL,
+                () -> { ArenaRadiusRenderer.toggle(a); rebuildWidgets(); })
+                .tooltip(areaLabel + ": outline the arena in the world"));
 
-        Button pasteBtn = Button.builder(Component.literal("⧉ Paste"),
-                btn -> ClientPlayNetworking.send(new ArenaPasteWavePayload(
-                        arena.name(), copiedWave.name(),
-                        copiedWave.delaySeconds() != null ? copiedWave.delaySeconds() : -1,
-                        copiedWave.mobs()
-                ))
-        ).bounds(bx + 140, by, 60, BTN_H).build();
-        pasteBtn.active = copiedWave != null;
-        addRenderableWidget(pasteBtn);
+        // ── Tabs ──
+        int ty = tabsY(a);
+        int tx = rowX();
+        tx = addTab(tx, ty, Tab.WAVES, "Waves (" + a.waves().size() + ")");
+        tx = addTab(tx, ty, Tab.REWARDS, "Rewards (" + a.rewards().size() + ")");
+        addTab(tx, ty, Tab.PARTICIPATION, "Participation (" + a.participationRewards().size() + ")");
 
-        addRenderableWidget(Button.builder(Component.literal("✕ Delete Arena"),
-                btn -> { showDeleteArenaConfirm = true; rebuildWidgets(); }
-        ).bounds(detailX() + detailW() - PANEL_PAD - 80, by, 80, BTN_H).build());
+        int tbRight = right;
+        int tbY = ty + 1;
+        if (tab == Tab.WAVES) {
+            int addW = FlatButton.fitWidth(font, "Add Wave", Icon.PLUS);
+            addRenderableWidget(FlatButton.of(tbRight - addW, tbY, addW, 14, "Add Wave", Icon.PLUS, Style.PRIMARY,
+                    this::openNewWaveDialog));
 
-        int waveAreaY = guiTop() + 56;
-        int maxWaves  = (guiHeight() - 76) / ROW_H;
+            String pasteLabel = copiedWave == null ? "Paste"
+                    : "Paste \"" + ArenaUi.truncate(font, waveLabel(copiedWave), 70) + "\"";
+            int pasteW = FlatButton.fitWidth(font, pasteLabel, Icon.COPY);
+            FlatButton paste = FlatButton.of(tbRight - addW - 4 - pasteW, tbY, pasteW, 14, pasteLabel, Icon.COPY, Style.DASHED,
+                    () -> pasteWave(a));
+            paste.active = copiedWave != null;
+            paste.tooltip(copiedWave == null ? "Copy a wave first (the copy icon on a wave, or Ctrl+C)"
+                    : "Add a copy of \"" + waveLabel(copiedWave) + "\" to the end of this arena");
+            addRenderableWidget(paste);
 
-        for (int i = waveScroll; i < Math.min(arena.waves().size(), waveScroll + maxWaves); i++) {
-            ArenaDataPayload.WaveEntry wave = arena.waves().get(i);
-            int wy = waveAreaY + (i - waveScroll) * ROW_H;
-            final int waveNum = wave.waveNumber();
-
-            addRenderableWidget(Button.builder(Component.literal("⧉"),
-                    btn -> { copiedWave = wave; pasteError = ""; }
-            ).bounds(detailX() + PANEL_PAD, wy + 1, 14, 16).build());
-
-            addRenderableWidget(Button.builder(Component.literal("✎"),
-                    btn -> {
-                        selectedWave = waveNum;
-                        waveFormScreen.resetScroll();
-                        detailView = DetailView.EDIT_WAVE;
-                        rebuildWidgets();
-                    }
-            ).bounds(detailX() + PANEL_PAD + 16, wy + 1, 14, 16).build());
-
-            int totalArrowWidth = 14 + 2 + 14 + 6;
-            int totalBtnWidth = totalArrowWidth + 68 + 4 + 68 + 4 + 68 + 4 + 80;
-            int btnStart = detailX() + detailW() - PANEL_PAD - totalBtnWidth;
-
-            Button upBtn = Button.builder(Component.literal("▲"),
-                    btn -> ClientPlayNetworking.send(ArenaActionPayload.moveWaveUp(arena.name(), waveNum))
-            ).bounds(btnStart, wy + 1, 14, 16).build();
-            upBtn.active = i > 0;
-            addRenderableWidget(upBtn);
-
-            Button downBtn = Button.builder(Component.literal("▼"),
-                    btn -> ClientPlayNetworking.send(ArenaActionPayload.moveWaveDown(arena.name(), waveNum))
-            ).bounds(btnStart + 16, wy + 1, 14, 16).build();
-            downBtn.active = i < arena.waves().size() - 1;
-            addRenderableWidget(downBtn);
-
-            int actionStart = btnStart + 34;
-
-            Button viewMobsBtn = Button.builder(Component.literal("View Mobs"),
-                    btn -> { selectedWave = waveNum; detailView = DetailView.VIEW_MOB; rebuildWidgets(); }
-            ).bounds(actionStart, wy + 1, 68, 16).build();
-            viewMobsBtn.active = !wave.mobs().isEmpty();
-            addRenderableWidget(viewMobsBtn);
-
-            addRenderableWidget(Button.builder(Component.literal("+ Add Mobs"),
-                    btn -> {
-                        selectedWave = waveNum;
-                        addMobFromEditWave = false;
-                        editingMobOriginal = null;
-                        detailView = DetailView.ADD_MOB;
-                        rebuildWidgets();
-                    }
-            ).bounds(actionStart + 72, wy + 1, 68, 16).build());
-
-            Button delMobsBtn = Button.builder(Component.literal("- Del Mobs"),
-                    btn -> { selectedWave = waveNum; detailView = DetailView.DEL_MOB; rebuildWidgets(); }
-            ).bounds(actionStart + 144, wy + 1, 68, 16).build();
-            delMobsBtn.active = !wave.mobs().isEmpty();
-            addRenderableWidget(delMobsBtn);
-
-            addRenderableWidget(Button.builder(Component.literal("✕ Delete Wave"),
-                    btn -> ClientPlayNetworking.send(ArenaActionPayload.removeWave(arena.name(), waveNum))
-            ).bounds(actionStart + 216, wy + 1, 80, 16).build());
+            buildWaveRowButtons(a);
+        } else {
+            boolean participation = tab == Tab.PARTICIPATION;
+            int w = FlatButton.fitWidth(font, "Edit Rewards", Icon.PENCIL);
+            addRenderableWidget(FlatButton.of(tbRight - w, tbY, w, 14, "Edit Rewards", Icon.PENCIL, Style.NORMAL,
+                    () -> openArenaRewardEditor(a, participation)));
         }
     }
 
-    private void buildNewWavePromptWidgets() {
-        if (selectedArena < 0 || selectedArena >= arenas.size()) { showNewWavePrompt = false; return; }
-        ArenaDataPayload.ArenaEntry arena = arenas.get(selectedArena);
-        int nextWaveNum = arena.waves().size() + 1;
+    private int addTab(int x, int y, Tab which, String label) {
+        int w = font.width(label) + 14;
+        addRenderableWidget(FlatButton.of(x, y, w, 16, label, null, tab == which ? Style.TAB_SELECTED : Style.TAB,
+                () -> { tab = which; rebuildWidgets(); }));
+        return x + w + 2;
+    }
 
-        int boxW = 220, boxH = 118;
-        int bx = guiLeft() + (guiWidth() - boxW) / 2;
-        int by = guiTop() + (guiHeight() - boxH) / 2;
+    /** Copy / edit / delete icons on each visible wave row (not while dragging: rows move around then). */
+    private void buildWaveRowButtons(ArenaDataPayload.ArenaEntry a) {
+        if (dragWave >= 0) return;
+        int top = listTop(a);
+        int bx = rowX() + rowW() - 5 - ROW_ACTIONS_W;
+        int end = Math.min(a.waves().size(), waveScroll + visibleWaveRows());
+        for (int i = waveScroll; i < end; i++) {
+            ArenaDataPayload.WaveEntry wave = a.waves().get(i);
+            int by = top + (i - waveScroll) * WAVE_PITCH + (WAVE_ROW_H - ROW_ICON_BTN) / 2;
+            addRenderableWidget(FlatButton.of(bx, by, ROW_ICON_BTN, ROW_ICON_BTN, "", Icon.COPY, Style.GHOST,
+                    () -> copyWave(a, wave)).tooltip("Copy wave (Ctrl+C)"));
+            addRenderableWidget(FlatButton.of(bx + ROW_ICON_BTN + 2, by, ROW_ICON_BTN, ROW_ICON_BTN, "", Icon.PENCIL, Style.GHOST,
+                    () -> openWaveEditor(wave.waveNumber())).tooltip("Edit wave"));
+            addRenderableWidget(FlatButton.of(bx + (ROW_ICON_BTN + 2) * 2, by, ROW_ICON_BTN, ROW_ICON_BTN, "", Icon.TRASH, Style.GHOST,
+                    () -> { pendingDeleteWave = wave.waveNumber(); dialog = Dialog.DELETE_WAVE; rebuildWidgets(); })
+                    .tooltip("Delete wave"));
+        }
+    }
 
-        newWaveNameBox = new EditBox(font, bx + PANEL_PAD, by + 32, boxW - PANEL_PAD * 2, 16,
-                Component.literal("Wave name"));
-        newWaveNameBox.setBordered(true);
+    // ── Dialogs ──────────────────────────────────────────────────────────────
+
+    private static final int NEW_WAVE_W = 220, NEW_WAVE_H = 118;
+    private static final int DELETE_W = 250, DELETE_H = 92;
+
+    private int dialogX(int w) { return guiLeft() + (guiWidth() - w) / 2; }
+    private int dialogY(int h) { return guiTop() + (guiHeight() - h) / 2; }
+
+    private void openNewWaveDialog() {
+        ArenaDataPayload.ArenaEntry a = arena();
+        if (a == null) return;
+        newWaveError = "";
+        dialog = Dialog.NEW_WAVE;
+        newWaveNameBox = null; // fresh fields with default values
+        rebuildWidgets();
+    }
+
+    private void buildNewWaveDialog() {
+        ArenaDataPayload.ArenaEntry a = arena();
+        if (a == null) { dialog = Dialog.NONE; rebuildWidgets(); return; }
+        int x = dialogX(NEW_WAVE_W), y = dialogY(NEW_WAVE_H);
+        int fw = NEW_WAVE_W - 20;
+
+        String oldName = newWaveNameBox != null ? newWaveNameBox.getValue() : "Wave " + (a.waves().size() + 1);
+        String oldDelay = newWaveDelayBox != null ? newWaveDelayBox.getValue() : String.valueOf(a.delaySeconds());
+
+        newWaveNameBox = addStyledField(x + 10, y + 42, fw, 16, "Wave name");
         newWaveNameBox.setMaxLength(24);
-        newWaveNameBox.setValue("Wave " + nextWaveNum);
-        addRenderableWidget(newWaveNameBox);
+        newWaveNameBox.setValue(oldName);
 
-        newWaveDelayBox = new EditBox(font, bx + PANEL_PAD, by + 66, boxW - PANEL_PAD * 2, 16,
-                Component.literal("Delay (s)"));
-        newWaveDelayBox.setBordered(true);
+        newWaveDelayBox = addStyledField(x + 10, y + 74, fw, 16, "Seconds");
         newWaveDelayBox.setMaxLength(6);
-        newWaveDelayBox.setValue(String.valueOf(arena.delaySeconds()));
-        addRenderableWidget(newWaveDelayBox);
+        newWaveDelayBox.setValue(oldDelay);
 
-        this.setFocused(newWaveNameBox);
-        newWaveNameBox.setFocused(true);
+        setFocused(newWaveNameBox);
 
-        addRenderableWidget(Button.builder(Component.literal("✔ Create"),
-                btn -> {
-                    String name = newWaveNameBox.getValue().trim();
-                    String delayText = newWaveDelayBox.getValue().trim();
-                    int delay = -1;
-                    if (!delayText.isEmpty()) {
-                        try {
-                            delay = Integer.parseInt(delayText);
-                        } catch (NumberFormatException ignored) {
-                            return;
-                        }
-                    }
-                    ClientPlayNetworking.send(ArenaActionPayload.addWaveFull(arena.name(), name, delay));
-                    showNewWavePrompt = false;
-                    rebuildWidgets();
-                }
-        ).bounds(bx + PANEL_PAD, by + boxH - BTN_H - 6, 90, BTN_H).build());
-
-        addRenderableWidget(Button.builder(Component.literal("✕ Cancel"),
-                btn -> { showNewWavePrompt = false; rebuildWidgets(); }
-        ).bounds(bx + boxW - PANEL_PAD - 90, by + boxH - BTN_H - 6, 90, BTN_H).build());
+        int by = y + NEW_WAVE_H - 24;
+        addRenderableWidget(FlatButton.of(x + NEW_WAVE_W - 10 - 60, by, 60, BTN_H, "Create", Icon.CHECK, Style.PRIMARY,
+                this::submitNewWave));
+        addRenderableWidget(FlatButton.of(x + NEW_WAVE_W - 10 - 60 - 4 - 56, by, 56, BTN_H, "Cancel", null, Style.NORMAL,
+                this::closeDialog));
     }
 
-    private void buildAddArenaWidgets() {
+    private void submitNewWave() {
+        ArenaDataPayload.ArenaEntry a = arena();
+        if (a == null || newWaveNameBox == null || newWaveDelayBox == null) return;
+        String name = newWaveNameBox.getValue().trim();
+        String delayText = newWaveDelayBox.getValue().trim();
+        int delay = -1; // -1 = use the arena's default delay
+        if (!delayText.isEmpty()) {
+            try {
+                delay = Integer.parseInt(delayText);
+            } catch (NumberFormatException e) {
+                newWaveError = "Delay must be a whole number of seconds.";
+                return;
+            }
+            if (delay < 0) {
+                newWaveError = "Delay can't be negative.";
+                return;
+            }
+        }
+        ClientPlayNetworking.send(ArenaActionPayload.addWaveFull(a.name(), name, delay));
+        closeDialog();
+    }
+
+    private void buildDeleteDialog() {
+        ArenaDataPayload.ArenaEntry a = arena();
+        if (a == null) { dialog = Dialog.NONE; rebuildWidgets(); return; }
+        int x = dialogX(DELETE_W), y = dialogY(DELETE_H);
+        int by = y + DELETE_H - 24;
+        boolean wave = dialog == Dialog.DELETE_WAVE;
+
+        addRenderableWidget(FlatButton.of(x + DELETE_W - 10 - 60, by, 60, BTN_H, "Delete", Icon.TRASH, Style.DANGER, () -> {
+            if (wave) {
+                ClientPlayNetworking.send(ArenaActionPayload.removeWave(a.name(), pendingDeleteWave));
+            } else {
+                ClientPlayNetworking.send(ArenaActionPayload.removeArena(a.name()));
+                selectedArena = -1;
+                selectedArenaName = null;
+            }
+            closeDialog();
+        }));
+        addRenderableWidget(FlatButton.of(x + DELETE_W - 10 - 60 - 4 - 56, by, 56, BTN_H, "Cancel", null, Style.NORMAL,
+                this::closeDialog));
+    }
+
+    /** "Discard changes?": shown by goBack() when the editor being left has unsaved changes. */
+    private void buildDiscardDialog() {
+        int x = dialogX(DELETE_W), y = dialogY(DELETE_H);
+        int by = y + DELETE_H - 24;
+        int discardW = FlatButton.fitWidth(font, "Discard", Icon.TRASH);
+        int keepW = FlatButton.fitWidth(font, "Keep editing", null);
+        addRenderableWidget(FlatButton.of(x + DELETE_W - 10 - discardW, by, discardW, BTN_H, "Discard", Icon.TRASH, Style.DANGER, () -> {
+            Runnable leave = afterDiscard;
+            afterDiscard = null;
+            dialog = Dialog.NONE;
+            setFocused(null);
+            if (leave != null) leave.run();
+            else leaveEditor();
+        }));
+        addRenderableWidget(FlatButton.of(x + DELETE_W - 10 - discardW - 4 - keepW, by, keepW, BTN_H, "Keep editing", null,
+                Style.NORMAL, this::closeDialog));
+    }
+
+    private void closeDialog() {
+        dialog = Dialog.NONE;
+        pendingDeleteWave = -1;
+        afterDiscard = null;
+        newWaveNameBox = null;
+        newWaveDelayBox = null;
+        newWaveError = "";
+        setFocused(null);
+        rebuildWidgets();
+    }
+
+    // ── Wave actions ─────────────────────────────────────────────────────────
+
+    private static String waveLabel(ArenaDataPayload.WaveEntry w) {
+        return w.name() != null && !w.name().isEmpty() ? w.name() : "Wave " + w.waveNumber();
+    }
+
+    private void copyWave(ArenaDataPayload.ArenaEntry a, ArenaDataPayload.WaveEntry wave) {
+        copiedWave = wave;
+        copiedFromArena = a.name();
+        rebuildWidgets();
+    }
+
+    /** Pastes the copied wave at the end of the arena. */
+    private void pasteWave(ArenaDataPayload.ArenaEntry a) {
+        if (copiedWave != null) pasteWaveAt(a, copiedWave, 0);
+    }
+
+    /**
+     * Adds a copy of a wave (mobs, delay and rewards) to an arena.
+     * position is the wave number the copy gets (1 = first); 0 puts it at the end.
+     * The server does the inserting, so it stays right even if our copy of the list is a moment old.
+     */
+    private void pasteWaveAt(ArenaDataPayload.ArenaEntry a, ArenaDataPayload.WaveEntry wave, int position) {
+        ClientPlayNetworking.send(new ArenaPasteWavePayload(
+                a.name(), wave.name(),
+                wave.delaySeconds() != null ? wave.delaySeconds() : -1,
+                wave.mobs(), wave.rewards(), position));
+    }
+
+    private void openWaveRewards(int waveNumber) {
+        openWaveEditor(waveNumber);
+        ArenaDataPayload.WaveEntry wave = selectedWaveEntry();
+        if (wave == null) return;
+        rewardScreen.prefill(wave.rewards());
+        rewardReturnView = DetailView.EDIT_WAVE;
+        detailView = DetailView.REWARD_WAVE;
+        rebuildWidgets();
+    }
+
+    /**
+     * Makes a copy of an arena: same place, size, delay, group and rewards, and a copy of every wave.
+     * Each step is its own packet; the server handles them in the order they were sent.
+     */
+    private void duplicateArena(ArenaDataPayload.ArenaEntry a) {
+        String name = a.name() + " copy";
+        for (int n = 2; arenaNamed(name) != null; n++) name = a.name() + " copy " + n;
+
+        ClientPlayNetworking.send(ArenaActionPayload.createArena(name, a.x(), a.y(), a.z(), a.width(), a.length(), a.delaySeconds()));
+        if (a.group() != null && !a.group().isBlank()) ClientPlayNetworking.send(ArenaActionPayload.setArenaGroup(name, a.group()));
+        if (!a.rewards().isEmpty()) ClientPlayNetworking.send(new ArenaSetRewardsPayload(name, 0, false, a.rewards()));
+        if (!a.participationRewards().isEmpty()) ClientPlayNetworking.send(new ArenaSetRewardsPayload(name, 0, true, a.participationRewards()));
+        ArenaDataPayload.ArenaEntry target = new ArenaDataPayload.ArenaEntry(name, a.x(), a.y(), a.z(), a.width(), a.length(),
+                a.delaySeconds(), false, a.group(), List.of(), List.of(), List.of(), a.dimension(), null);
+        for (ArenaDataPayload.WaveEntry w : a.waves()) pasteWaveAt(target, w, 0);
+
+        // Select the copy as soon as the server sends it back
+        selectedArenaName = name;
+        selectedWave = -1;
+        waveScroll = 0;
+        detailView = DetailView.OVERVIEW;
+        showPlayerPicker = false;
+        rebuildWidgets();
+    }
+
+    private ArenaDataPayload.@Nullable ArenaEntry arenaNamed(String name) {
+        for (ArenaDataPayload.ArenaEntry a : arenas) if (a.name().equals(name)) return a;
+        return null;
+    }
+
+    /** Selects an arena by name (if it still exists). Returns false if it's gone. */
+    private boolean selectArenaNamed(String name) {
+        for (int i = 0; i < arenas.size(); i++) {
+            if (arenas.get(i).name().equals(name)) {
+                if (i != selectedArena || detailView != DetailView.OVERVIEW || showPlayerPicker) selectArena(i);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void openWaveEditor(int waveNumber) {
+        ArenaDataPayload.ArenaEntry a = arena();
+        if (a == null) return;
+        selectedWave = waveNumber;
+        ArenaDataPayload.WaveEntry wave = selectedWaveEntry();
+        if (wave == null) return;
+        waveFormScreen.open(wave, a.delaySeconds());
+        detailView = DetailView.EDIT_WAVE;
+        setFocused(null);
+        rebuildWidgets();
+    }
+
+    /** Moves a wave from one position to another using the existing one-step up/down actions. */
+    private void moveWave(ArenaDataPayload.ArenaEntry a, int from, int to) {
+        if (from == to) return;
+        int number = from + 1;
+        if (to < from) {
+            for (int k = 0; k < from - to; k++) ClientPlayNetworking.send(ArenaActionPayload.moveWaveUp(a.name(), number - k));
+        } else {
+            for (int k = 0; k < to - from; k++) ClientPlayNetworking.send(ArenaActionPayload.moveWaveDown(a.name(), number + k));
+        }
+    }
+
+    /** Index the dragged wave would land on if dropped now. */
+    private int dropIndex(ArenaDataPayload.ArenaEntry a) {
+        double floatingTop = dragMouseY - dragGrabOffset;
+        int slot = (int) Math.round((floatingTop - listTop(a)) / WAVE_PITCH) + waveScroll;
+        return Math.clamp(slot, 0, a.waves().size() - 1);
+    }
+
+    /** Wave index under the mouse in the waves list, or -1. */
+    /** Top of the first reward row on the Rewards / Participation tabs (below the one-line "about" text). */
+    private int rewardListTop(ArenaDataPayload.ArenaEntry a) { return listTop(a) + 2 + 16; }
+
+    /** How many reward rows fit before the list runs into the footer. */
+    private int visibleRewardRows(ArenaDataPayload.ArenaEntry a) {
+        return Math.max(0, (listBottom() - rewardListTop(a)) / REWARD_ROW_H);
+    }
+
+    /** Index of the reward row under the mouse on the Rewards / Participation tabs, or -1. */
+    private int rewardAt(ArenaDataPayload.ArenaEntry a, List<ArenaDataPayload.RewardEntry> rewards, double mx, double my) {
+        if (mx < rowX() || mx >= rowX() + rowW()) return -1;
+        int top = rewardListTop(a);
+        if (my < top) return -1;
+        int idx = (int) (my - top) / REWARD_ROW_H;
+        // When the list doesn't fit, the last line is "+N more", not a reward
+        int shown = Math.min(rewards.size(), visibleRewardRows(a));
+        return idx < shown ? idx : -1;
+    }
+
+    private int waveAt(ArenaDataPayload.ArenaEntry a, double mx, double my) {
+        if (mx < rowX() || mx >= rowX() + rowW()) return -1;
+        int top = listTop(a);
+        if (my < top || my >= listBottom()) return -1;
+        int rel = (int) (my - top);
+        if (rel % WAVE_PITCH >= WAVE_ROW_H) return -1; // in the gap between rows
+        int idx = waveScroll + rel / WAVE_PITCH;
+        return idx < a.waves().size() && idx < waveScroll + visibleWaveRows() ? idx : -1;
+    }
+
+    // ── Editors (unchanged screens, shown in the detail panel) ───────────────
+
+    private void buildAddArena() {
         arenaFormScreen.buildWidgets(this::addRenderableWidget, font,
                 detailX(), detailW(), guiTop(), guiHeight(), null,
                 pendingArenaRewards.size(), pendingParticipationRewards.size(),
                 (name, x, y, z, width, length, delay, group) -> {
                     ClientPlayNetworking.send(ArenaActionPayload.createArena(name, x, y, z, width, length, delay));
-                    if (!group.isEmpty()) {
-                        ClientPlayNetworking.send(ArenaActionPayload.setArenaGroup(name, group));
-                    }
-                    if (!pendingArenaRewards.isEmpty()) {
+                    if (!group.isEmpty()) ClientPlayNetworking.send(ArenaActionPayload.setArenaGroup(name, group));
+                    if (!pendingArenaRewards.isEmpty())
                         ClientPlayNetworking.send(new ArenaSetRewardsPayload(name, 0, false, pendingArenaRewards));
-                    }
-                    if (!pendingParticipationRewards.isEmpty()) {
+                    if (!pendingParticipationRewards.isEmpty())
                         ClientPlayNetworking.send(new ArenaSetRewardsPayload(name, 0, true, pendingParticipationRewards));
-                    }
                     pendingArenaRewards = new ArrayList<>();
                     pendingParticipationRewards = new ArrayList<>();
                     arenaFormScreen.reset();
+                    // Select the new arena as soon as the server sends it back
+                    selectedArenaName = name;
                     detailView = DetailView.OVERVIEW;
                     rebuildWidgets();
                 },
-                () -> {
-                    pendingArenaRewards = new ArrayList<>();
-                    pendingParticipationRewards = new ArrayList<>();
-                    arenaFormScreen.reset();
-                    detailView = DetailView.OVERVIEW;
-                    rebuildWidgets();
-                },
-                () -> {
-                    rewardScreen.prefill(pendingArenaRewards);
-                    rewardReturnView = DetailView.ADD_ARENA;
-                    detailView = DetailView.REWARD_ARENA;
-                    rebuildWidgets();
-                },
-                () -> {
-                    rewardScreen.prefill(pendingParticipationRewards);
-                    rewardReturnView = DetailView.ADD_ARENA;
-                    detailView = DetailView.REWARD_ARENA_PARTICIPATION;
-                    rebuildWidgets();
-                });
+                this::goBack,
+                () -> openRewardEditorFromForm(DetailView.ADD_ARENA, false),
+                () -> openRewardEditorFromForm(DetailView.ADD_ARENA, true));
     }
 
-    private void buildEditArenaWidgets() {
-        if (selectedArena < 0 || selectedArena >= arenas.size()) return;
-        ArenaDataPayload.ArenaEntry arena = arenas.get(selectedArena);
+    private void buildEditArena() {
+        ArenaDataPayload.ArenaEntry a = arena();
+        if (a == null) return;
         arenaFormScreen.buildWidgets(this::addRenderableWidget, font,
-                detailX(), detailW(), guiTop(), guiHeight(), arena,
-                arena.rewards().size(), arena.participationRewards().size(),
+                detailX(), detailW(), guiTop(), guiHeight(), a,
+                a.rewards().size(), a.participationRewards().size(),
                 (newName, x, y, z, width, length, delay, group) -> {
-                    ClientPlayNetworking.send(ArenaActionPayload.editArena(arena.name(), newName, x, y, z, width, length, delay));
-                    String targetName = newName.isEmpty() ? arena.name() : newName;
+                    ClientPlayNetworking.send(ArenaActionPayload.editArena(a.name(), newName, x, y, z, width, length, delay));
+                    String targetName = newName.isEmpty() ? a.name() : newName;
                     ClientPlayNetworking.send(ArenaActionPayload.setArenaGroup(targetName, group));
+                    selectedArenaName = targetName; // keep it selected after a rename
                     arenaFormScreen.reset();
                     detailView = DetailView.OVERVIEW;
                     rebuildWidgets();
                 },
-                () -> { arenaFormScreen.reset(); detailView = DetailView.OVERVIEW; rebuildWidgets(); },
-                () -> {
-                    rewardScreen.prefill(arena.rewards());
-                    rewardReturnView = DetailView.EDIT_ARENA;
-                    detailView = DetailView.REWARD_ARENA;
-                    rebuildWidgets();
-                },
-                () -> {
-                    rewardScreen.prefill(arena.participationRewards());
-                    rewardReturnView = DetailView.EDIT_ARENA;
-                    detailView = DetailView.REWARD_ARENA_PARTICIPATION;
-                    rebuildWidgets();
-                });
+                this::goBack,
+                () -> openRewardEditorFromForm(DetailView.EDIT_ARENA, false),
+                () -> openRewardEditorFromForm(DetailView.EDIT_ARENA, true));
     }
 
-    private void buildDeleteArenaConfirmWidgets() {
-        if (selectedArena < 0 || selectedArena >= arenas.size()) { showDeleteArenaConfirm = false; return; }
-        ArenaDataPayload.ArenaEntry arena = arenas.get(selectedArena);
-
-        int boxW = 240, boxH = 76;
-        int bx = guiLeft() + (guiWidth() - boxW) / 2;
-        int by = guiTop() + (guiHeight() - boxH) / 2;
-
-        addRenderableWidget(Button.builder(Component.literal("✔ Delete"),
-                btn -> {
-                    ClientPlayNetworking.send(ArenaActionPayload.removeArena(arena.name()));
-                    selectedArena = -1;
-                    showDeleteArenaConfirm = false;
-                    rebuildWidgets();
-                }
-        ).bounds(bx + PANEL_PAD, by + boxH - BTN_H - 6, 100, BTN_H).build());
-
-        addRenderableWidget(Button.builder(Component.literal("✕ Cancel"),
-                btn -> { showDeleteArenaConfirm = false; rebuildWidgets(); }
-        ).bounds(bx + boxW - PANEL_PAD - 100, by + boxH - BTN_H - 6, 100, BTN_H).build());
+    private void openRewardEditorFromForm(DetailView from, boolean participation) {
+        ArenaDataPayload.ArenaEntry a = arena();
+        if (from == DetailView.ADD_ARENA) {
+            rewardScreen.prefill(participation ? pendingParticipationRewards : pendingArenaRewards);
+        } else if (a != null) {
+            rewardScreen.prefill(participation ? a.participationRewards() : a.rewards());
+        }
+        rewardReturnView = from;
+        detailView = participation ? DetailView.REWARD_ARENA_PARTICIPATION : DetailView.REWARD_ARENA;
+        rebuildWidgets();
     }
 
-    private void buildRewardArenaWidgets() {
-        boolean editingExisting = rewardReturnView == DetailView.EDIT_ARENA
-                && selectedArena >= 0 && selectedArena < arenas.size();
-        ArenaDataPayload.ArenaEntry arena = editingExisting ? arenas.get(selectedArena) : null;
+    private boolean isRewardView() {
+        return !showPlayerPicker && (detailView == DetailView.REWARD_ARENA
+                || detailView == DetailView.REWARD_ARENA_PARTICIPATION || detailView == DetailView.REWARD_WAVE);
+    }
 
+    /** True when the reward editor is editing an existing arena (not the New Arena form). */
+    private boolean rewardsForExistingArena() {
+        return rewardReturnView != DetailView.ADD_ARENA && arena() != null;
+    }
+
+    private void buildRewardEditor(boolean participation) {
+        boolean existing = rewardsForExistingArena();
+        ArenaDataPayload.ArenaEntry a = arena();
         rewardScreen.buildWidgets(this::addRenderableWidget, font,
                 detailX(), detailW(), guiTop(), guiHeight(),
-                (rewards) -> {
-                    if (editingExisting) {
-                        ClientPlayNetworking.send(new ArenaSetRewardsPayload(arena.name(), 0, false, rewards));
+                rewards -> {
+                    if (existing && a != null) {
+                        ClientPlayNetworking.send(new ArenaSetRewardsPayload(a.name(), 0, participation, rewards));
+                    } else if (participation) {
+                        pendingParticipationRewards = rewards;
                     } else {
                         pendingArenaRewards = rewards;
                     }
                     detailView = rewardReturnView;
                     rebuildWidgets();
                 },
-                () -> { detailView = rewardReturnView; rebuildWidgets(); },
+                this::goBack, // asks first if there are unsaved changes
                 this::rebuildWidgets);
     }
 
-    private void buildRewardArenaParticipationWidgets() {
-        boolean editingExisting = rewardReturnView == DetailView.EDIT_ARENA
-                && selectedArena >= 0 && selectedArena < arenas.size();
-        ArenaDataPayload.ArenaEntry arena = editingExisting ? arenas.get(selectedArena) : null;
-
+    private void buildWaveRewardEditor() {
+        ArenaDataPayload.ArenaEntry a = arena();
+        if (a == null) { detailView = DetailView.OVERVIEW; rebuildWidgets(); return; }
         rewardScreen.buildWidgets(this::addRenderableWidget, font,
                 detailX(), detailW(), guiTop(), guiHeight(),
-                (rewards) -> {
-                    if (editingExisting) {
-                        ClientPlayNetworking.send(new ArenaSetRewardsPayload(arena.name(), 0, true, rewards));
-                    } else {
-                        pendingParticipationRewards = rewards;
-                    }
-                    detailView = rewardReturnView;
-                    rebuildWidgets();
-                },
-                () -> { detailView = rewardReturnView; rebuildWidgets(); },
-                this::rebuildWidgets);
-    }
-
-    private void buildRewardWaveWidgets() {
-        if (selectedArena < 0 || selectedArena >= arenas.size()) { detailView = DetailView.OVERVIEW; rebuildWidgets(); return; }
-        ArenaDataPayload.ArenaEntry arena = arenas.get(selectedArena);
-
-        rewardScreen.buildWidgets(this::addRenderableWidget, font,
-                detailX(), detailW(), guiTop(), guiHeight(),
-                (rewards) -> {
-                    ClientPlayNetworking.send(new ArenaSetRewardsPayload(arena.name(), selectedWave, false, rewards));
+                rewards -> {
+                    // Into the wave editor's draft; saved with the rest of the wave by Save Wave
+                    waveFormScreen.setRewards(rewards);
                     detailView = DetailView.EDIT_WAVE;
                     rebuildWidgets();
                 },
-                () -> { detailView = DetailView.EDIT_WAVE; rebuildWidgets(); },
+                this::goBack, // asks first if there are unsaved changes
                 this::rebuildWidgets);
     }
 
-    private void buildEditWaveWidgets() {
-        if (selectedArena < 0 || selectedArena >= arenas.size()) { detailView = DetailView.OVERVIEW; return; }
-        ArenaDataPayload.ArenaEntry arena = arenas.get(selectedArena);
-        ArenaDataPayload.WaveEntry wave = arena.waves().stream()
-                .filter(w -> w.waveNumber() == selectedWave).findFirst().orElse(null);
-        if (wave == null) { detailView = DetailView.OVERVIEW; rebuildWidgets(); return; }
+    private ArenaDataPayload.@Nullable WaveEntry selectedWaveEntry() {
+        ArenaDataPayload.ArenaEntry a = arena();
+        if (a == null) return null;
+        return a.waves().stream().filter(w -> w.waveNumber() == selectedWave).findFirst().orElse(null);
+    }
+
+    private void buildEditWave() {
+        ArenaDataPayload.ArenaEntry a = arena();
+        ArenaDataPayload.WaveEntry wave = selectedWaveEntry();
+        if (a == null || wave == null) { detailView = DetailView.OVERVIEW; rebuildWidgets(); return; }
 
         waveFormScreen.buildWidgets(this::addRenderableWidget, font,
-                detailX(), detailW(), guiTop(), guiHeight(), wave, arena.delaySeconds(),
-                (name, delay) -> {
-                    ClientPlayNetworking.send(ArenaActionPayload.renameWave(arena.name(), selectedWave, name));
-                    ClientPlayNetworking.send(ArenaActionPayload.setWaveDelay(arena.name(), selectedWave, delay != null ? delay : -1));
-                    detailView = DetailView.OVERVIEW;
-                    rebuildWidgets();
-                },
-                () -> { detailView = DetailView.OVERVIEW; rebuildWidgets(); },
-                (mob, count) -> ClientPlayNetworking.send(
-                        ArenaActionPayload.removeMob(
-                                arena.name(),
-                                selectedWave,
-                                mob.mobType(),
-                                count,
-                                mob.size(),
-                                mob.ridingMob(),
-                                mob.mainHandItem(),
-                                mob.offHandItem(),
-                                mob.armorItems(),
-                                mob.potionEffects(),
-                                mob.enchantments()
-                        )
-                ),
-                (mob) -> {
-                    editingMobOriginal = mob;
-                    addMobFromEditWave = true;
-                    addMobScreen.prefill(mob);
-                    detailView = DetailView.ADD_MOB;
-                    rebuildWidgets();
-                },
-                () -> {
-                    rewardScreen.prefill(wave.rewards());
-                    rewardReturnView = DetailView.EDIT_WAVE;
-                    detailView = DetailView.REWARD_WAVE;
-                    rebuildWidgets();
-                });
+                detailX(), detailW(), guiTop(), guiHeight(), a, wave, waveEditorActions(a, wave));
     }
 
-    private void buildViewMobWidgets() {
-        mobViewScreen.buildWidgets(
-                this::addRenderableWidget,
-                detailX(), guiTop(), guiHeight(), BTN_H,
-                () -> { detailView = DetailView.OVERVIEW; rebuildWidgets(); }
-        );
+    /** What the wave editor's buttons (and its right-click menu) do. */
+    private WaveFormScreen.Actions waveEditorActions(ArenaDataPayload.ArenaEntry a, ArenaDataPayload.WaveEntry wave) {
+        return new WaveFormScreen.Actions() {
+                    @Override public void save(String name, @Nullable Integer delay,
+                                               List<ArenaDataPayload.MobEntry> mobs, List<ArenaDataPayload.RewardEntry> rewards) {
+                        // The whole draft in one packet; the server replaces the wave with it
+                        ClientPlayNetworking.send(new ArenaSaveWavePayload(a.name(), selectedWave, name,
+                                delay != null ? delay : -1, mobs, rewards));
+                        detailView = DetailView.OVERVIEW;
+                        rebuildWidgets();
+                    }
+                    @Override public void back() { goBack(); }
+                    @Override public void openWave(int waveNumber) { openWaveEditor(waveNumber); }
+                    // Mob changes only touch the editor's draft; nothing is sent until Save Wave
+                    @Override public void changeCount(ArenaDataPayload.MobEntry mob, int delta) {
+                        waveFormScreen.changeCount(mob, delta);
+                        rebuildWidgets();
+                    }
+                    @Override public void removeMob(ArenaDataPayload.MobEntry mob) {
+                        waveFormScreen.removeMob(mob);
+                        rebuildWidgets();
+                    }
+                    @Override public void editMob(ArenaDataPayload.MobEntry mob) {
+                        editingMobOriginal = mob;
+                        addMobScreen.prefill(mob);
+                        openAddMob();
+                    }
+                    @Override public void duplicateMob(ArenaDataPayload.MobEntry mob) {
+                        editingMobOriginal = null;
+                        addMobScreen.prefillAsNew(mob);
+                        openAddMob();
+                    }
+                    @Override public void addMob() {
+                        editingMobOriginal = null;
+                        addMobScreen.reset();
+                        openAddMob();
+                    }
+                    @Override public void editRewards() {
+                        rewardScreen.prefill(waveFormScreen.rewards());
+                        rewardReturnView = DetailView.EDIT_WAVE;
+                        detailView = DetailView.REWARD_WAVE;
+                        rebuildWidgets();
+                    }
+                };
     }
 
-    private void buildDelMobWidgets() {
-        if (selectedArena < 0 || selectedArena >= arenas.size()) return;
-        ArenaDataPayload.ArenaEntry arena = arenas.get(selectedArena);
-        ArenaDataPayload.WaveEntry wave = arena.waves().stream()
-                .filter(w -> w.waveNumber() == selectedWave).findFirst().orElse(null);
-
-        delMobScreen.buildWidgets(this::addRenderableWidget,
-                detailX(), guiTop(), guiHeight(), wave,
-                (mob, count) -> ClientPlayNetworking.send(
-                        ArenaActionPayload.removeMob(
-                                arena.name(),
-                                selectedWave,
-                                mob.mobType(),
-                                count,
-                                mob.size(),
-                                mob.ridingMob(),
-                                mob.mainHandItem(),
-                                mob.offHandItem(),
-                                mob.armorItems(),
-                                mob.potionEffects(),
-                                mob.enchantments()
-                        )
-                ),
-                () -> { detailView = DetailView.OVERVIEW; rebuildWidgets(); });
+    /** Adds the copied mob to the wave editor's draft (merged into an identical mob if there is one). */
+    private void pasteMob() {
+        ArenaDataPayload.MobEntry m = copiedMob;
+        if (m == null) return;
+        waveFormScreen.addMob(m);
+        rebuildWidgets();
     }
 
-    private void buildPlayerPickerButtons() {
+    private void openAddMob() {
+        addMobFromEditWave = true;
+        detailView = DetailView.ADD_MOB;
+        setFocused(null);
+        rebuildWidgets();
+    }
+
+    private void buildPlayerPicker() {
         playerPickerScreen.buildWidgets(this::addRenderableWidget,
                 detailX(), detailW(), guiTop(), guiHeight(),
                 this::rebuildWidgets,
                 () -> { showPlayerPicker = false; playerPickerScreen.clearSelection(); rebuildWidgets(); },
                 () -> {
                     List<String> selected = playerPickerScreen.getSelectedPlayers();
-                    if (!selected.isEmpty() && selectedArena >= 0) {
-                        ArenaDataPayload.ArenaEntry arena = arenas.get(selectedArena);
-                        ClientPlayNetworking.send(ArenaActionPayload.startArena(arena.name(), selected));
+                    ArenaDataPayload.ArenaEntry a = arena();
+                    if (!selected.isEmpty() && a != null) {
+                        ClientPlayNetworking.send(ArenaActionPayload.startArena(a.name(), selected));
                     }
                     showPlayerPicker = false;
                     rebuildWidgets();
                 });
     }
 
-    private void buildAddMobWidgets() {
-        if (selectedArena < 0 || selectedArena >= arenas.size()) return;
-        ArenaDataPayload.ArenaEntry arena = arenas.get(selectedArena);
-
-        addMobScreen.buildWidgets(
-                this::addRenderableWidget,
-                font,
-                detailX(),
-                detailW(),
-                guiTop(),
-                guiHeight(),
-                selectedWave,
-
-                (mobType, count, size, ridingMob, mainHandItem, offHandItem,
-                 armorItems, potionEffects, enchantments) -> {
-
-                    if (editingMobOriginal != null) {
-                        ArenaDataPayload.MobEntry original = editingMobOriginal;
-                        ClientPlayNetworking.send(ArenaActionPayload.removeMob(
-                                arena.name(), selectedWave,
-                                original.mobType(), original.count(), original.size(),
-                                original.ridingMob(), original.mainHandItem(), original.offHandItem(),
-                                original.armorItems(), original.potionEffects(), original.enchantments()
-                        ));
+    private void buildAddMob() {
+        ArenaDataPayload.ArenaEntry a = arena();
+        if (a == null) return;
+        addMobScreen.buildWidgets(this::addRenderableWidget, font,
+                detailX(), detailW(), guiTop(), guiHeight(), selectedWave,
+                (mobType, count, size, ridingMob, mainHandItem, offHandItem, armorItems, potionEffects, enchantments) -> {
+                    if (addMobFromEditWave) {
+                        // Opened from the wave editor: the mob goes into its draft, saved with Save Wave
+                        ArenaDataPayload.MobEntry mob = new ArenaDataPayload.MobEntry(mobType, count, size,
+                                blankToNull(ridingMob), blankToNull(mainHandItem), blankToNull(offHandItem),
+                                armorItems == null ? List.of() : armorItems,
+                                blankToNull(potionEffects), blankToNull(enchantments));
+                        if (editingMobOriginal != null) waveFormScreen.replaceMob(editingMobOriginal, mob);
+                        else waveFormScreen.addMob(mob);
+                        editingMobOriginal = null;
+                        detailView = DetailView.EDIT_WAVE;
+                        rebuildWidgets();
+                        return;
                     }
-
+                    if (editingMobOriginal != null) {
+                        ArenaDataPayload.MobEntry o = editingMobOriginal;
+                        ClientPlayNetworking.send(ArenaActionPayload.removeMob(
+                                a.name(), selectedWave, o.mobType(), o.count(), o.size(), o.ridingMob(),
+                                o.mainHandItem(), o.offHandItem(), o.armorItems(), o.potionEffects(), o.enchantments()));
+                    }
                     ClientPlayNetworking.send(ArenaActionPayload.addMob(
-                            arena.name(),
-                            selectedWave,
-                            mobType,
-                            count,
-                            size,
-                            ridingMob,
-                            mainHandItem,
-                            offHandItem,
-                            armorItems,
-                            potionEffects,
-                            enchantments
-                    ));
-
+                            a.name(), selectedWave, mobType, count, size, ridingMob,
+                            mainHandItem, offHandItem, armorItems, potionEffects, enchantments));
                     editingMobOriginal = null;
                     detailView = addMobFromEditWave ? DetailView.EDIT_WAVE : DetailView.OVERVIEW;
                     rebuildWidgets();
                 },
-
-                () -> {
-                    editingMobOriginal = null;
-                    detailView = addMobFromEditWave ? DetailView.EDIT_WAVE : DetailView.OVERVIEW;
-                    addMobScreen.reset();
-                    rebuildWidgets();
-                },
-
-                this::rebuildWidgets
-        );
+                this::goBack,
+                this::rebuildWidgets);
     }
 
-    // ── Rendering ─────────────────────────────────────────────────────────────
+    /**
+     * Steps back one level, like a Back button: closes a dialog, the player picker or the current
+     * editor. Returns false when already on the overview (so Escape then closes the whole screen).
+     * Every Back, Cancel and Escape comes through here, so this is the one place that asks
+     * "Discard changes?" before an editor with unsaved changes is left.
+     */
+    private boolean goBack() {
+        if (dialog != Dialog.NONE) { closeDialog(); return true; } // Escape on the dialog = Keep editing
+        if (editorHasUnsavedChanges()) {
+            confirmLeave(this::leaveEditor);
+            return true;
+        }
+        return leaveEditor();
+    }
+
+    /**
+     * Runs an action that leaves the editor on screen (like picking another arena in the sidebar),
+     * but if the editor has unsaved changes, asks "Discard changes?" first and only runs it on Discard.
+     */
+    private void confirmLeave(Runnable leave) {
+        if (!editorHasUnsavedChanges()) {
+            leave.run();
+            return;
+        }
+        afterDiscard = leave;
+        dialog = Dialog.DISCARD_CHANGES;
+        setFocused(null);
+        rebuildWidgets();
+    }
+
+    /** True when the editor on screen shows "Unsaved changes". */
+    private boolean editorHasUnsavedChanges() {
+        if (showPlayerPicker) return false;
+        return switch (detailView) {
+            case EDIT_WAVE -> waveFormScreen.hasUnsavedChanges();
+            case EDIT_ARENA -> arenaFormScreen.hasUnsavedChanges();
+            case ADD_MOB -> addMobScreen.hasUnsavedChanges();
+            case REWARD_ARENA, REWARD_ARENA_PARTICIPATION, REWARD_WAVE -> rewardScreen.hasUnsavedChanges();
+            default -> false;
+        };
+    }
+
+    /** goBack() without asking: closes the player picker or the current editor, dropping its changes. */
+    private boolean leaveEditor() {
+        if (showPlayerPicker) {
+            showPlayerPicker = false;
+            playerPickerScreen.clearSelection();
+            rebuildWidgets();
+            return true;
+        }
+        switch (detailView) {
+            case OVERVIEW -> { return false; }
+            case ADD_ARENA, EDIT_ARENA -> {
+                if (detailView == DetailView.ADD_ARENA) {
+                    pendingArenaRewards = new ArrayList<>();
+                    pendingParticipationRewards = new ArrayList<>();
+                }
+                arenaFormScreen.reset();
+                detailView = DetailView.OVERVIEW;
+            }
+            case REWARD_ARENA, REWARD_ARENA_PARTICIPATION -> detailView = rewardReturnView;
+            case REWARD_WAVE -> detailView = DetailView.EDIT_WAVE;
+            case ADD_MOB -> {
+                editingMobOriginal = null;
+                addMobScreen.reset();
+                detailView = addMobFromEditWave ? DetailView.EDIT_WAVE : DetailView.OVERVIEW;
+            }
+            default -> detailView = DetailView.OVERVIEW;
+        }
+        rebuildWidgets();
+        return true;
+    }
+
+    // ── Rendering ────────────────────────────────────────────────────────────
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
+        // While a right-click menu is open, everything under it acts as if the mouse were away:
+        // no hover highlights or tooltips peeking out from behind the menu
+        int menuMx = mx, menuMy = my;
+        if (contextMenu != null) { mx = -10000; my = -10000; }
+
+        Theme t = theme();
         int gl = guiLeft(), gt = guiTop(), gw = guiWidth(), gh = guiHeight();
 
-        g.fill(gl, gt, gl + gw, gt + gh, theme().bg.getRGB());
-        g.fill(sidebarX(), gt, sidebarX() + SIDEBAR_W, gt + gh, theme().sidebar.getRGB());
-        g.fill(sidebarX() + SIDEBAR_W, gt, sidebarX() + SIDEBAR_W + 1, gt + gh, theme().border.getRGB());
-        g.fill(detailX(), gt, detailX() + detailW(), gt + gh, theme().panel.getRGB());
-        g.outline(gl, gt, gw, gh, theme().border.getRGB());
+        // Frame: sidebar, divider, detail panel
+        g.fill(gl, gt, gl + gw, gt + gh, t.bg.getRGB());
+        g.fill(sidebarX(), gt, sidebarX() + sidebarW(), gt + gh, t.sidebar.getRGB());
+        g.fill(sidebarX() + sidebarW(), gt, sidebarX() + sidebarW() + 1, gt + gh, t.border.getRGB());
+        g.fill(detailX(), gt, detailX() + detailW(), gt + gh, t.panel.getRGB());
 
-        g.fill(sidebarX(), gt, sidebarX() + SIDEBAR_W, gt + 16, 0xFF888888);
-        g.text(font, "Arenas", sidebarX() + PANEL_PAD, gt + 4, 0xFFFFFFFF, false);
+        hoveredWave = -1;
+        String chipTooltip = null;
 
-        renderDetailPanelBase(g);
-        renderNewWavePrompt(g);
-        renderDeleteArenaConfirm(g);
+        renderSidebar(g, t, mx, my);
+
+        if (showPlayerPicker) {
+            ArenaDataPayload.ArenaEntry picked = arena();
+            playerPickerScreen.render(g, font, t, detailX(), detailW(), gt, gh, picked != null ? picked.name() : "");
+        } else if (detailView == DetailView.OVERVIEW) {
+            chipTooltip = renderOverview(g, t, mx, my);
+        } else {
+            renderEditor(g, t);
+        }
+
+        if (dialog != Dialog.NONE) renderDialog(g, t);
+        renderStyledFields(g, t);
 
         super.extractRenderState(g, mx, my, delta);
 
-        renderDropdown(g);
-    }
-
-    private void renderDetailPanelBase(GuiGraphicsExtractor g) {
-        int dx = detailX();
-        int dt = guiTop();
-        int dw = detailW();
-
-        if (showPlayerPicker) {
-            playerPickerScreen.renderHeader(g, font, dx, dt, dw);
-            return;
+        // Drawn last so they sit on top of the widgets
+        ArenaDataPayload.ArenaEntry a = arena();
+        if (dragWave >= 0 && a != null && dragWave < a.waves().size()) {
+            int y = (int) Math.round(dragMouseY) - dragGrabOffset;
+            y = Math.clamp(y, listTop(a) - 4, listBottom() - WAVE_ROW_H + 4);
+            drawWaveRow(g, t, a, dragWave, rowX(), y, true, true, mx, my);
         }
-
-        if (detailView == DetailView.ADD_ARENA) {
-            arenaFormScreen.render(g, font, theme(), dx, dt, dw, "New Arena");
-            return;
-        }
-
-        if (detailView == DetailView.EDIT_ARENA) {
-            if (selectedArena < 0 || selectedArena >= arenas.size()) return;
-            ArenaDataPayload.ArenaEntry arena = arenas.get(selectedArena);
-            arenaFormScreen.render(g, font, theme(), dx, dt, dw, "Edit Arena: " + arena.name());
-            return;
-        }
-
-        if (detailView == DetailView.REWARD_ARENA_PARTICIPATION) {
-            String title = (rewardReturnView == DetailView.EDIT_ARENA
-                    && selectedArena >= 0 && selectedArena < arenas.size())
-                    ? "Participation Reward: " + arenas.get(selectedArena).name()
-                    : "Participation Reward: New Arena";
-            rewardScreen.render(g, font, theme(), dx, dt, dw, guiTop(), guiHeight(), title);
-            return;
-        }
-
-        if (detailView == DetailView.REWARD_ARENA) {
-            String title = (rewardReturnView == DetailView.EDIT_ARENA
-                    && selectedArena >= 0 && selectedArena < arenas.size())
-                    ? "Rewards: " + arenas.get(selectedArena).name()
-                    : "Rewards: New Arena";
-            rewardScreen.render(g, font, theme(), dx, dt, dw, guiTop(), guiHeight(), title);
-            return;
-        }
-
-        if (detailView == DetailView.REWARD_WAVE) {
-            rewardScreen.render(g, font, theme(), dx, dt, dw, guiTop(), guiHeight(), "Rewards: Wave " + selectedWave);
-            return;
-        }
-
-        if (detailView == DetailView.EDIT_WAVE) {
-            if (selectedArena < 0 || selectedArena >= arenas.size()) return;
-            ArenaDataPayload.ArenaEntry arena = arenas.get(selectedArena);
-            ArenaDataPayload.WaveEntry wave = arena.waves().stream()
-                    .filter(w -> w.waveNumber() == selectedWave).findFirst().orElse(null);
-            String label = (wave != null && wave.name() != null && !wave.name().isEmpty())
-                    ? wave.name() : "Wave " + selectedWave;
-            waveFormScreen.render(g, font, theme(), dx, dt, dw, guiTop(), guiHeight(), "Edit Wave: " + label, wave);
-            return;
-        }
-
-        if (detailView == DetailView.VIEW_MOB) {
-            ArenaDataPayload.WaveEntry wave = null;
-            if (selectedArena >= 0 && selectedArena < arenas.size()) {
-                ArenaDataPayload.ArenaEntry arena = arenas.get(selectedArena);
-                wave = arena.waves().stream()
-                        .filter(w -> w.waveNumber() == selectedWave)
-                        .findFirst().orElse(null);
-            }
-            mobViewScreen.render(g, font, theme(), dx, dt, dw, guiTop(), selectedWave, wave);
-            return;
-        }
-
-        if (detailView == DetailView.ADD_MOB) {
-            addMobScreen.render(g, font, theme(), dx, dt, dw, guiTop(), guiHeight(), selectedWave);
-            return;
-        }
-
-        if (detailView == DetailView.DEL_MOB) {
-            ArenaDataPayload.WaveEntry wave = null;
-            if (selectedArena >= 0 && selectedArena < arenas.size()) {
-                ArenaDataPayload.ArenaEntry arena = arenas.get(selectedArena);
-                wave = arena.waves().stream()
-                        .filter(w -> w.waveNumber() == selectedWave).findFirst().orElse(null);
-            }
-            delMobScreen.render(g, font, theme(), dx, dt, dw, guiTop(), selectedWave, wave);
-            return;
-        }
-
-        if (selectedArena < 0 || selectedArena >= arenas.size()) {
-            g.text(font, "Select an arena or create a new one.", dx + PANEL_PAD, dt + 24, theme().subtext.getRGB(), false);
-            return;
-        }
-
-        ArenaDataPayload.ArenaEntry arena = arenas.get(selectedArena);
-        int headerColor = arena.running() ? 0xFF43A047 : 0xFFCC2222;
-        g.fill(dx, dt, dx + dw, dt + 16, headerColor);
-        g.text(font, arena.name(), dx + PANEL_PAD, dt + 4, 0xFFFFFFFF, false);
-        String status = arena.running() ? "● RUNNING" : "● STOPPED";
-        g.text(font, status, dx + dw - font.width(status) - PANEL_PAD, dt + 4, 0xFFFFFFFF, false);
-
-        String groupLine = "X:" + (int)arena.x() + " Y:" + (int)arena.y() + " Z:" + (int)arena.z()
-                + "   Group: " + (arena.group() != null ? arena.group() : UNGROUPED_LABEL);
-        g.text(font, groupLine, dx + PANEL_PAD, dt + 20, theme().subtext.getRGB(), false);
-        g.text(font, "Size: " + arena.width() + " x " + arena.length() + "  Delay: " + arena.delaySeconds() + "s"
-                        + "   Rewards: " + arena.rewards().size(),
-                dx + PANEL_PAD, dt + 30, theme().subtext.getRGB(), false);
-
-        g.fill(dx, dt + 42, dx + dw - 3, dt + 54, theme() != Theme.LIGHT ? 0x15FFFFFF : 0x11000000);
-        g.text(font, "Waves (" + arena.waves().size() + ")", dx + PANEL_PAD, dt + 45, theme().header.getRGB(), false);
-
-        int waveAreaY = guiTop() + 56;
-        int maxWaves  = (guiHeight() - 76) / ROW_H;
-        for (int i = waveScroll; i < Math.min(arena.waves().size(), waveScroll + maxWaves); i++) {
-            ArenaDataPayload.WaveEntry wave = arena.waves().get(i);
-            int ry = waveAreaY + (i - waveScroll) * ROW_H;
-            if (i % 2 == 0) g.fill(dx, ry, dx + dw - 3, ry + ROW_H, theme() != Theme.LIGHT ? 0x15FFFFFF : 0x11000000);
-            String label = (wave.name() != null && !wave.name().isEmpty())
-                    ? wave.name() : "Wave " + wave.waveNumber();
-            g.text(font, label, dx + PANEL_PAD + 34, ry + 4, theme().text.getRGB(), false);
-        }
-
-        if (!pasteError.isEmpty()) {
-            int by = guiTop() + guiHeight() - BTN_H - PANEL_PAD;
-            g.text(font, pasteError, dx + PANEL_PAD, by - 12, 0xFFFF5555, false);
-        }
-    }
-
-    private void renderDropdown(GuiGraphicsExtractor g) {
-        if (detailView == DetailView.ADD_MOB) { addMobScreen.renderDropdown(g, font); return; }
-        if (detailView == DetailView.REWARD_ARENA || detailView == DetailView.REWARD_ARENA_PARTICIPATION
-                || detailView == DetailView.REWARD_WAVE) {
+        // Suggestion lists stay hidden while a dialog covers the editor
+        if (dialog == Dialog.NONE && detailView == DetailView.ADD_MOB) addMobScreen.renderDropdown(g, font);
+        if (dialog == Dialog.NONE && (detailView == DetailView.REWARD_ARENA
+                || detailView == DetailView.REWARD_ARENA_PARTICIPATION || detailView == DetailView.REWARD_WAVE)) {
             rewardScreen.renderDropdown(g, font);
         }
+        if (chipTooltip != null && dialog == Dialog.NONE && dragWave < 0) {
+            g.setTooltipForNextFrame(font, Component.literal(chipTooltip), mx, my);
+        }
+
+        g.outline(gl, gt, gw, gh, t.border.getRGB());
+
+        if (contextMenu != null) contextMenu.render(g, font, menuMx, menuMy);
     }
 
-    private void renderDeleteArenaConfirm(GuiGraphicsExtractor g) {
-        if (!showDeleteArenaConfirm) return;
-        if (selectedArena < 0 || selectedArena >= arenas.size()) return;
-        ArenaDataPayload.ArenaEntry arena = arenas.get(selectedArena);
-
-        int boxW = 240, boxH = 76;
-        int bx = guiLeft() + (guiWidth() - boxW) / 2;
-        int by = guiTop() + (guiHeight() - boxH) / 2;
-
-        g.fill(guiLeft(), guiTop(), guiLeft() + guiWidth(), guiTop() + guiHeight(), 0x80000000);
-        g.fill(bx, by, bx + boxW, by + boxH, theme().panel.getRGB());
-        g.outline(bx, by, boxW, boxH, theme().border.getRGB());
-        g.text(font, "Delete Arena?", bx + PANEL_PAD, by + 6, theme().header.getRGB(), false);
-        g.text(font, "Delete \"" + arena.name() + "\"? This cannot be undone.",
-                bx + PANEL_PAD, by + 24, theme().subtext.getRGB(), false);
+    private void renderStyledFields(GuiGraphicsExtractor g, Theme t) {
+        for (StyledField f : styledFields) {
+            boolean focused = f.box().isFocused();
+            ArenaUi.box(g, f.x(), f.y(), f.w(), f.h(), ArenaUi.field(t), focused ? t.accent.getRGB() : t.border.getRGB());
+            if (f.box() == searchBox) Icon.SEARCH.draw(g, f.x() + 4, f.y() + 4, t.subtext.getRGB());
+        }
     }
 
-    private void renderNewWavePrompt(GuiGraphicsExtractor g) {
-        if (!showNewWavePrompt) return;
+    private void renderSidebar(GuiGraphicsExtractor g, Theme t, int mx, int my) {
+        int sx = sidebarX();
+        int sw = sidebarW();
+        int gt = guiTop();
 
-        int boxW = 220, boxH = 118;
-        int bx = guiLeft() + (guiWidth() - boxW) / 2;
-        int by = guiTop() + (guiHeight() - boxH) / 2;
+        g.text(font, Component.literal("Mob Arenas").withStyle(ChatFormatting.BOLD), sx + 7, gt + 9, t.header.getRGB(), false);
+        String count = String.valueOf(arenas.size());
+        g.text(font, count, sx + sw - 7 - font.width(count), gt + 9, t.subtext.getRGB(), false);
 
-        g.fill(guiLeft(), guiTop(), guiLeft() + guiWidth(), guiTop() + guiHeight(), 0x80000000);
-        g.fill(bx, by, bx + boxW, by + boxH, theme().panel.getRGB());
-        g.outline(bx, by, boxW, boxH, theme().border.getRGB());
-        g.text(font, "New Wave", bx + PANEL_PAD, by + 6, theme().header.getRGB(), false);
-        g.text(font, "Name", bx + PANEL_PAD, by + 22, theme().subtext.getRGB(), false);
-        g.text(font, "Delay (s)", bx + PANEL_PAD, by + 56, theme().subtext.getRGB(), false);
+        if (dialog != Dialog.NONE) {
+            // The search field isn't added as a widget while a dialog is open; draw its box anyway
+            ArenaUi.box(g, sx + 6, gt + 22, sw - 12, 14, ArenaUi.field(t), t.border.getRGB());
+            Icon.SEARCH.draw(g, sx + 10, gt + 26, t.subtext.getRGB());
+            if (!search.isEmpty()) g.text(font, ArenaUi.truncate(font, search, sw - 32), sx + 20, gt + 25, t.text.getRGB(), false);
+        }
+
+        List<SideRow> rows = sidebarRows();
+        int top = sideListTop();
+        int visible = sideVisibleRows();
+        arenaScroll = Math.clamp(arenaScroll, 0, Math.max(0, rows.size() - visible));
+
+        if (rows.isEmpty()) {
+            String msg = arenas.isEmpty() ? "No arenas yet" : "No matches";
+            g.text(font, msg, sx + 10, top + 4, t.subtext.getRGB(), false);
+        }
+
+        int rx = sx + 4, rw = sw - 8 - 3;
+        for (int i = arenaScroll; i < Math.min(rows.size(), arenaScroll + visible); i++) {
+            SideRow row = rows.get(i);
+            int ry = top + (i - arenaScroll) * SIDE_ROW_H;
+            boolean hot = dialog == Dialog.NONE && mx >= rx && mx < rx + rw && my >= ry && my < ry + SIDE_ROW_H - 1;
+
+            if (row.header()) {
+                boolean collapsed = search.isBlank() && collapsedGroups.contains(row.group());
+                int col = hot ? t.text.getRGB() : t.subtext.getRGB();
+                (collapsed ? Icon.CHEVRON_RIGHT : Icon.CHEVRON_DOWN)
+                        .drawCentered(g, rx + 2, ry, 7, SIDE_ROW_H - 1, col);
+                String label = ArenaUi.truncate(font, row.group().toUpperCase(Locale.ROOT), rw - 30);
+                g.text(font, label, rx + 12, ry + 3, col, false);
+                String n = String.valueOf(row.count());
+                g.text(font, n, rx + rw - 3 - font.width(n), ry + 3, t.subtext.getRGB(), false);
+            } else {
+                ArenaDataPayload.ArenaEntry a = arenas.get(row.arenaIdx());
+                boolean selected = row.arenaIdx() == selectedArena
+                        && detailView != DetailView.ADD_ARENA;
+                if (selected) g.fill(rx, ry, rx + rw, ry + SIDE_ROW_H - 1, ArenaUi.tint(t, t.accent.getRGB()));
+                else if (hot) g.fill(rx, ry, rx + rw, ry + SIDE_ROW_H - 1, ArenaUi.hover(t, t.sidebar.getRGB()));
+
+                int dot = a.running() ? t.success.getRGB() : ArenaUi.mix(t.subtext.getRGB(), t.sidebar.getRGB(), 0.4f);
+                g.fill(rx + 6, ry + 4, rx + 10, ry + 8, dot);
+
+                String waves = String.valueOf(a.waves().size());
+                int wavesW = font.width(waves);
+                String name = ArenaUi.truncate(font, a.name(), rw - 18 - wavesW - 6);
+                g.text(font, name, rx + 14, ry + 3, selected ? t.header.getRGB() : t.text.getRGB(), false);
+                g.text(font, waves, rx + rw - 3 - wavesW, ry + 3, t.subtext.getRGB(), false);
+            }
+        }
+        ArenaUi.scrollbar(g, t, sx + sw - 4, top, visible * SIDE_ROW_H, rows.size(), visible, arenaScroll);
+        g.fill(sx + 1, sideListBottom() + 1, sx + sw, sideListBottom() + 2, ArenaUi.divider(t));
     }
 
-    // ── Input handling ────────────────────────────────────────────────────────
+    /** Draws the overview. Returns the tooltip text for a hovered mob chip, if any. */
+    private @Nullable String renderOverview(GuiGraphicsExtractor g, Theme t, int mx, int my) {
+        ArenaDataPayload.ArenaEntry a = arena();
+        int dx = detailX(), dw = detailW(), gt = guiTop();
+
+        if (a == null) {
+            String l1 = arenas.isEmpty() ? "No arenas yet" : "No arena selected";
+            String l2 = arenas.isEmpty() ? "Create one with New Arena at the bottom left." : "Pick an arena on the left, or create a new one.";
+            int cy = gt + guiHeight() / 2 - 10;
+            g.centeredText(font, Component.literal(l1).withStyle(ChatFormatting.BOLD), dx + dw / 2, cy, t.header.getRGB());
+            g.centeredText(font, l2, dx + dw / 2, cy + 14, t.subtext.getRGB());
+            return null;
+        }
+
+        // ── Header: name, status, info chips ──
+        Component name = Component.literal(a.name()).withStyle(ChatFormatting.BOLD);
+        String status = a.running() ? "Running" : "Stopped";
+        int pillW = font.width(status) + 14;
+        int buttonsLeft = dx + dw - PAD - headerButtonsWidth(a);
+        int nameMax = buttonsLeft - (dx + 10) - pillW - 14;
+        String shown = ArenaUi.truncate(font, a.name(), Math.max(20, nameMax));
+        Component nameShown = shown.equals(a.name()) ? name : Component.literal(shown).withStyle(ChatFormatting.BOLD);
+        g.text(font, nameShown, dx + 10, gt + 10, t.header.getRGB(), false);
+        int pillX = dx + 10 + font.width(nameShown) + 8;
+        if (a.running()) {
+            ArenaUi.statusPill(g, font, pillX, gt + 9, status, t.success.getRGB(), ArenaUi.tint(t, t.success.getRGB()), t.success.getRGB());
+        } else {
+            ArenaUi.statusPill(g, font, pillX, gt + 9, status, t.subtext.getRGB(),
+                    ArenaUi.mix(t.panel.getRGB(), t.border.getRGB(), 0.4f), t.subtext.getRGB());
+        }
+
+        int cx = dx + 10, cy = gt + 30, lines = 1;
+        int maxX = dx + dw - PAD - 2;
+        for (String c : infoChips(a)) {
+            int w = font.width(c) + 8;
+            if (cx + w > maxX && cx > dx + 10) {
+                if (lines == 2) break;
+                lines++;
+                cx = dx + 10;
+                cy += 15;
+            }
+            cx += ArenaUi.chip(g, font, t, cx, cy, ArenaUi.truncate(font, c, maxX - cx - 8)) + 4;
+        }
+        g.fill(dx, headerBottom(a), dx + dw, headerBottom(a) + 1, ArenaUi.divider(t));
+
+        // ── Live progress ──
+        if (a.session() != null) renderProgressStrip(g, t, a, a.session());
+
+        // ── Tab underline and content ──
+        int lineY = tabsY(a) + 16;
+        g.fill(rowX(), lineY, dx + dw - PAD, lineY + 1, t.border.getRGB());
+
+        String tooltip = null;
+        if (tab == Tab.WAVES) tooltip = renderWaveList(g, t, a, mx, my);
+        else renderRewardList(g, t, tab == Tab.PARTICIPATION ? a.participationRewards() : a.rewards(), tab == Tab.PARTICIPATION, a);
+
+        // ── Footer hints ──
+        int fy = footerY();
+        g.fill(dx, fy - 3, dx + dw, fy - 2, ArenaUi.divider(t));
+        String hint = tab == Tab.WAVES
+                ? "Click a wave to edit it · Drag the grip to reorder · Right-click for more"
+                : "Edit Rewards to add items, XP or advancements · Right-click to copy or paste";
+        String esc = "Esc to close";
+        g.text(font, ArenaUi.truncate(font, hint, dw - 30 - font.width(esc)), dx + 10, fy + 1, t.subtext.getRGB(), false);
+        g.text(font, esc, dx + dw - 10 - font.width(esc), fy + 1, t.subtext.getRGB(), false);
+        return tooltip;
+    }
+
+    /** Width taken by the header's buttons, so the arena name can be shortened to fit beside them. */
+    private int headerButtonsWidth(ArenaDataPayload.ArenaEntry a) {
+        boolean compact = detailW() < 430;
+        String areaLabel = ArenaRadiusRenderer.isEnabled(a.name()) ? "Hide Area" : "Show Area";
+        int w = FlatButton.fitWidth(font, a.running() ? "Stop Arena" : "Start Arena", Icon.PLAY) + 4 + 16 + 4;
+        w += (compact ? 16 : FlatButton.fitWidth(font, "Settings", Icon.PENCIL)) + 4;
+        w += compact ? 16 : FlatButton.fitWidth(font, areaLabel, Icon.EYE);
+        return w;
+    }
+
+    private void renderProgressStrip(GuiGraphicsExtractor g, Theme t, ArenaDataPayload.ArenaEntry a, ArenaDataPayload.SessionInfo s) {
+        int x = rowX(), y = stripY(a), w = detailW() - PAD * 2, h = 18;
+        int ok = t.success.getRGB();
+        ArenaUi.box(g, x, y, w, h, ArenaUi.tint(t, ok), ArenaUi.mix(ok, t.panel.getRGB(), 0.55f));
+
+        int total = Math.max(1, a.waves().size());
+        boolean waiting = s.nextWaveInSeconds() >= 0;
+        String left = waiting
+                ? "Wave " + s.currentWave() + " in " + s.nextWaveInSeconds() + "s"
+                : "Wave " + s.currentWave() + " of " + total;
+        String right = (waiting ? "" : s.mobsLeft() + " of " + s.mobsTotal() + " left · ")
+                + ArenaUi.plural(s.players(), "player") + " · " + ArenaUi.clock(s.elapsedSeconds());
+
+        // Whole-arena progress: finished waves plus the share of the current wave already killed
+        float waveDone = waiting || s.mobsTotal() <= 0 ? 0f : 1f - (float) s.mobsLeft() / s.mobsTotal();
+        float progress = ((s.currentWave() - 1) + waveDone) / total;
+
+        int leftW = font.width(left);
+        int rightW = font.width(right);
+        int barX = x + 10 + leftW + 10;
+        int barW = w - (barX - x) - 10 - rightW - 10;
+        if (barW < 40) { // narrow window: drop the details on the right
+            right = "";
+            barW = w - (barX - x) - 10;
+        }
+        g.text(font, left, x + 10, y + 5, ok, false);
+        ArenaUi.progressBar(g, barX, y + 7, Math.max(10, barW), 4, progress, ArenaUi.field(t), ok);
+        if (!right.isEmpty()) g.text(font, right, x + w - 10 - font.width(right), y + 5, t.text.getRGB(), false);
+    }
+
+    /** Draws every visible wave row. Returns the hovered mob chip's tooltip, if any. */
+    private @Nullable String renderWaveList(GuiGraphicsExtractor g, Theme t, ArenaDataPayload.ArenaEntry a, int mx, int my) {
+        int top = listTop(a);
+        int visible = visibleWaveRows();
+        List<ArenaDataPayload.WaveEntry> waves = a.waves();
+
+        if (waves.isEmpty()) {
+            int cy = top + (listBottom() - top) / 2 - 10;
+            g.centeredText(font, Component.literal("No waves yet").withStyle(ChatFormatting.BOLD), detailX() + detailW() / 2, cy, t.header.getRGB());
+            g.centeredText(font, "Add one with Add Wave, or paste a copied wave.", detailX() + detailW() / 2, cy + 14, t.subtext.getRGB());
+            return null;
+        }
+
+        // While dragging, the other rows close up around a gap where the wave will land
+        List<Integer> order = new ArrayList<>();
+        for (int i = 0; i < waves.size(); i++) order.add(i);
+        int gap = -1;
+        if (dragWave >= 0 && dragWave < waves.size()) {
+            gap = dropIndex(a);
+            order.remove(Integer.valueOf(dragWave));
+            order.add(gap, -1);
+        }
+
+        if (contextMenu != null) hoveredWave = menuWave; // keep the right-clicked wave lit
+        else if (dialog == Dialog.NONE && dragWave < 0 && !showPlayerPicker) hoveredWave = waveAt(a, mx, my);
+
+        String tooltip = null;
+        int end = Math.min(order.size(), waveScroll + visible);
+        for (int slot = waveScroll; slot < end; slot++) {
+            int y = top + (slot - waveScroll) * WAVE_PITCH;
+            int idx = order.get(slot);
+            if (idx < 0) {
+                ArenaUi.dashedOutline(g, rowX(), y, rowW(), WAVE_ROW_H, t.accent.getRGB());
+                continue;
+            }
+            String tip = drawWaveRow(g, t, a, idx, rowX(), y, idx == hoveredWave, false, mx, my);
+            if (tip != null) tooltip = tip;
+        }
+        ArenaUi.scrollbar(g, t, rowX() + rowW() + 2, top, visible * WAVE_PITCH - WAVE_ROW_GAP, waves.size(), visible, waveScroll);
+        return tooltip;
+    }
+
+    /**
+     * Draws one wave card. The copy / edit / delete buttons on its right are separate widgets.
+     * Returns the hovered mob chip's tooltip, if any.
+     */
+    private @Nullable String drawWaveRow(GuiGraphicsExtractor g, Theme t, ArenaDataPayload.ArenaEntry a, int idx,
+                                         int x, int y, boolean hot, boolean floating, int mx, int my) {
+        ArenaDataPayload.WaveEntry wave = a.waves().get(idx);
+        ArenaDataPayload.SessionInfo s = a.session();
+        boolean current = s != null && wave.waveNumber() == s.currentWave();
+        boolean done = s != null && wave.waveNumber() < s.currentWave();
+        boolean copied = copiedWave != null && a.name().equals(copiedFromArena)
+                && copiedWave.waveNumber() == wave.waveNumber();
+        int w = rowW();
+
+        int base = ArenaUi.mix(t.panel.getRGB(), t.bg.getRGB(), 0.5f);
+        int fill = current ? ArenaUi.tint(t, t.success.getRGB()) : (hot || floating ? ArenaUi.hover(t, base) : base);
+        int border = current ? t.success.getRGB()
+                : floating ? t.accent.getRGB()
+                : copied ? ArenaUi.mix(t.accent.getRGB(), t.panel.getRGB(), 0.3f)
+                : hot ? t.border.getRGB() : ArenaUi.divider(t);
+        ArenaUi.box(g, x, y, w, WAVE_ROW_H, fill, border);
+
+        // Grip, number badge, name and summary
+        boolean gripHot = !floating && hot && mx < x + GRIP_W;
+        Icon.GRIP.draw(g, x + 5, y + (WAVE_ROW_H - Icon.GRIP.height) / 2, gripHot ? t.text.getRGB() : t.border.getRGB());
+        int badgeX = x + GRIP_W + 2, badgeY = y + 5;
+        int badgeFill = current ? t.success.getRGB() : ArenaUi.mix(t.panel.getRGB(), t.border.getRGB(), 0.6f);
+        g.fill(badgeX, badgeY, badgeX + 14, badgeY + 14, badgeFill);
+        g.centeredText(font, String.valueOf(wave.waveNumber()), badgeX + 7, badgeY + 3,
+                current ? ArenaUi.onColor(badgeFill) : t.text.getRGB());
+
+        int textX = badgeX + 20;
+        int nameColW = Math.clamp(w / 3, 70, 150);
+        int totalMobs = wave.mobs().stream().mapToInt(ArenaDataPayload.MobEntry::count).sum();
+        int delay = wave.delaySeconds() != null ? wave.delaySeconds() : a.delaySeconds();
+        String summary = ArenaUi.plural(totalMobs, "mob") + " · " + delay + "s"
+                + (wave.rewards().isEmpty() ? "" : " · " + ArenaUi.plural(wave.rewards().size(), "reward"));
+        g.text(font, ArenaUi.truncate(font, waveLabel(wave), nameColW), textX, y + 3, t.header.getRGB(), false);
+        g.text(font, ArenaUi.truncate(font, summary, nameColW), textX, y + 13, t.subtext.getRGB(), false);
+
+        // Mob chips: spawn egg + count, one per mob type
+        Map<String, Integer> byType = new LinkedHashMap<>();
+        for (ArenaDataPayload.MobEntry m : wave.mobs()) byType.merge(m.mobType(), m.count(), Integer::sum);
+
+        int chipX = textX + nameColW + 8;
+        int chipEnd = x + w - 5 - ROW_ACTIONS_W - 6;
+        String tooltip = null;
+        int shown = 0;
+        for (Map.Entry<String, Integer> e : byType.entrySet()) {
+            String countText = "×" + e.getValue();
+            int cw = 18 + font.width(countText) + 4;
+            int remaining = byType.size() - shown;
+            int reserve = remaining > 1 ? font.width("+" + (remaining - 1)) + 6 : 0;
+            if (chipX + cw + reserve > chipEnd) {
+                g.text(font, "+" + remaining, chipX + 2, y + 8, t.subtext.getRGB(), false);
+                break;
+            }
+            int chipY = y + 3;
+            ArenaUi.box(g, chipX, chipY, cw, 18, ArenaUi.field(t), ArenaUi.divider(t));
+            ItemStack egg = spawnEggFor(e.getKey());
+            if (!egg.isEmpty()) g.item(egg, chipX + 1, chipY + 1);
+            else g.centeredText(font, "?", chipX + 9, chipY + 5, t.subtext.getRGB());
+            g.text(font, countText, chipX + 18, chipY + 5, t.text.getRGB(), false);
+            if (!floating && mx >= chipX && mx < chipX + cw && my >= chipY && my < chipY + 18) {
+                tooltip = mobName(e.getKey()) + " ×" + e.getValue();
+            }
+            chipX += cw + 3;
+            shown++;
+        }
+        if (byType.isEmpty()) g.text(font, "No mobs yet", chipX, y + 8, t.subtext.getRGB(), false);
+
+        // Finished waves (while running) are faded out
+        if (done && !floating) g.fill(x, y, x + w, y + WAVE_ROW_H, ArenaUi.alpha(t.panel.getRGB(), 0x90));
+        return tooltip;
+    }
+
+    private void renderRewardList(GuiGraphicsExtractor g, Theme t, List<ArenaDataPayload.RewardEntry> rewards,
+                                  boolean participation, ArenaDataPayload.ArenaEntry a) {
+        int x = rowX() + 2, y = listTop(a) + 2;
+        String about = participation
+                ? "Given to players who died, when the rest of the team wins the arena."
+                : "Given to every surviving player when the last wave is cleared.";
+        g.text(font, ArenaUi.truncate(font, about, rowW()), x, y, t.subtext.getRGB(), false);
+        y += 16;
+
+        if (rewards.isEmpty()) {
+            g.text(font, participation ? "No participation reward yet." : "No rewards yet.", x, y + 4, t.text.getRGB(), false);
+            return;
+        }
+        int fit = visibleRewardRows(a);
+        for (int i = 0; i < rewards.size(); i++) {
+            if (i >= fit) {
+                g.text(font, "+" + (rewards.size() - i) + " more", x, y + 4, t.subtext.getRGB(), false);
+                break;
+            }
+            ArenaDataPayload.RewardEntry r = rewards.get(i);
+            ItemStack icon;
+            String title, sub;
+            if (r.isAdvancement()) {
+                icon = new ItemStack(Items.KNOWLEDGE_BOOK);
+                title = "Advancement: " + ArenaUi.prettyId(r.advancementId());
+                sub = r.advancementId();
+            } else if (r.xp()) {
+                icon = new ItemStack(Items.EXPERIENCE_BOTTLE);
+                title = r.count() + (r.levels() ? (r.count() == 1 ? " XP level" : " XP levels") : " XP points");
+                sub = "Experience";
+            } else {
+                icon = itemFor(r.itemId());
+                title = ArenaUi.prettyId(r.itemId()) + " ×" + r.count();
+                sub = r.itemId();
+            }
+            if (i == menuReward && contextMenu != null) {
+                // Keep the right-clicked reward lit while its menu is open
+                g.fill(rowX(), y, rowX() + rowW(), y + REWARD_ROW_H, ArenaUi.tint(t, t.accent.getRGB()));
+            } else if (i % 2 == 0) {
+                g.fill(rowX(), y, rowX() + rowW(), y + REWARD_ROW_H, ArenaUi.mix(t.panel.getRGB(), t.bg.getRGB(), 0.5f));
+            }
+            if (!icon.isEmpty()) g.item(icon, x + 2, y + 2);
+            g.text(font, ArenaUi.truncate(font, title, rowW() - 30), x + 24, y + 2, t.text.getRGB(), false);
+            g.text(font, ArenaUi.truncate(font, sub, rowW() - 30), x + 24, y + 11, t.subtext.getRGB(), false);
+            y += REWARD_ROW_H;
+        }
+    }
+
+    private void renderDialog(GuiGraphicsExtractor g, Theme t) {
+        // Before the arena check: the New Arena form's reward editor has no arena yet
+        if (dialog == Dialog.DISCARD_CHANGES) {
+            int x = dialogX(DELETE_W), y = dialogY(DELETE_H);
+            ArenaUi.dialog(g, font, t, guiLeft(), guiTop(), guiWidth(), guiHeight(), x, y, DELETE_W, DELETE_H, "Discard changes?");
+            g.textWithWordWrap(font, Component.literal("You have unsaved changes. Leave and lose them?"),
+                    x + 10, y + 32, DELETE_W - 20, t.text.getRGB(), false);
+            return;
+        }
+
+        ArenaDataPayload.ArenaEntry a = arena();
+        if (a == null) return;
+
+        if (dialog == Dialog.NEW_WAVE) {
+            int x = dialogX(NEW_WAVE_W), y = dialogY(NEW_WAVE_H);
+            ArenaUi.dialog(g, font, t, guiLeft(), guiTop(), guiWidth(), guiHeight(), x, y, NEW_WAVE_W, NEW_WAVE_H,
+                    "New wave in " + ArenaUi.truncate(font, a.name(), 120));
+            g.text(font, "Name", x + 10, y + 32, t.subtext.getRGB(), false);
+            g.text(font, "Delay before this wave (seconds)", x + 10, y + 64, t.subtext.getRGB(), false);
+            if (!newWaveError.isEmpty()) g.text(font, newWaveError, x + 10, y + NEW_WAVE_H - 36, t.danger.getRGB(), false);
+            return;
+        }
+
+        int x = dialogX(DELETE_W), y = dialogY(DELETE_H);
+        String title, message;
+        if (dialog == Dialog.DELETE_WAVE) {
+            ArenaDataPayload.WaveEntry wave = a.waves().stream()
+                    .filter(w -> w.waveNumber() == pendingDeleteWave).findFirst().orElse(null);
+            int mobs = wave == null ? 0 : wave.mobs().stream().mapToInt(ArenaDataPayload.MobEntry::count).sum();
+            title = "Delete wave?";
+            message = "\"" + (wave == null ? "Wave " + pendingDeleteWave : waveLabel(wave)) + "\" and its "
+                    + ArenaUi.plural(mobs, "mob") + " will be removed. This can't be undone.";
+        } else {
+            title = "Delete arena?";
+            message = "\"" + a.name() + "\" and its " + ArenaUi.plural(a.waves().size(), "wave")
+                    + " will be deleted. This can't be undone.";
+        }
+        ArenaUi.dialog(g, font, t, guiLeft(), guiTop(), guiWidth(), guiHeight(), x, y, DELETE_W, DELETE_H, title);
+        g.textWithWordWrap(font, Component.literal(message), x + 10, y + 32, DELETE_W - 20, t.text.getRGB(), false);
+    }
+
+    private void renderEditor(GuiGraphicsExtractor g, Theme t) {
+        int dx = detailX(), dt = guiTop(), dw = detailW();
+        ArenaDataPayload.ArenaEntry a = arena();
+        switch (detailView) {
+            case ADD_ARENA -> arenaFormScreen.render(g, font, t, dx, dw, dt, guiHeight(), "", "New Arena");
+            case EDIT_ARENA -> {
+                if (a != null) arenaFormScreen.render(g, font, t, dx, dw, dt, guiHeight(), a.name(), "Settings");
+            }
+            case REWARD_ARENA, REWARD_ARENA_PARTICIPATION -> {
+                boolean participation = detailView == DetailView.REWARD_ARENA_PARTICIPATION;
+                String who = rewardsForExistingArena() && a != null ? a.name() : "New Arena";
+                rewardScreen.render(g, font, t, dx, dw, dt, guiHeight(), who,
+                        participation ? "Participation reward" : "Rewards",
+                        participation ? "Given to players who died, when the rest of the team wins the arena."
+                                : "Given to every surviving player when the last wave is cleared.");
+            }
+            case REWARD_WAVE -> {
+                ArenaDataPayload.WaveEntry wave = selectedWaveEntry();
+                String waveName = wave != null ? waveLabel(wave) : "Wave " + selectedWave;
+                rewardScreen.render(g, font, t, dx, dw, dt, guiHeight(),
+                        (a != null ? a.name() + " › " : "") + waveName, "Wave rewards",
+                        "Given to every player still alive when this wave is cleared.");
+            }
+            case EDIT_WAVE -> {
+                ArenaDataPayload.WaveEntry wave = selectedWaveEntry();
+                if (a != null && wave != null) waveFormScreen.render(g, font, t, dx, dw, guiTop(), guiHeight(), a, wave);
+            }
+            case ADD_MOB -> {
+                ArenaDataPayload.WaveEntry wave = selectedWaveEntry();
+                // From the wave editor, count the draft's mobs (what the wave will have once saved)
+                int waveMobs = addMobFromEditWave ? waveFormScreen.totalMobs()
+                        : wave == null ? 0 : wave.mobs().stream().mapToInt(ArenaDataPayload.MobEntry::count).sum();
+                addMobScreen.render(g, font, t, dx, dw, guiTop(), guiHeight(),
+                        a != null ? a.name() : "", wave != null ? waveLabel(wave) : "Wave " + selectedWave,
+                        selectedWave, waveMobs);
+            }
+            default -> {}
+        }
+    }
+
+    // ── Input ────────────────────────────────────────────────────────────────
 
     @Override
     public boolean keyPressed(@NonNull KeyEvent event) {
-        if (!(this.getFocused() instanceof net.minecraft.client.gui.components.EditBox)) {
-            if (ModKeyBindings.OPEN_MOB_ARENA_GUI.matches(event)) {
-                this.onClose();
+        // An open right-click menu gets every key first: arrows move, Enter picks, Escape closes it
+        if (contextMenu != null) {
+            ContextMenu menu = contextMenu;
+            if (menu.keyPressed(event) && contextMenu == menu) closeContextMenu();
+            return true;
+        }
+
+        boolean typing = getFocused() instanceof EditBox box && box.isFocused();
+
+        if (event.isEscape()) {
+            // A focused search box gives up focus first, then Escape steps back one level
+            if (typing && getFocused() == searchBox) { setFocused(null); return true; }
+            if (goBack()) return true;
+            return super.keyPressed(event);
+        }
+
+        if (dialog == Dialog.NEW_WAVE && event.isConfirmation()) {
+            submitNewWave();
+            return true;
+        }
+
+        if (!typing && ModKeyBindings.OPEN_MOB_ARENA_GUI.matches(event)) {
+            onClose();
+            return true;
+        }
+
+        // Ctrl+C on a hovered wave / Ctrl+V anywhere on the Waves tab
+        ArenaDataPayload.ArenaEntry a = arena();
+        if (!typing && a != null && dialog == Dialog.NONE && !showPlayerPicker
+                && detailView == DetailView.OVERVIEW && tab == Tab.WAVES) {
+            if (event.isCopy() && hoveredWave >= 0 && hoveredWave < a.waves().size()) {
+                copyWave(a, a.waves().get(hoveredWave));
+                return true;
+            }
+            if (event.isPaste() && copiedWave != null) {
+                pasteWave(a);
                 return true;
             }
         }
 
-        if (detailView == DetailView.ADD_MOB && addMobScreen.keyPressed(event)) {
-            return true;
-        }
-
+        if (detailView == DetailView.ADD_MOB && addMobScreen.keyPressed(event, getFocused())) return true;
         if ((detailView == DetailView.REWARD_ARENA || detailView == DetailView.REWARD_ARENA_PARTICIPATION
-                || detailView == DetailView.REWARD_WAVE) && rewardScreen.keyPressed(event)) {
+                || detailView == DetailView.REWARD_WAVE) && rewardScreen.keyPressed(event, getFocused())) {
             return true;
         }
-
         return super.keyPressed(event);
     }
 
     @Override
-    public boolean mouseClicked(@NonNull MouseButtonEvent event, boolean bl) {
-        if (detailView == DetailView.ADD_MOB && addMobScreen.mouseClicked(event)) {
-            return true;
+    public boolean mouseClicked(@NonNull MouseButtonEvent event, boolean doubleClick) {
+        double mx = event.x(), my = event.y();
+
+        // An open menu takes the click: on an item it runs it, anywhere else it just closes the menu
+        if (contextMenu != null) {
+            ContextMenu menu = contextMenu;
+            boolean outside = !menu.isMouseOver(mx, my);
+            if (menu.mouseClicked(mx, my) && contextMenu == menu) closeContextMenu();
+            // Right-clicking somewhere else moves the menu there, as on a desktop
+            if (!(outside && event.button() == 1)) return true;
         }
-        return super.mouseClicked(event, bl);
-    }
+        // Right-click opens the menu for whatever is under the mouse
+        if (event.button() == 1 && dragWave < 0 && openContextMenu(mx, my)) return true;
 
-    @Override
-    public boolean mouseScrolled(double mx, double my, double horizontal, double vertical) {
+        if (dialog == Dialog.NONE && detailView == DetailView.ADD_MOB && addMobScreen.mouseClicked(event)) return true;
+        if (dialog == Dialog.NONE && isRewardView() && rewardScreen.mouseClicked(event)) return true;
 
-        if (showNewWavePrompt || showDeleteArenaConfirm) {
-            return true;
-        }
-
-        if (detailView == DetailView.ADD_MOB
-                && addMobScreen.mouseScrolled(mx, my, vertical,
-                detailX(), detailW(), guiTop(), guiHeight(), this::rebuildWidgets)) {
-            return true;
-        }
-
-        if (detailView == DetailView.EDIT_WAVE && selectedArena >= 0 && selectedArena < arenas.size()) {
-            ArenaDataPayload.ArenaEntry arena = arenas.get(selectedArena);
-            ArenaDataPayload.WaveEntry wave = arena.waves().stream()
-                    .filter(w -> w.waveNumber() == selectedWave).findFirst().orElse(null);
-            if (waveFormScreen.mouseScrolled(mx, my, vertical,
-                    detailX(), detailW(), guiTop(), guiHeight(), wave, this::rebuildWidgets)) {
+        // Clicking the padding around a themed text field focuses it too
+        for (StyledField f : styledFields) {
+            if (mx >= f.x() && mx < f.x() + f.w() && my >= f.y() && my < f.y() + f.h() && !f.box().isMouseOver(mx, my)) {
+                setFocused(f.box());
                 return true;
             }
         }
 
-        int maxVisible = (guiHeight() - 40) / ROW_H;
-        if (mx >= sidebarX() && mx <= sidebarX() + SIDEBAR_W
-                && my >= guiTop() && my <= guiTop() + guiHeight()) {
-            int rowCount = buildSidebarRows().size();
-            arenaScroll = (int) Math.max(0,
-                    Math.min(arenaScroll - vertical, Math.max(0, rowCount - maxVisible)));
+        if (super.mouseClicked(event, doubleClick)) return true;
+        if (dialog != Dialog.NONE || event.button() != 0) return false;
+
+        // Nothing took the click: let go of the search box so keyboard shortcuts work again
+        if (getFocused() == searchBox) setFocused(null);
+
+        if (handleSidebarClick(mx, my)) return true;
+
+        ArenaDataPayload.ArenaEntry a = arena();
+        if (a != null && !showPlayerPicker && detailView == DetailView.OVERVIEW && tab == Tab.WAVES) {
+            int idx = waveAt(a, mx, my);
+            if (idx >= 0) {
+                if (mx < rowX() + GRIP_W) {
+                    // Start dragging by the grip
+                    dragWave = idx;
+                    dragMouseY = my;
+                    dragGrabOffset = (int) (my - (listTop(a) + (idx - waveScroll) * WAVE_PITCH));
+                    rebuildWidgets(); // hides the row buttons while rows move around
+                } else {
+                    AbstractWidget.playButtonClickSound(Minecraft.getInstance().getSoundManager());
+                    openWaveEditor(a.waves().get(idx).waveNumber());
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The sidebar row (group header or arena) under the mouse, or null. */
+    private @Nullable SideRow sideRowAt(double mx, double my) {
+        int rx = sidebarX() + 4, rw = sidebarW() - 11;
+        int top = sideListTop();
+        if (mx < rx || mx >= rx + rw || my < top || my >= top + sideVisibleRows() * SIDE_ROW_H) return null;
+        List<SideRow> rows = sidebarRows();
+        int i = arenaScroll + (int) ((my - top) / SIDE_ROW_H);
+        return i < rows.size() ? rows.get(i) : null;
+    }
+
+    private boolean handleSidebarClick(double mx, double my) {
+        SideRow row = sideRowAt(mx, my);
+        if (row == null) return false;
+
+        AbstractWidget.playButtonClickSound(Minecraft.getInstance().getSoundManager());
+        if (row.header()) {
+            if (!collapsedGroups.remove(row.group())) collapsedGroups.add(row.group());
+            rebuildWidgets();
+        } else {
+            // By name: if the arena list refreshes while the Discard dialog is open, the index could change
+            String name = arenas.get(row.arenaIdx()).name();
+            confirmLeave(() -> selectArenaNamed(name));
+        }
+        return true;
+    }
+
+    @Override
+    public boolean mouseDragged(@NonNull MouseButtonEvent event, double dx, double dy) {
+        if (dragWave >= 0) {
+            dragMouseY = event.y();
+            return true;
+        }
+        return super.mouseDragged(event, dx, dy);
+    }
+
+    @Override
+    public boolean mouseReleased(@NonNull MouseButtonEvent event) {
+        if (dragWave >= 0) {
+            ArenaDataPayload.ArenaEntry a = arena();
+            if (a != null && dragWave < a.waves().size()) moveWave(a, dragWave, dropIndex(a));
+            dragWave = -1;
+            rebuildAfterDrag = false;
+            rebuildWidgets();
+            return true;
+        }
+        return super.mouseReleased(event);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mx, double my, double horizontal, double vertical) {
+        // Scrolling would move the rows out from under an open menu, so it closes the menu instead
+        if (contextMenu != null) { closeContextMenu(); return true; }
+        if (dialog != Dialog.NONE) return true;
+
+        if (showPlayerPicker
+                && playerPickerScreen.mouseScrolled(mx, my, vertical, detailX(), detailW(), guiTop(), guiHeight(), this::rebuildWidgets)) {
+            return true;
+        }
+        if (isRewardView()
+                && rewardScreen.mouseScrolled(mx, my, vertical, detailX(), detailW(), guiTop(), guiHeight(), this::rebuildWidgets)) {
+            return true;
+        }
+        if (detailView == DetailView.ADD_MOB && addMobScreen.mouseScrolled(mx, my, vertical, this::rebuildWidgets)) {
+            return true;
+        }
+        if (detailView == DetailView.EDIT_WAVE
+                && waveFormScreen.mouseScrolled(mx, my, vertical, detailX(), detailW(), guiTop(), guiHeight(),
+                this::rebuildWidgets)) {
+            return true;
+        }
+
+        if (mx >= sidebarX() && mx < sidebarX() + sidebarW() && my >= guiTop() && my < guiTop() + guiHeight()) {
+            int max = Math.max(0, sidebarRows().size() - sideVisibleRows());
+            arenaScroll = (int) Math.clamp(arenaScroll - vertical, 0, max);
             rebuildWidgets();
             return true;
         }
 
-        if (detailView == DetailView.OVERVIEW
-                && mx >= detailX() && mx <= detailX() + detailW()
-                && my >= guiTop() && my <= guiTop() + guiHeight()) {
-            if (selectedArena >= 0 && selectedArena < arenas.size()) {
-                int waveCount = arenas.get(selectedArena).waves().size();
-                int maxWaves  = (guiHeight() - 76) / ROW_H;
-                waveScroll = (int) Math.max(0,
-                        Math.min(waveScroll - vertical, Math.max(0, waveCount - maxWaves)));
-                rebuildWidgets();
-            }
+        ArenaDataPayload.ArenaEntry a = arena();
+        if (a != null && detailView == DetailView.OVERVIEW && !showPlayerPicker && tab == Tab.WAVES && dragWave < 0
+                && mx >= detailX() && mx < detailX() + detailW()) {
+            int max = Math.max(0, a.waves().size() - visibleWaveRows());
+            waveScroll = (int) Math.clamp(waveScroll - vertical, 0, max);
+            rebuildWidgets();
+            return true;
         }
-
         return super.mouseScrolled(mx, my, horizontal, vertical);
     }
 
-    // ── Helpers ───────────────────────────────────────────────────────────────
+    // ── Right-click menus ────────────────────────────────────────────────────
+    //
+    // Each menu is built fresh when it opens, from what's under the mouse at that moment, so it
+    // only offers actions that make sense there. Every item calls the same code as the matching
+    // button or shortcut; the menu is a second way in, not a second implementation.
 
-    private String truncate(String s, int maxWidth) {
-        if (font.width(s) <= maxWidth) return s;
-        String ellipsis = "…";
-        int ellipsisWidth = font.width(ellipsis);
-        StringBuilder sb = new StringBuilder();
-        for (char c : s.toCharArray()) {
-            if (font.width(sb.toString() + c) + ellipsisWidth > maxWidth) break;
-            sb.append(c);
-        }
-        return sb + ellipsis;
+    private void closeContextMenu() {
+        contextMenu = null;
+        menuWave = -1;
+        menuReward = -1;
+        rewardScreen.clearMenuRow();
     }
 
+    /** Opens the right menu for the spot that was right-clicked. Returns false if there's none. */
+    private boolean openContextMenu(double mx, double my) {
+        closeContextMenu();
+        ContextMenu.Builder b;
+        EditBox field = textFieldAt(mx, my);
+        if (field != null) {
+            b = textFieldMenu(field);                       // works inside dialogs and editors too
+        } else if (dialog != Dialog.NONE) {
+            return false;
+        } else if (mx >= sidebarX() && mx < sidebarX() + sidebarW()) {
+            b = sidebarMenu(mx, my);
+        } else if (mx >= detailX() && mx < detailX() + detailW() && my >= guiTop() && my < guiTop() + guiHeight()) {
+            b = detailMenu(mx, my);
+        } else {
+            return false;
+        }
+        if (b == null || b.isEmpty()) { menuWave = -1; menuReward = -1; return false; }
+        contextMenu = b.openAt(font, mx, my, guiLeft(), guiTop(), guiLeft() + guiWidth(), guiTop() + guiHeight());
+        return true;
+    }
+
+    /** The text box under the mouse, counting the themed padding around it, or null. */
+    private @Nullable EditBox textFieldAt(double mx, double my) {
+        for (var child : children()) {
+            if (child instanceof EditBox box && box.isVisible() && box.isMouseOver(mx, my)) return box;
+        }
+        for (StyledField f : styledFields) {
+            if (mx >= f.x() && mx < f.x() + f.w() && my >= f.y() && my < f.y() + f.h()) return f.box();
+        }
+        return null;
+    }
+
+    /** Shortcut text for a menu hint: "Ctrl+C" on Windows / Linux, "Cmd+C" on a Mac. */
+    private static String shortcut(String key) {
+        return (Util.getPlatform() == Util.OS.OSX ? "Cmd+" : "Ctrl+") + key;
+    }
+
+    /** Empty text becomes null, the way mob fields come back from the server. */
+    private static @Nullable String blankToNull(@Nullable String s) {
+        return s == null || s.isBlank() ? null : s;
+    }
+
+    private static String clipboard() {
+        return Minecraft.getInstance().keyboardHandler.getClipboard();
+    }
+
+    private static void setClipboard(String text) {
+        Minecraft.getInstance().keyboardHandler.setClipboard(text);
+    }
+
+    /** Cut / Copy / Paste for any text box. Uses the real system clipboard, like Ctrl+C / Ctrl+V do. */
+    private ContextMenu.Builder textFieldMenu(EditBox box) {
+        setFocused(box); // so the text cursor shows where Paste will go
+        String selected = box.getHighlighted();
+        String clip = clipboard();
+        boolean hasText = !box.getValue().isEmpty();
+        return ContextMenu.builder()
+                .item("Cut", Icon.CUT, shortcut("X"), !selected.isEmpty(), () -> { setClipboard(selected); box.insertText(""); })
+                .item("Copy", Icon.COPY, shortcut("C"), !selected.isEmpty(), () -> setClipboard(selected))
+                .item("Paste", Icon.PASTE, shortcut("V"), !clip.isEmpty(), () -> box.insertText(clip))
+                .separator()
+                .item("Select all", null, shortcut("A"), hasText, () -> { box.moveCursorToEnd(false); box.setHighlightPos(0); })
+                .item("Clear", Icon.CROSS, "", hasText, () -> box.setValue(""));
+    }
+
+    private ContextMenu.@Nullable Builder sidebarMenu(double mx, double my) {
+        SideRow row = sideRowAt(mx, my);
+        if (row != null && !row.header()) return arenaMenu(arenas.get(row.arenaIdx()));
+
+        ContextMenu.Builder b = ContextMenu.builder();
+        if (row != null) {
+            boolean collapsed = collapsedGroups.contains(row.group());
+            b.item(collapsed ? "Expand group" : "Collapse group", collapsed ? Icon.CHEVRON_DOWN : Icon.CHEVRON_RIGHT, () -> {
+                if (!collapsedGroups.remove(row.group())) collapsedGroups.add(row.group());
+                rebuildWidgets();
+            });
+        }
+        // Expand / collapse every group at once, only offered when there are groups
+        List<String> groups = sidebarRows().stream().filter(SideRow::header).map(SideRow::group).toList();
+        if (!groups.isEmpty()) {
+            b.item("Expand all groups", Icon.CHEVRON_DOWN, "", !collapsedGroups.isEmpty(),
+                    () -> { collapsedGroups.clear(); rebuildWidgets(); });
+            b.item("Collapse all groups", Icon.CHEVRON_RIGHT, () -> { collapsedGroups.addAll(groups); rebuildWidgets(); });
+        }
+        return b.separator().item("New Arena", Icon.PLUS, () -> confirmLeave(this::openNewArena));
+    }
+
+    /**
+     * Everything you can do to one arena; used by its sidebar row and the overview header.
+     * Actions that switch to another view go through confirmLeave(), so an editor with unsaved
+     * changes (open next to the sidebar) asks before it's left.
+     */
+    private ContextMenu.Builder arenaMenu(ArenaDataPayload.ArenaEntry a) {
+        String name = a.name();
+        ArenaDataPayload.ArenaEntry current = arena();
+        boolean selected = current != null && current.name().equals(name) && detailView == DetailView.OVERVIEW && !showPlayerPicker;
+        ContextMenu.Builder b = ContextMenu.builder();
+        if (!selected) b.item("Open", Icon.CHEVRON_RIGHT, () -> confirmLeave(() -> selectArenaNamed(name))).separator();
+
+        if (a.running()) {
+            b.item("Stop Arena", Icon.STOP, () -> ClientPlayNetworking.send(ArenaActionPayload.stopArena(name)));
+        } else {
+            b.item("Start Arena…", Icon.PLAY, a.waves().isEmpty() ? "no waves" : "", !a.waves().isEmpty(), () -> confirmLeave(() -> {
+                if (selectArenaNamed(name)) { showPlayerPicker = true; rebuildWidgets(); }
+            }));
+        }
+        b.item("Settings", Icon.PENCIL, () -> confirmLeave(() -> {
+            if (selectArenaNamed(name)) { arenaFormScreen.reset(); detailView = DetailView.EDIT_ARENA; rebuildWidgets(); }
+        }));
+        b.item(ArenaRadiusRenderer.isEnabled(name) ? "Hide Area" : "Show Area", Icon.EYE,
+                () -> { ArenaRadiusRenderer.toggle(a); rebuildWidgets(); });
+        b.separator();
+
+        b.item("Add Wave…", Icon.PLUS, () -> confirmLeave(() -> { if (selectArenaNamed(name)) { tab = Tab.WAVES; openNewWaveDialog(); } }));
+        b.item(copiedWave == null ? "Paste wave" : "Paste \"" + ArenaUi.truncate(font, waveLabel(copiedWave), 90) + "\"",
+                Icon.PASTE, "", copiedWave != null, () -> pasteWave(a));
+        b.item("Duplicate arena", Icon.COPY, () -> confirmLeave(() -> duplicateArena(a)));
+        b.item("Copy name", Icon.COPY, () -> setClipboard(name));
+        b.separator();
+
+        b.danger("Delete arena…", Icon.TRASH, () -> confirmLeave(() -> {
+            if (selectArenaNamed(name)) { dialog = Dialog.DELETE_ARENA; rebuildWidgets(); }
+        }));
+        return b;
+    }
+
+    private ContextMenu.@Nullable Builder detailMenu(double mx, double my) {
+        if (showPlayerPicker) return null;
+        ArenaDataPayload.ArenaEntry a = arena();
+
+        if (detailView == DetailView.EDIT_WAVE) return waveEditorMenu(a, mx, my);
+        if (isRewardView()) {
+            // The reward editor (arena, participation and wave rewards): only its list of rewards has a menu
+            if (!rewardScreen.isOverList(mx, my, detailX(), detailW(), guiTop(), guiHeight())) return null;
+            return rewardScreen.contextMenu(mx, my, detailX(), detailW(), guiTop(), guiHeight(),
+                    copiedRewards, rewards -> copiedRewards = List.copyOf(rewards), MobArenaScreen::setClipboard);
+        }
+        if (detailView != DetailView.OVERVIEW) return null;
+        if (a == null) return ContextMenu.builder().item("New Arena", Icon.PLUS, this::openNewArena);
+
+        if (my < tabsY(a)) return arenaMenu(a);                     // the header: name, chips, live progress
+        if (tab != Tab.WAVES) {
+            boolean participation = tab == Tab.PARTICIPATION;
+            int idx = rewardAt(a, participation ? a.participationRewards() : a.rewards(), mx, my);
+            return idx >= 0 ? rewardMenu(a, participation, idx) : rewardsMenu(a, participation);
+        }
+
+        int idx = waveAt(a, mx, my);
+        if (idx >= 0) return waveMenu(a, idx);
+        // Empty space in the waves list
+        return ContextMenu.builder()
+                .item("Add Wave…", Icon.PLUS, this::openNewWaveDialog)
+                .item(copiedWave == null ? "Paste wave" : "Paste \"" + ArenaUi.truncate(font, waveLabel(copiedWave), 90) + "\"",
+                        Icon.PASTE, shortcut("V"), copiedWave != null, () -> pasteWave(a));
+    }
+
+    /** One wave row in the overview. */
+    private ContextMenu.Builder waveMenu(ArenaDataPayload.ArenaEntry a, int idx) {
+        ArenaDataPayload.WaveEntry wave = a.waves().get(idx);
+        int last = a.waves().size() - 1;
+        int number = wave.waveNumber();
+        menuWave = idx;
+        return ContextMenu.builder()
+                .item("Edit wave", Icon.PENCIL, "Click", () -> openWaveEditor(number))
+                .item("Wave rewards", Icon.GIFT, () -> openWaveRewards(number))
+                .separator()
+                .item("Copy", Icon.COPY, shortcut("C"), () -> copyWave(a, wave))
+                .item("Paste below", Icon.PASTE, "", copiedWave != null, () -> pasteWaveAt(a, copiedWave, number + 1))
+                .item("Duplicate", Icon.COPY, () -> pasteWaveAt(a, wave, number + 1))
+                .separator()
+                .item("Move up", Icon.ARROW_UP, "", idx > 0, () -> moveWave(a, idx, idx - 1))
+                .item("Move down", Icon.ARROW_DOWN, "", idx < last, () -> moveWave(a, idx, idx + 1))
+                .item("Move to top", Icon.ARROW_UP, "", idx > 0, () -> moveWave(a, idx, 0))
+                .item("Move to bottom", Icon.ARROW_DOWN, "", idx < last, () -> moveWave(a, idx, last))
+                .separator()
+                .danger("Delete wave…", Icon.TRASH, () -> {
+                    pendingDeleteWave = number;
+                    dialog = Dialog.DELETE_WAVE;
+                    rebuildWidgets();
+                });
+    }
+
+    /** The Rewards / Participation tabs, empty space: copy a reward list from one arena and paste it into another. */
+    private ContextMenu.Builder rewardsMenu(ArenaDataPayload.ArenaEntry a, boolean participation) {
+        List<ArenaDataPayload.RewardEntry> rewards = participation ? a.participationRewards() : a.rewards();
+        List<ArenaDataPayload.RewardEntry> clip = copiedRewards;
+        return ContextMenu.builder()
+                .item("Edit Rewards", Icon.PENCIL, () -> openArenaRewardEditor(a, participation))
+                .separator()
+                .item("Copy all rewards", Icon.COPY, "", !rewards.isEmpty(), () -> copiedRewards = List.copyOf(rewards))
+                .item("Paste at end", Icon.PASTE, clip == null ? "" : "adds " + clip.size(), clip != null,
+                        () -> pasteRewardsAt(a, participation, clip, rewards.size()))
+                .item("Paste, replacing all", Icon.PASTE, clip == null || rewards.isEmpty() ? "" : "replaces " + rewards.size(),
+                        clip != null, () -> saveArenaRewards(a, participation, clip));
+    }
+
+    /** One reward row on the Rewards / Participation tabs. Every action saves straight away. */
+    private ContextMenu.Builder rewardMenu(ArenaDataPayload.ArenaEntry a, boolean participation, int idx) {
+        List<ArenaDataPayload.RewardEntry> rewards = participation ? a.participationRewards() : a.rewards();
+        ArenaDataPayload.RewardEntry r = rewards.get(idx);
+        List<ArenaDataPayload.RewardEntry> clip = copiedRewards;
+        int last = rewards.size() - 1;
+        menuReward = idx;
+
+        ContextMenu.Builder b = ContextMenu.builder()
+                .item("Edit Rewards", Icon.PENCIL, () -> openArenaRewardEditor(a, participation))
+                .separator()
+                .item("Copy reward", Icon.COPY, () -> copiedRewards = List.of(r))
+                .item("Paste below", Icon.PASTE, clip == null ? "" : "adds " + clip.size(), clip != null,
+                        () -> pasteRewardsAt(a, participation, clip, idx + 1))
+                .item("Duplicate", Icon.COPY, () -> pasteRewardsAt(a, participation, List.of(r), idx + 1))
+                .separator();
+
+        // Amounts only make sense for items and XP; an advancement is either granted or not
+        if (!r.isAdvancement()) {
+            b.item("Add 1", Icon.PLUS, () -> changeRewardCount(a, participation, idx, 1))
+                    .item("Add 5", Icon.PLUS, () -> changeRewardCount(a, participation, idx, 5))
+                    .item("Add 10", Icon.PLUS, () -> changeRewardCount(a, participation, idx, 10))
+                    .item("Remove 1", Icon.MINUS, "", r.count() > 1, () -> changeRewardCount(a, participation, idx, -1))
+                    .item("Remove 5", Icon.MINUS, "", r.count() > 5, () -> changeRewardCount(a, participation, idx, -5))
+                    .item("Remove 10", Icon.MINUS, "", r.count() > 10, () -> changeRewardCount(a, participation, idx, -10))
+                    .separator();
+        }
+
+        if (last > 0) {
+            b.item("Move up", Icon.ARROW_UP, "", idx > 0, () -> moveReward(a, participation, idx, idx - 1))
+                    .item("Move down", Icon.ARROW_DOWN, "", idx < last, () -> moveReward(a, participation, idx, idx + 1))
+                    .separator();
+        }
+
+        String id = r.isAdvancement() ? r.advancementId() : r.xp() ? null : r.itemId();
+        if (id != null && !id.isEmpty()) {
+            b.item(r.isAdvancement() ? "Copy advancement ID" : "Copy item ID", Icon.COPY, () -> setClipboard(id)).separator();
+        }
+
+        return b.danger("Remove reward", Icon.TRASH, () -> {
+            List<ArenaDataPayload.RewardEntry> next = new ArrayList<>(rewards);
+            next.remove(idx);
+            saveArenaRewards(a, participation, next);
+        });
+    }
+
+    private void openArenaRewardEditor(ArenaDataPayload.ArenaEntry a, boolean participation) {
+        rewardScreen.prefill(participation ? a.participationRewards() : a.rewards());
+        rewardReturnView = DetailView.OVERVIEW;
+        detailView = participation ? DetailView.REWARD_ARENA_PARTICIPATION : DetailView.REWARD_ARENA;
+        rebuildWidgets();
+    }
+
+    /** Sends the arena's whole new reward list; the server saves it and sends the arena list back. */
+    private void saveArenaRewards(ArenaDataPayload.ArenaEntry a, boolean participation,
+                                  List<ArenaDataPayload.RewardEntry> rewards) {
+        ClientPlayNetworking.send(new ArenaSetRewardsPayload(a.name(), 0, participation, List.copyOf(rewards)));
+    }
+
+    private void pasteRewardsAt(ArenaDataPayload.ArenaEntry a, boolean participation,
+                                List<ArenaDataPayload.RewardEntry> pasted, int at) {
+        List<ArenaDataPayload.RewardEntry> next = new ArrayList<>(participation ? a.participationRewards() : a.rewards());
+        next.addAll(Math.clamp(at, 0, next.size()), pasted);
+        saveArenaRewards(a, participation, next);
+    }
+
+    private void changeRewardCount(ArenaDataPayload.ArenaEntry a, boolean participation, int idx, int delta) {
+        List<ArenaDataPayload.RewardEntry> next = new ArrayList<>(participation ? a.participationRewards() : a.rewards());
+        ArenaDataPayload.RewardEntry r = next.get(idx);
+        next.set(idx, new ArenaDataPayload.RewardEntry(r.itemId(), Math.max(1, r.count() + delta), r.xp(), r.levels(), r.advancementId()));
+        saveArenaRewards(a, participation, next);
+    }
+
+    private void moveReward(ArenaDataPayload.ArenaEntry a, boolean participation, int from, int to) {
+        List<ArenaDataPayload.RewardEntry> next = new ArrayList<>(participation ? a.participationRewards() : a.rewards());
+        next.add(to, next.remove(from));
+        saveArenaRewards(a, participation, next);
+    }
+
+    /** The wave editor: a mob card, or the empty space in the mob list. */
+    private ContextMenu.@Nullable Builder waveEditorMenu(ArenaDataPayload.@Nullable ArenaEntry a, double mx, double my) {
+        ArenaDataPayload.WaveEntry wave = selectedWaveEntry();
+        if (a == null || wave == null) return null;
+        if (!waveFormScreen.isOverMobList(mx, my, detailX(), detailW(), guiTop(), guiHeight())) return null;
+        WaveFormScreen.Actions actions = waveEditorActions(a, wave);
+        String pasteLabel = copiedMob == null ? "Paste mob"
+                : "Paste " + ArenaUi.mobName(copiedMob.mobType()) + " ×" + copiedMob.count();
+
+        int idx = waveFormScreen.mobAt(mx, my, detailX(), detailW(), guiTop(), guiHeight());
+        if (idx < 0) {
+            return ContextMenu.builder()
+                    .item("Add Mob…", Icon.PLUS, actions::addMob)
+                    .item(pasteLabel, Icon.PASTE, "", copiedMob != null, this::pasteMob)
+                    .separator()
+                    .item("Wave rewards", Icon.GIFT, actions::editRewards);
+        }
+        ArenaDataPayload.MobEntry mob = waveFormScreen.mobs().get(idx);
+        return ContextMenu.builder()
+                .item("Edit mob", Icon.PENCIL, () -> actions.editMob(mob))
+                .item("Duplicate…", Icon.COPY, () -> actions.duplicateMob(mob))
+                .separator()
+                .item("Copy mob", Icon.COPY, () -> copiedMob = mob)
+                .item(pasteLabel, Icon.PASTE, "", copiedMob != null, this::pasteMob)
+                .separator()
+                .item("Add 1", Icon.PLUS, () -> actions.changeCount(mob, 1))
+                .item("Add 5", Icon.PLUS, () -> actions.changeCount(mob, 5))
+                .item("Add 10", Icon.PLUS, () -> actions.changeCount(mob, 10))
+                .item("Remove 1", Icon.MINUS, "", mob.count() > 1, () -> actions.changeCount(mob, -1))
+                .item("Remove 5", Icon.MINUS, "", mob.count() > 5, () -> actions.changeCount(mob, -5))
+                .item("Remove 10", Icon.MINUS, "", mob.count() > 10, () -> actions.changeCount(mob, -10))
+                .separator()
+                .danger("Remove from wave", Icon.TRASH, () -> actions.removeMob(mob));
+    }
+
+    // ── Icons ────────────────────────────────────────────────────────────────
+
+    // Shared with the editors, so they live in ArenaUi
+    private static ItemStack spawnEggFor(String mobId) { return ArenaUi.spawnEggFor(mobId); }
+    private static ItemStack itemFor(String itemId)    { return ArenaUi.itemFor(itemId); }
+    private static String mobName(String mobId)        { return ArenaUi.mobName(mobId); }
+
     @Override
-    public boolean isPauseScreen() { return false; }
+    public boolean isPauseScreen() {
+        return false;
+    }
 }

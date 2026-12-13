@@ -5,6 +5,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.Identifier;
 
+import net.alek.succorstadiums.arena.ArenaSession;
 import net.alek.succorstadiums.arena.ArenaSessionManager;
 import net.alek.succorstadiums.arena.MobArenaManager;
 
@@ -27,7 +28,8 @@ public record ArenaDataPayload(List<ArenaEntry> arenas) implements CustomPacketP
             String name, double x, double y, double z,
             int width, int length, int delaySeconds, boolean running, String group,
             List<RewardEntry> rewards, List<RewardEntry> participationRewards, List<WaveEntry> waves,
-            String dimension
+            String dimension,
+            SessionInfo session // null when the arena isn't running
     ) {
 
         public static final String DEFAULT_DIMENSION = "minecraft:overworld";
@@ -37,6 +39,11 @@ public record ArenaDataPayload(List<ArenaEntry> arenas) implements CustomPacketP
             if (dimension == null || dimension.isBlank()) dimension = DEFAULT_DIMENSION;
         }
     }
+
+    // Live progress of a running arena, for the GUI's progress bar.
+    // nextWaveInSeconds is -1 while a wave is being fought, otherwise the countdown to the next wave.
+    public record SessionInfo(int currentWave, int mobsLeft, int mobsTotal, int players,
+                              int elapsedSeconds, int nextWaveInSeconds) {}
 
     public record WaveEntry(int waveNumber, String name, Integer delaySeconds, List<RewardEntry> rewards, List<MobEntry> mobs) {}
 
@@ -83,6 +90,49 @@ public record ArenaDataPayload(List<ArenaEntry> arenas) implements CustomPacketP
         return rewards;
     }
 
+    // Helper method to write a list of mobs to the packet buffer: first the count, then each mob's fields.
+    // Missing values are written as empty strings, since a packet can't hold null.
+    public static void writeMobs(FriendlyByteBuf buf, List<MobEntry> mobs) {
+        buf.writeInt(mobs.size());
+        for (MobEntry mob : mobs) {
+            buf.writeUtf(mob.mobType());
+            buf.writeInt(mob.count());
+            buf.writeBoolean(mob.size() != null);
+            if (mob.size() != null) buf.writeInt(mob.size());
+            buf.writeUtf(mob.ridingMob() == null ? "" : mob.ridingMob());
+            buf.writeUtf(mob.mainHandItem() == null ? "" : mob.mainHandItem());
+            buf.writeUtf(mob.offHandItem() == null ? "" : mob.offHandItem());
+            buf.writeCollection(mob.armorItems() == null ? List.of() : mob.armorItems(), FriendlyByteBuf::writeUtf);
+            buf.writeUtf(mob.potionEffects() == null ? "" : mob.potionEffects());
+            buf.writeUtf(mob.enchantments() == null ? "" : mob.enchantments());
+        }
+    }
+
+    // Helper method to read a list of mobs in the same order writeMobs wrote them, turning empty strings back into null
+    public static List<MobEntry> readMobs(FriendlyByteBuf buf) {
+        int count = buf.readInt();
+        List<MobEntry> mobs = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            String mobType = buf.readUtf();
+            int c = buf.readInt();
+            Integer size = buf.readBoolean() ? buf.readInt() : null;
+            String ridingMob = buf.readUtf();
+            String mainHandItem = buf.readUtf();
+            String offHandItem = buf.readUtf();
+            List<String> armorItems = buf.readCollection(ArrayList::new, FriendlyByteBuf::readUtf);
+            String potionEffects = buf.readUtf();
+            String enchantments = buf.readUtf();
+            mobs.add(new MobEntry(mobType, c, size,
+                    ridingMob.isEmpty() ? null : ridingMob,
+                    mainHandItem.isEmpty() ? null : mainHandItem,
+                    offHandItem.isEmpty() ? null : offHandItem,
+                    armorItems,
+                    potionEffects.isEmpty() ? null : potionEffects,
+                    enchantments.isEmpty() ? null : enchantments));
+        }
+        return mobs;
+    }
+
     // Defines how to write the payload to bytes and read it back; both halves must use the same field order
     public static final StreamCodec<FriendlyByteBuf, ArenaDataPayload> CODEC = StreamCodec.of(
             (buf, payload) -> {
@@ -102,6 +152,18 @@ public record ArenaDataPayload(List<ArenaEntry> arenas) implements CustomPacketP
                     buf.writeBoolean(arena.running());
                     buf.writeUtf(arena.group() == null ? "" : arena.group());
                     buf.writeUtf(arena.dimension());
+
+                    // Write the live session progress, if the arena is running
+                    buf.writeBoolean(arena.session() != null);
+                    if (arena.session() != null) {
+                        SessionInfo s = arena.session();
+                        buf.writeInt(s.currentWave());
+                        buf.writeInt(s.mobsLeft());
+                        buf.writeInt(s.mobsTotal());
+                        buf.writeInt(s.players());
+                        buf.writeInt(s.elapsedSeconds());
+                        buf.writeInt(s.nextWaveInSeconds());
+                    }
 
                     // Write the arena rewards and participation rewards
                     writeRewards(buf, arena.rewards());
@@ -152,6 +214,13 @@ public record ArenaDataPayload(List<ArenaEntry> arenas) implements CustomPacketP
                     String group = buf.readUtf();
                     String dimension = buf.readUtf();
 
+                    // Read the live session progress, if the arena is running
+                    SessionInfo session = null;
+                    if (buf.readBoolean()) {
+                        session = new SessionInfo(buf.readInt(), buf.readInt(), buf.readInt(),
+                                buf.readInt(), buf.readInt(), buf.readInt());
+                    }
+
                     // Read the arena rewards and participation rewards
                     List<RewardEntry> arenaRewards = readRewards(buf);
                     List<RewardEntry> arenaParticipationRewards = readRewards(buf);
@@ -200,7 +269,7 @@ public record ArenaDataPayload(List<ArenaEntry> arenas) implements CustomPacketP
                     }
                     // Add the arena entry
                     arenas.add(new ArenaEntry(name, x, y, z, width, length, delay, running,
-                            group.isEmpty() ? null : group, arenaRewards, arenaParticipationRewards, waves, dimension));
+                            group.isEmpty() ? null : group, arenaRewards, arenaParticipationRewards, waves, dimension, session));
                 }
                 return new ArenaDataPayload(arenas);
             }
@@ -256,12 +325,18 @@ public record ArenaDataPayload(List<ArenaEntry> arenas) implements CustomPacketP
                     .map(ArenaDataPayload::toRewardEntry)
                     .collect(Collectors.toList());
 
+            // Live progress if the arena is running (null otherwise)
+            ArenaSession running = ArenaSessionManager.getSession(arena.getName());
+            SessionInfo session = running == null ? null : new SessionInfo(
+                    running.getCurrentWaveNumber(), running.getMobsRemaining(), running.getTotalMobsInWave(),
+                    running.getPlayersAlive(), running.getElapsedSeconds(), running.getSecondsUntilNextWave());
+
             // Build the ArenaEntry; the running flag comes from ArenaSessionManager
             entries.add(new ArenaEntry(
                     arena.getName(), arena.getCenterX(), arena.getCenterY(), arena.getCenterZ(),
                     arena.getWidth(), arena.getLength(), arena.getDelayBetweenWaves(),
-                    ArenaSessionManager.isRunning(arena.getName()), arena.getGroup(),
-                    arenaRewards, arenaParticipationRewards, waves, arena.getDimension()
+                    running != null, arena.getGroup(),
+                    arenaRewards, arenaParticipationRewards, waves, arena.getDimension(), session
             ));
         }
         // Reverse the order the arenas are sent in

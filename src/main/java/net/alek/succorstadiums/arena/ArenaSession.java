@@ -47,6 +47,7 @@ public class ArenaSession {
     private boolean waitingForNextWave = false;
     private int delayTicksRemaining = 0;
     private int currentDelayDurationTicks = 0;
+    private int elapsedTicks = 0; // time since the arena started, shown in the GUI's live progress bar
 
 
 
@@ -102,6 +103,8 @@ public class ArenaSession {
 
         // If arena is not running just return
         if (state != ArenaState.RUNNING) return;
+
+        elapsedTicks++;
 
         // Create vars to get remaining mobs in wave, current wave num,
         // total waves in arena, and create progress based on mobs remaining for boss bar
@@ -526,6 +529,15 @@ public class ArenaSession {
 
     // Accessor methods to get arena, arena state, and if a player is in the arena
     public MobArena getArena() { return arena; }
+
+    // Live progress, sent to the Mob Arena GUI (see ArenaDataPayload.SessionInfo)
+    public int getCurrentWaveNumber() { return Math.min(currentWaveIndex + 1, arena.getWaveCount()); }
+    public int getMobsRemaining() { return waitingForNextWave ? 0 : activeMobUUIDs.size(); }
+    public int getTotalMobsInWave() { return totalMobsInWave; }
+    public int getPlayersAlive() { return activePlayerUUIDs.size(); }
+    public int getElapsedSeconds() { return elapsedTicks / 20; }
+    // Seconds until the next wave spawns, or -1 while a wave is being fought
+    public int getSecondsUntilNextWave() { return waitingForNextWave ? delayTicksRemaining / 20 + 1 : -1; }
     public boolean isFinished() { return state != ArenaState.RUNNING; }
     public boolean hasPlayer(UUID playerUUID) {return activePlayerUUIDs.contains(playerUUID);}
 
@@ -538,6 +550,13 @@ public class ArenaSession {
     }
 
     private void grantRewardsToPlayer(ServerPlayer player, List<RewardItem> rewards) {
+        giveRewards(player, rewards, this::broadcast);
+    }
+
+    // Gives a player items, XP and advancements. Static so ArenaSessionManager can also use it to hand
+    // over rewards that were held for a dead or offline player, after this session has ended.
+    // problems: where to report a reward that can't be given (unknown item ID and so on)
+    static void giveRewards(ServerPlayer player, List<RewardItem> rewards, java.util.function.Consumer<String> problems) {
         for (RewardItem reward : rewards) {
             if (reward.isXp()) {
                 int amount = Math.max(0, reward.getCount());
@@ -549,13 +568,13 @@ public class ArenaSession {
                 continue;
             }
             if (reward.isAdvancement()) {
-                grantAdvancement(player, reward.getAdvancementId());
+                grantAdvancement(player, reward.getAdvancementId(), problems);
                 continue;
             }
             try {
                 var itemOpt = BuiltInRegistries.ITEM.getOptional(Identifier.parse(reward.getItemId()));
                 if (itemOpt.isEmpty()) {
-                    broadcast("§cUnknown reward item '" + reward.getItemId() + "', skipping.");
+                    problems.accept("§cUnknown reward item '" + reward.getItemId() + "', skipping.");
                     continue;
                 }
                 ItemStack stack = new ItemStack(itemOpt.get(), reward.getCount());
@@ -563,21 +582,21 @@ public class ArenaSession {
                     player.drop(stack, false);
                 }
             } catch (Exception e) {
-                broadcast("§cFailed to grant reward '" + reward.getItemId() + "': " + e.getMessage());
+                problems.accept("§cFailed to grant reward '" + reward.getItemId() + "': " + e.getMessage());
             }
         }
     }
 
     // Awards every remaining criterion of the advancement so it completes. Already-completed advancements are a no-op.
-    private void grantAdvancement(ServerPlayer player, String advancementId) {
+    private static void grantAdvancement(ServerPlayer player, String advancementId, java.util.function.Consumer<String> problems) {
         try {
             if (advancementId == null || advancementId.isBlank()) {
-                broadcast("§cAdvancement reward has no advancement ID, skipping.");
+                problems.accept("§cAdvancement reward has no advancement ID, skipping.");
                 return;
             }
-            AdvancementHolder holder = level.getServer().getAdvancements().get(Identifier.parse(advancementId));
+            AdvancementHolder holder = player.level().getServer().getAdvancements().get(Identifier.parse(advancementId));
             if (holder == null) {
-                broadcast("§cUnknown reward advancement '" + advancementId + "', skipping.");
+                problems.accept("§cUnknown reward advancement '" + advancementId + "', skipping.");
                 return;
             }
             AdvancementProgress progress = player.getAdvancements().getOrStartProgress(holder);
@@ -585,16 +604,32 @@ public class ArenaSession {
                 player.getAdvancements().award(holder, criterion);
             }
         } catch (Exception e) {
-            broadcast("§cFailed to grant advancement '" + advancementId + "': " + e.getMessage());
+            problems.accept("§cFailed to grant advancement '" + advancementId + "': " + e.getMessage());
         }
     }
 
+    // Gives the participation rewards to every player who started the arena but died before the win.
+    // Players are looked up by UUID: when a player dies and respawns, Minecraft replaces their
+    // ServerPlayer with a new object, so the one saved in initialPlayers at the start is no longer
+    // the real player, and items or XP given to it are lost. (Advancements still worked, because
+    // the server keeps those per UUID, not on the player object.)
     private void grantParticipationRewards() {
         List<RewardItem> rewards = arena.getParticipationRewards();
         if (rewards.isEmpty()) return;
-        for (ServerPlayer player : initialPlayers) {
-            if (!activePlayerUUIDs.contains(player.getUUID())) {
+        for (ServerPlayer startedWith : initialPlayers) {
+            UUID uuid = startedWith.getUUID();
+            if (activePlayerUUIDs.contains(uuid)) continue; // survivors get the normal rewards instead
+
+            ServerPlayer player = level.getServer().getPlayerList().getPlayer(uuid);
+            if (player != null && player.isAlive()) {
                 grantRewardsToPlayer(player, rewards);
+            } else {
+                // Still on the death screen (anything given now is lost on respawn) or offline:
+                // keep the rewards until they respawn or join again
+                ArenaSessionManager.holdRewards(uuid, rewards);
+                if (player != null) {
+                    player.sendSystemMessage(Component.literal("§aYour team won! Your participation rewards will be given when you respawn."));
+                }
             }
         }
     }

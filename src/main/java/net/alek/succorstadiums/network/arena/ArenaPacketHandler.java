@@ -51,8 +51,42 @@ public class ArenaPacketHandler {
                             m.potionEffects(), m.enchantments()
                     ));
                 }
+                List<RewardItem> rewards = new ArrayList<>();
+                for (ArenaDataPayload.RewardEntry r : payload.rewards()) {
+                    rewards.add(r.isAdvancement() ? RewardItem.ofAdvancement(r.advancementId())
+                            : new RewardItem(r.itemId(), r.count(), r.xp(), r.levels()));
+                }
                 Integer delay = payload.delaySeconds() < 0 ? null : payload.delaySeconds();
-                arena.addWaveFromPaste(payload.waveName(), delay, mobs);
+                arena.addWaveFromPaste(payload.waveName(), delay, mobs, rewards, payload.position());
+                MobArenaManager.save();
+            }
+            sendData(player);
+        }));
+
+        // Save Wave from the wave editor: replace the wave's name, delay, mobs and rewards in one go
+        ServerPlayNetworking.registerGlobalReceiver(ArenaSaveWavePayload.TYPE, (payload, context) -> context.server().execute(() -> {
+            ServerPlayer player = context.player();
+            MobArena arena = MobArenaManager.getArena(payload.arenaName());
+            Wave wave = arena == null ? null : arena.getWave(payload.waveNumber());
+            if (wave != null) {
+                List<WaveMob> mobs = new ArrayList<>();
+                for (ArenaDataPayload.MobEntry m : payload.mobs()) {
+                    mobs.add(new WaveMob(
+                            m.mobType(), m.count(), m.size(), m.ridingMob(),
+                            m.mainHandItem(), m.offHandItem(), m.armorItems(),
+                            m.potionEffects(), m.enchantments()
+                    ));
+                }
+                List<RewardItem> rewards = new ArrayList<>();
+                for (ArenaDataPayload.RewardEntry r : payload.rewards()) {
+                    rewards.add(r.isAdvancement() ? RewardItem.ofAdvancement(r.advancementId())
+                            : new RewardItem(r.itemId(), r.count(), r.xp(), r.levels()));
+                }
+                String name = payload.waveName().trim();
+                wave.setName(name.isEmpty() ? null : name);
+                wave.setDelaySeconds(payload.delaySeconds() < 0 ? null : payload.delaySeconds());
+                wave.setMobs(mobs);
+                wave.setRewards(rewards);
                 MobArenaManager.save();
             }
             sendData(player);

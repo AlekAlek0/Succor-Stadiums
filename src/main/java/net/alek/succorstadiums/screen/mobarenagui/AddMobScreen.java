@@ -2,19 +2,28 @@ package net.alek.succorstadiums.screen.mobarenagui;
 
 import net.alek.succorstadiums.config.Theme;
 import net.alek.succorstadiums.network.arena.ArenaDataPayload;
+import net.alek.succorstadiums.screen.mobarenagui.ui.ArenaUi;
+import net.alek.succorstadiums.screen.mobarenagui.ui.FlatButton;
+import net.alek.succorstadiums.screen.mobarenagui.ui.FlatButton.Style;
+import net.alek.succorstadiums.screen.mobarenagui.ui.Icon;
+import net.alek.succorstadiums.screen.mobarenagui.ui.SuggestionDropdown;
+import net.alek.succorstadiums.screen.mobarenagui.ui.ThemedField;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantment;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -25,788 +34,522 @@ import java.util.stream.Collectors;
 import static net.alek.succorstadiums.SuccorStadiums.MOD_ID;
 
 /**
- * AddMobScreen owns the "Add Mob(s) to Wave" form: mob type/count/variant,
- * the collapsible Equipment / Potion Effects / Enchantments / Riding Mob
- * sections, their suggestion dropdowns, and the scroll state for the panel.
+ * The Add / Edit Mob form (board 3 of the mockup): Basics, Equipment, collapsible Potion effects,
+ * Enchantments and Riding sections on the left, and a live preview on the right.
  *
- * This mirrors ArenaFormScreen / MobViewScreen / DelMobScreen / PlayerPickerScreen:
- * the owning MobArenaScreen calls buildWidgets() from rebuildWidgets(), render()
- * from its render pass, and forwards input events while DetailView.ADD_MOB is active.
+ * The owning MobArenaScreen calls {@link #buildWidgets} from rebuildWidgets(), {@link #render}
+ * before the widgets are drawn, {@link #renderDropdown} after them (so the suggestion list sits on
+ * top), and forwards key, click and scroll events while this form is open.
  *
- * Unlike the simpler detail views, this one keeps its own scroll offset and a raft
- * of suggestion managers, so it also exposes renderDropdown()/keyPressed()/
- * mouseClicked()/mouseScrolled() hooks for the parent to forward into.
+ * Everything typed is kept in plain String fields (savedMobType, savedMainHand, ...), not only in
+ * the text boxes, because the screen throws its widgets away and makes new ones on every rebuild.
  */
 public class AddMobScreen {
 
-    private static final int BTN_H = 16;
-    private static final int PANEL_PAD = 8;
+    private static final int PAD = 8;
     private static final int MAX_VISIBLE_SUGGESTIONS = 8;
 
     public static final String[] ENCHANT_TARGETS     = {"Main Hand", "Off Hand", "Helmet", "Chestplate", "Leggings", "Boots"};
     public static final String[] ENCHANT_TARGET_KEYS = {"mainhand",  "offhand",  "helmet", "chestplate", "leggings", "boots"};
 
-    /** Fired when the user presses "Add" with valid input. */
+    private static final String[] EQUIP_SLOTS = {"Main hand", "Off hand", "Helmet", "Chestplate", "Leggings", "Boots"};
+
+    /** Fired when the user presses Add / Save with valid input. */
     public interface SubmitListener {
         void onSubmit(String mobType, int count, Integer size, String ridingMob,
                       String mainHandItem, String offHandItem, List<String> armorItems,
                       String potionEffects, String enchantments);
     }
 
-    // ── Collapsible section toggles ──────────────────────────────────────────
-    private boolean showEquipmentFields    = false;
-    private boolean showRidingMobField     = false;
-    private boolean showPotionEffectsField = false;
-    private boolean showEnchantmentsField  = false;
-    private boolean editMode = false;
+    // ── Form state ───────────────────────────────────────────────────────────
 
-    // ── Multi-entry lists for potion effects and enchantments ────────────────
+    private boolean editMode = false;
+    private int originalCount = 0;   // count of the mob being edited, for the "wave will have" line
+    private String originalForm = ""; // the form as Edit Mob opened it (see formState()), to tell if there are unsaved changes
+
+    private boolean showEffects = false;
+    private boolean showEnchants = false;
+    private boolean showRiding = false;
 
     /** Each entry: {effectId, durationSeconds, amplifier} */
     private final List<String[]> potionEffectEntries = new ArrayList<>();
     /** Each entry: {enchantId, level, targetKey} */
     private final List<String[]> enchantmentEntries  = new ArrayList<>();
-
-    /** Which target slot the pending-enchant row currently points to. */
     private int pendingEnchantTargetIndex = 0;
 
-    // ── Backing fields: survive rebuildWidgets() so toggling sections doesn't wipe typed values ──
-
-    private String savedMobType    = "";
-    private String savedMobCount   = "";
+    private String savedMobType = "";
+    private String savedMobCount = "";
     private String savedMobVariant = "";
+    private String validationError = "";
 
-    private String selectedSlimeVariant  = "";
-    private String selectedZombieVariant = "";
-    private String validationError       = "";
+    /** Main hand, off hand, helmet, chestplate, leggings, boots. */
+    private final String[] savedEquip = {"", "", "", "", "", ""};
+    private String savedRidingMob = "";
 
-    private String savedMainHand   = "";
-    private String savedOffHand    = "";
-    private String savedHelmet     = "";
-    private String savedChestplate = "";
-    private String savedLeggings   = "";
-    private String savedBoots      = "";
-
-    private String savedRidingMob  = "";
-
-    // ── Input fields ──────────────────────────────────────────────────────────
-
-    private EditBox mobTypeField, mobCountField;
-    private EditBox mainHandItemField, offHandItemField;
-    private EditBox helmetField, chestplateField, leggingsField, bootsField;
-    private EditBox ridingMobField;
-
-    private EditBox pendingPotionIdField, pendingPotionDurationField, pendingPotionAmplifierField;
     private String pendingPotionId = "";
     private String pendingPotionDuration = "";
     private String pendingPotionAmplifier = "";
-
-    private EditBox pendingEnchantIdField, pendingEnchantLevelField;
     private String pendingEnchantId = "";
     private String pendingEnchantLevel = "";
 
-    // ── Suggestion managers ───────────────────────────────────────────────────
+    // ── Built every rebuild ──────────────────────────────────────────────────
 
-    private SuggestionManager mobTypeSuggestionManager;
-    private SuggestionManager ridingMobSuggestionManager;
-    private SuggestionManager mainHandItemSuggestionManager;
-    private SuggestionManager offHandItemSuggestionManager;
-    private SuggestionManager helmetSuggestionManager;
-    private SuggestionManager chestplateSuggestionManager;
-    private SuggestionManager leggingsSuggestionManager;
-    private SuggestionManager bootsSuggestionManager;
-    private SuggestionManager pendingPotionSuggestionManager;
-    private SuggestionManager pendingEnchantSuggestionManager;
+    /** Labels and headings, drawn clipped to the scrolling area. Positions already include the scroll. */
+    private interface Draw { void draw(GuiGraphicsExtractor g, Font font, Theme t); }
+    private final List<Draw> draws = new ArrayList<>();
+    private final List<SuggestionManager> managers = new ArrayList<>();
 
-    // ── Inline label lists (populated during buildWidgets, drawn in render) ──
+    private int scroll = 0;
+    private int contentHeight = 0;
+    private int clipTop, clipBottom, formLeft, formRight, guiBottom;
+    private @Nullable SubmitListener onSubmit;
+    private @Nullable Runnable rebuild;
 
-    private final List<int[]>  inlineLabelPositions = new ArrayList<>();
-    private final List<String> inlineLabelTexts     = new ArrayList<>();
+    // ── Mob kinds with a variant choice ──────────────────────────────────────
 
-    // ── Scroll / misc state ───────────────────────────────────────────────────
-
-    private int addMobScroll = 0;
-    private int waveNumber = -1;
-
-    // ── Layout helpers ────────────────────────────────────────────────────────
-
-    /** Y where scrollable content begins (just below the header). */
-    public int scrollTop(int guiTop) { return guiTop + 16; }
-
-    /** Y where scrollable content ends (just above the pinned Add/Cancel buttons). */
-    public int scrollBottom(int guiTop, int guiHeight) { return guiTop + guiHeight - BTN_H - PANEL_PAD; }
-
-    /**
-     * How tall the form's scrollable content is right now, given the current
-     * toggle states and entry counts. Single source of truth — both buildWidgets()
-     * and mouseScrolled() call this instead of each keeping their own copy of the math.
-     */
-    private int computeContentHeight() {
-        int h = 10 + 18; // Mob Type: label + field
-        h += 10 + 18;    // Count + Variant row
-
-        h += BTN_H + 4;  // Equipment toggle
-        if (showEquipmentFields) {
-            h += (10 + 18) * 6; // 6 fields: main hand, offhand, helmet, chest, legs, boots
-        }
-
-        h += BTN_H + 4;  // Potion Effects toggle
-        if (showPotionEffectsField) {
-            h += potionEffectEntries.size() * 14; // existing entries
-            h += 10;                              // column header labels
-            h += 18;                              // pending-entry input row
-            h += BTN_H + 4;                        // "+ Add Effect" button
-        }
-
-        h += BTN_H + 4;  // Enchantments toggle
-        if (showEnchantmentsField) {
-            h += enchantmentEntries.size() * 14;
-            h += 10;
-            h += 18;
-            h += BTN_H + 4;
-        }
-
-        h += BTN_H + 4;  // Riding Mob toggle
-        if (showRidingMobField) {
-            h += 10 + 18;
-        }
-
-        return h;
+    private static boolean isSlime(String type) {
+        return type.equals("minecraft:slime") || type.equals(MOD_ID + ":banana_slime");
     }
 
-    // ── Widget construction ───────────────────────────────────────────────────
+    private static boolean isZombieLike(String type) {
+        return type.equals("minecraft:zombie") || type.equals("minecraft:zombie_villager")
+                || type.equals(MOD_ID + ":farmbie") || type.equals(MOD_ID + ":farmbie_blue");
+    }
 
-    /**
-     * @param adder       normally {@code screen::addRenderableWidget}
-     * @param font        screen's font
-     * @param detailX     left edge of the detail panel
-     * @param detailW     width of the detail panel
-     * @param guiTop      top edge of the whole GUI
-     * @param guiHeight   height of the whole GUI
-     * @param waveNumber  the wave these mobs are being added to (just kept for reference/labels)
-     * @param onSubmit    called with the fully validated form data when "Add" succeeds
-     * @param onCancel    called when "Cancel" is pressed
-     */
-    public void buildWidgets(Consumer<AbstractWidget> adder, Font font,
-                             int detailX, int detailW, int guiTop, int guiHeight,
+    /** Variant buttons for a mob type: {label, key} pairs, or none. */
+    private static String[][] variantOptions(String type) {
+        if (isSlime(type)) return new String[][]{{"Small", "small"}, {"Medium", "medium"}, {"Large", "large"}};
+        if (isZombieLike(type)) return new String[][]{{"Baby", "baby"}, {"Adult", "adult"}};
+        return new String[0][];
+    }
+
+    // ── Layout ───────────────────────────────────────────────────────────────
+
+    private static int previewWidth(int dw) {
+        return dw >= 380 ? Math.clamp(dw / 3, 110, 150) : 0;
+    }
+
+    private static int footerY(int guiTop, int guiHeight) {
+        return guiTop + guiHeight - 22;
+    }
+
+    /** Adds the widget only if it is fully inside the scrolling area (widgets can't be clipped). */
+    private <T extends AbstractWidget> T place(Consumer<AbstractWidget> add, T widget) {
+        if (widget.getY() >= clipTop && widget.getY() + widget.getHeight() <= clipBottom) add.accept(widget);
+        return widget;
+    }
+
+    private void label(String text, int x, int y) {
+        draws.add((g, font, t) -> g.text(font, text, x, y, t.subtext.getRGB(), false));
+    }
+
+    private void heading(String text, int x, int y) {
+        draws.add((g, font, t) -> g.text(font, Component.literal(text).withStyle(ChatFormatting.BOLD), x, y, t.header.getRGB(), false));
+    }
+
+    // ── Widgets ──────────────────────────────────────────────────────────────
+
+    public void buildWidgets(Consumer<AbstractWidget> add, Font font,
+                             int dx, int dw, int guiTop, int guiHeight,
                              int waveNumber, SubmitListener onSubmit,
-                             Runnable onCancel,
-                             Runnable rebuildScreen) {
-        this.waveNumber = waveNumber;
-        inlineLabelPositions.clear();
-        inlineLabelTexts.clear();
+                             Runnable onCancel, Runnable rebuildScreen) {
+        this.onSubmit = onSubmit;
+        this.rebuild = rebuildScreen;
+        draws.clear();
+        managers.clear();
 
-        int cx = detailX + PANEL_PAD;
-        int fw = detailW - PANEL_PAD * 2;
-        int currentY = guiTop + 20;
-        int by = scrollBottom(guiTop, guiHeight);
+        int previewW = previewWidth(dw);
+        formLeft = dx + PAD;
+        formRight = dx + dw - previewW - PAD;
+        clipTop = guiTop + 30;
+        clipBottom = footerY(guiTop, guiHeight) - 6;
+        guiBottom = guiTop + guiHeight;
+        int avail = formRight - formLeft - 4; // room for the scrollbar
 
-        int scrollTop    = scrollTop(guiTop);
-        int scrollBottom = scrollBottom(guiTop, guiHeight);
+        // ── Header: back to the wave ──
+        String backLabel = "Wave " + waveNumber;
+        add.accept(FlatButton.of(formLeft, guiTop + 6, FlatButton.fitWidth(font, backLabel, Icon.CHEVRON_LEFT), 16,
+                backLabel, Icon.CHEVRON_LEFT, Style.NORMAL, onCancel).tooltip("Back to the wave (Esc)"));
 
-        // ── Mob Type ──────────────────────────────────────────────────────────
-        drawInlineLabel(cx, currentY, "Mob Type");
-        currentY += 10;
-        mobTypeField = addScrolledField(adder, font, cx, currentY, fw, 14, "e.g. minecraft:zombie", scrollTop, scrollBottom);
-        if (mobTypeField != null) {
-            mobTypeField.setValue(savedMobType);
-            mobTypeSuggestionManager = new SuggestionManager(
-                    mobTypeField, BuiltInRegistries.ENTITY_TYPE, MAX_VISIBLE_SUGGESTIONS, 14, false);
-            mobTypeField.setResponder(text -> {
-                String oldMobType = savedMobType;
-                savedMobType = text;
-                mobTypeSuggestionManager.filterSuggestions(text);
+        int y = clipTop + 6 - scroll;
 
-                boolean oldIsSlime = oldMobType.equals("minecraft:slime") || oldMobType.equals(MOD_ID + ":banana_slime");
-                boolean oldIsZombieLike = oldMobType.equals("minecraft:zombie") || oldMobType.equals("minecraft:zombie_villager") || oldMobType.equals(MOD_ID + ":farmbie") || oldMobType.equals(MOD_ID + ":farmbie_blue");
+        // ── Basics: mob type, count, variant ──
+        heading("Basics", formLeft, y);
+        y += 13;
+        String[][] variants = variantOptions(savedMobType.trim());
+        int countW = 40;
+        int variantW = variants.length == 0 ? 0 : Math.min(150, avail / 3);
+        int typeW = avail - countW - 8 - (variantW > 0 ? variantW + 8 : 0);
+        int countX = formLeft + typeW + 8;
+        int variantX = countX + countW + 8;
+        label("Mob type", formLeft, y);
+        label("Count", countX, y);
+        if (variantW > 0) label("Variant", variantX, y);
+        y += 10;
 
-                boolean newIsSlime = savedMobType.equals("minecraft:slime") || savedMobType.equals(MOD_ID + ":banana_slime");
-                boolean newIsZombieLike = savedMobType.equals("minecraft:zombie") || savedMobType.equals("minecraft:zombie_villager") || savedMobType.equals(MOD_ID + ":farmbie") || savedMobType.equals(MOD_ID + ":farmbie_blue");
+        ThemedField typeField = place(add, new ThemedField(font, "mob.type", formLeft, y, typeW, 18, "e.g. minecraft:zombie", 17));
+        typeField.setValue(savedMobType);
+        typeField.setIcon(ArenaUi.spawnEggFor(savedMobType.trim()));
+        typeField.setError(!savedMobType.isBlank() && !ArenaUi.isKnownMob(savedMobType));
+        SuggestionManager typeSuggestions = suggestions(typeField, BuiltInRegistries.ENTITY_TYPE);
+        typeField.setResponder(text -> {
+            boolean hadVariants = variantOptions(savedMobType.trim()).length > 0;
+            String oldKind = kindOf(savedMobType.trim());
+            savedMobType = text;
+            typeSuggestions.filterSuggestions(text);
+            typeField.setIcon(ArenaUi.spawnEggFor(text.trim()));
+            typeField.setError(!text.isBlank() && !ArenaUi.isKnownMob(text));
+            // A different kind of mob has different variant buttons: rebuild to show them
+            if (!oldKind.equals(kindOf(text.trim()))) {
+                savedMobVariant = "";
+                if (hadVariants || variantOptions(text.trim()).length > 0) rebuildScreen.run();
+            }
+        });
 
-                if ((oldIsSlime != newIsSlime) || (oldIsZombieLike != newIsZombieLike)) {
-                    rebuildScreen.run();
-                }
+        ThemedField countField = place(add, new ThemedField(font, "mob.count", countX, y, countW, 18, "1"));
+        countField.setMaxLength(5);
+        countField.setValue(savedMobCount);
+        countField.setResponder(text -> savedMobCount = text);
+
+        if (variantW > 0) {
+            int bw = variantW / variants.length;
+            for (int i = 0; i < variants.length; i++) {
+                String key = variants[i][1];
+                int w = i == variants.length - 1 ? variantW - bw * i : bw;
+                place(add, FlatButton.of(variantX + bw * i, y, w, 18, variants[i][0], null,
+                        savedMobVariant.equals(key) ? Style.PRIMARY : Style.NORMAL,
+                        () -> { savedMobVariant = key; rebuildScreen.run(); }));
+            }
+        }
+        y += 18 + 12;
+
+        // ── Equipment: 3 × 2 grid ──
+        heading("Equipment", formLeft, y);
+        y += 13;
+        int colW = (avail - 16) / 3;
+        for (int i = 0; i < EQUIP_SLOTS.length; i++) {
+            final int slot = i;
+            int fx = formLeft + (i % 3) * (colW + 8);
+            int fy = y + (i / 3) * 32;
+            label(EQUIP_SLOTS[i], fx, fy);
+            ThemedField f = place(add, new ThemedField(font, "equip." + i, fx, fy + 10, colW, 18, "Empty", 17));
+            f.setValue(savedEquip[i]);
+            updateItemField(f, savedEquip[i]);
+            SuggestionManager s = suggestions(f, BuiltInRegistries.ITEM);
+            f.setResponder(text -> {
+                savedEquip[slot] = text;
+                s.filterSuggestions(text);
+                updateItemField(f, text);
             });
         }
-        currentY += 18;
+        y += 64 + 8;
 
-        // ── Count and Variant ────────────────────────────────────────────────────
-        drawInlineLabel(cx, currentY, "Count");
-        int countFieldWidth = fw / 2 - 2;
-        mobCountField = addScrolledField(adder, font, cx, currentY + 10, countFieldWidth, 14, "1", scrollTop, scrollBottom);
-        if (mobCountField != null) {
-            mobCountField.setValue(savedMobCount);
-            mobCountField.setResponder(text -> savedMobCount = text);
+        // ── Potion effects ──
+        place(add, FlatButton.of(formLeft, y, avail, 16, "Potion effects",
+                showEffects ? Icon.CHEVRON_DOWN : Icon.CHEVRON_RIGHT, Style.ROW,
+                () -> { showEffects = !showEffects; rebuildScreen.run(); })
+                .rightText(() -> potionEffectEntries.isEmpty() ? "None" : String.valueOf(potionEffectEntries.size())));
+        y += 16 + 4;
+        if (showEffects) y = buildEffects(add, font, y, avail, rebuildScreen);
+
+        // ── Enchantments ──
+        place(add, FlatButton.of(formLeft, y, avail, 16, "Enchantments",
+                showEnchants ? Icon.CHEVRON_DOWN : Icon.CHEVRON_RIGHT, Style.ROW,
+                () -> { showEnchants = !showEnchants; rebuildScreen.run(); })
+                .rightText(() -> enchantmentEntries.isEmpty() ? "None" : String.valueOf(enchantmentEntries.size())));
+        y += 16 + 4;
+        if (showEnchants) y = buildEnchants(add, font, y, avail, rebuildScreen);
+
+        // ── Riding ──
+        place(add, FlatButton.of(formLeft, y, avail, 16, "Riding",
+                showRiding ? Icon.CHEVRON_DOWN : Icon.CHEVRON_RIGHT, Style.ROW,
+                () -> { showRiding = !showRiding; rebuildScreen.run(); })
+                .rightText(() -> savedRidingMob.isBlank() ? "None" : ArenaUi.mobName(savedRidingMob.trim())));
+        y += 16 + 4;
+        if (showRiding) {
+            label("Mob it rides", formLeft + 2, y);
+            y += 10;
+            ThemedField ride = place(add, new ThemedField(font, "riding", formLeft, y, Math.min(avail, 220), 18, "e.g. minecraft:chicken", 17));
+            ride.setValue(savedRidingMob);
+            ride.setIcon(ArenaUi.spawnEggFor(savedRidingMob.trim()));
+            ride.setError(!savedRidingMob.isBlank() && !ArenaUi.isKnownMob(savedRidingMob));
+            SuggestionManager s = suggestions(ride, BuiltInRegistries.ENTITY_TYPE);
+            ride.setResponder(text -> {
+                savedRidingMob = text;
+                s.filterSuggestions(text);
+                ride.setIcon(ArenaUi.spawnEggFor(text.trim()));
+                ride.setError(!text.isBlank() && !ArenaUi.isKnownMob(text));
+            });
+            y += 18 + 6;
         }
 
-        String currentMobType = mobTypeField != null ? mobTypeField.getValue().trim() : savedMobType;
-        boolean isSlime = currentMobType.equals("minecraft:slime") || currentMobType.equals(MOD_ID + ":banana_slime");
-        boolean isZombieLike = currentMobType.equals("minecraft:zombie") || currentMobType.equals("minecraft:zombie_villager") || currentMobType.equals(MOD_ID + ":farmbie") || currentMobType.equals(MOD_ID + ":farmbie_blue");
+        // How tall everything is, so scrolling stops at the end
+        contentHeight = y + scroll - (clipTop + 6) + 4;
+        int maxScroll = Math.max(0, contentHeight - (clipBottom - clipTop));
+        if (scroll > maxScroll) {
+            scroll = maxScroll;
+            rebuildScreen.run(); // lay out again with the corrected scroll
+            return;
+        }
 
-        if (isSlime) {
-            drawInlineLabel(cx + countFieldWidth + 4, currentY, "Variant");
-            int buttonWidth = (fw - countFieldWidth - 4 - 4) / 3;
-            int buttonX = cx + countFieldWidth + 4;
+        // ── Footer: Cancel / Add to Wave ──
+        int by = footerY(guiTop, guiHeight);
+        int right = dx + dw - PAD;
+        String submitLabel = editMode ? "Save Mob" : "Add to Wave";
+        int sw = FlatButton.fitWidth(font, submitLabel, Icon.CHECK);
+        add.accept(FlatButton.of(right - sw, by, sw, 16, submitLabel, Icon.CHECK, Style.PRIMARY, this::trySubmit));
+        add.accept(FlatButton.of(right - sw - 4 - 50, by, 50, 16, "Cancel", null, Style.NORMAL, onCancel));
+    }
 
-            addScrolledButton(adder,
-                    Component.literal("Small" + (selectedSlimeVariant.equals("small") ? " ✔" : "")),
-                    btn -> { selectedSlimeVariant = "small"; savedMobVariant = "small"; rebuildScreen.run(); },
-                    buttonX, currentY + 10, buttonWidth, BTN_H, scrollTop, scrollBottom
-            );
-            addScrolledButton(adder,
-                    Component.literal("Medium" + (selectedSlimeVariant.equals("medium") ? " ✔" : "")),
-                    btn -> { selectedSlimeVariant = "medium"; savedMobVariant = "medium"; rebuildScreen.run(); },
-                    buttonX + buttonWidth + 2, currentY + 10, buttonWidth, BTN_H, scrollTop, scrollBottom
-            );
-            addScrolledButton(adder,
-                    Component.literal("Large" + (selectedSlimeVariant.equals("large") ? " ✔" : "")),
-                    btn -> { selectedSlimeVariant = "large"; savedMobVariant = "large"; rebuildScreen.run(); },
-                    buttonX + (buttonWidth + 2) * 2, currentY + 10, buttonWidth, BTN_H, scrollTop, scrollBottom
-            );
-            currentY += 10 + BTN_H + 4;
-        } else if (isZombieLike) {
-            drawInlineLabel(cx + countFieldWidth + 4, currentY, "Variant");
-            int buttonWidth = (fw - countFieldWidth - 4 - 2) / 2;
-            int buttonX = cx + countFieldWidth + 4;
+    private static String kindOf(String type) {
+        return isSlime(type) ? "slime" : isZombieLike(type) ? "zombie" : "";
+    }
 
-            addScrolledButton(adder,
-                    Component.literal("Baby" + (selectedZombieVariant.equals("baby") ? " ✔" : "")),
-                    btn -> { selectedZombieVariant = "baby"; savedMobVariant = "baby"; rebuildScreen.run(); },
-                    buttonX, currentY + 10, buttonWidth, BTN_H, scrollTop, scrollBottom
-            );
-            addScrolledButton(adder,
-                    Component.literal("Adult" + (selectedZombieVariant.equals("adult") ? " ✔" : "")),
-                    btn -> { selectedZombieVariant = "adult"; savedMobVariant = "adult"; rebuildScreen.run(); },
-                    buttonX + buttonWidth + 2, currentY + 10, buttonWidth, BTN_H, scrollTop, scrollBottom
-            );
-            currentY += 10 + BTN_H + 4;
+    private static void updateItemField(ThemedField f, String text) {
+        f.setIcon(ArenaUi.itemFor(text.trim()));
+        f.setError(!text.isBlank() && !ArenaUi.isKnownItem(text));
+    }
+
+    private SuggestionManager suggestions(ThemedField field, Registry<?> registry) {
+        SuggestionManager m = new SuggestionManager(field, registry, MAX_VISIBLE_SUGGESTIONS, 0, false);
+        managers.add(m);
+        return m;
+    }
+
+    private int buildEffects(Consumer<AbstractWidget> add, Font font, int y, int avail, Runnable rebuildScreen) {
+        // Effects already added, one per line
+        for (int i = 0; i < potionEffectEntries.size(); i++) {
+            final int idx = i;
+            String[] e = potionEffectEntries.get(i);
+            String text = WaveFormScreen.effectText(e[0], e[1], e[2]);
+            int ty = y;
+            draws.add((g, f, t) -> g.text(f, ArenaUi.truncate(f, text, avail - 24), formLeft + 4, ty + 2, t.accent.getRGB(), false));
+            place(add, FlatButton.of(formLeft + avail - 12, y, 12, 12, "", Icon.CROSS, Style.GHOST,
+                    () -> { potionEffectEntries.remove(idx); rebuildScreen.run(); }).tooltip("Remove effect"));
+            y += 13;
+        }
+
+        // A row for the next effect
+        int addW = 40;
+        int unit = (avail - addW - 12) / 4;
+        int durX = formLeft + unit * 2 + 4;
+        int ampX = durX + unit + 4;
+        label("Effect", formLeft, y);
+        label("Duration", durX, y);
+        label("Level", ampX, y);
+        y += 10;
+
+        ThemedField id = place(add, new ThemedField(font, "effect.id", formLeft, y, unit * 2, 16, "e.g. minecraft:speed"));
+        id.setValue(pendingPotionId);
+        SuggestionManager s = suggestions(id, BuiltInRegistries.MOB_EFFECT);
+        id.setResponder(text -> { pendingPotionId = text; s.filterSuggestions(text); });
+
+        ThemedField dur = place(add, new ThemedField(font, "effect.duration", durX, y, unit, 16, "60 / inf"));
+        dur.setMaxLength(8);
+        dur.setValue(pendingPotionDuration);
+        dur.setResponder(text -> pendingPotionDuration = text);
+
+        ThemedField amp = place(add, new ThemedField(font, "effect.level", ampX, y, unit, 16, "1"));
+        amp.setMaxLength(3);
+        amp.setValue(pendingPotionAmplifier);
+        amp.setResponder(text -> pendingPotionAmplifier = text);
+
+        place(add, FlatButton.of(formLeft + avail - addW, y, addW, 16, "Add", Icon.PLUS, Style.NORMAL, this::addPendingEffect)
+                .tooltip("Add this effect (Enter)"));
+        return y + 16 + 8;
+    }
+
+    private void addPendingEffect() {
+        String id = pendingPotionId.trim();
+        if (id.isEmpty()) return;
+        String dur = pendingPotionDuration.trim();
+        if (dur.equalsIgnoreCase("inf") || dur.equalsIgnoreCase("infinite")) dur = "-1";
+        int amplifier = 1;
+        try {
+            amplifier = Integer.parseInt(pendingPotionAmplifier.trim());
+        } catch (NumberFormatException ignored) {
+            // blank or not a number: level 1
+        }
+        amplifier = Math.clamp(amplifier, 1, 256);
+        potionEffectEntries.add(new String[]{id, dur.isEmpty() ? "60" : dur, String.valueOf(amplifier)});
+        pendingPotionId = "";
+        pendingPotionDuration = "";
+        pendingPotionAmplifier = "";
+        if (rebuild != null) rebuild.run();
+    }
+
+    private int buildEnchants(Consumer<AbstractWidget> add, Font font, int y, int avail, Runnable rebuildScreen) {
+        for (int i = 0; i < enchantmentEntries.size(); i++) {
+            final int idx = i;
+            String[] en = enchantmentEntries.get(i);
+            String text = WaveFormScreen.enchantText(en[0], en[1], en[2]);
+            int ty = y;
+            draws.add((g, f, t) -> g.text(f, ArenaUi.truncate(f, text, avail - 24), formLeft + 4, ty + 2,
+                    new WaveFormScreen.Tag("", WaveFormScreen.TagKind.ENCHANT).color(t), false));
+            place(add, FlatButton.of(formLeft + avail - 12, y, 12, 12, "", Icon.CROSS, Style.GHOST,
+                    () -> { enchantmentEntries.remove(idx); rebuildScreen.run(); }).tooltip("Remove enchantment"));
+            y += 13;
+        }
+
+        int maxLevel = maxEnchantLevel(pendingEnchantId);
+        int addW = 40;
+        int unit = (avail - addW - 12) / 4;
+        int lvlX = formLeft + unit * 2 + 4;
+        int targetX = lvlX + unit + 4;
+        label("Enchantment", formLeft, y);
+        label(maxLevel > 0 ? "Level (1-" + maxLevel + ")" : "Level", lvlX, y);
+        label("Applies to", targetX, y);
+        y += 10;
+
+        ThemedField id = place(add, new ThemedField(font, "enchant.id", formLeft, y, unit * 2, 16, "e.g. minecraft:sharpness"));
+        id.setValue(pendingEnchantId);
+        Registry<Enchantment> registry = enchantmentRegistry();
+        if (registry != null) {
+            SuggestionManager s = suggestions(id, registry);
+            id.setResponder(text -> { pendingEnchantId = text; s.filterSuggestions(text); });
         } else {
-            savedMobVariant = "";
-            selectedSlimeVariant = "";
-            selectedZombieVariant = "";
-            currentY += 10 + 18;
+            id.setResponder(text -> pendingEnchantId = text);
         }
 
-        // ── Equipment toggle ──────────────────────────────────────────────────
-        int equipmentCount = 0;
-        if (!savedMainHand.isBlank()) equipmentCount++;
-        if (!savedOffHand.isBlank()) equipmentCount++;
-        if (!savedHelmet.isBlank()) equipmentCount++;
-        if (!savedChestplate.isBlank()) equipmentCount++;
-        if (!savedLeggings.isBlank()) equipmentCount++;
-        if (!savedBoots.isBlank()) equipmentCount++;
+        ThemedField lvl = place(add, new ThemedField(font, "enchant.level", lvlX, y, unit, 16, maxLevel > 0 ? "1-" + maxLevel : "1"));
+        lvl.setMaxLength(3);
+        lvl.setValue(pendingEnchantLevel);
+        lvl.setResponder(text -> pendingEnchantLevel = text);
 
-        addScrolledButton(adder,
-                Component.literal(
-                        (showEquipmentFields ? "▼" : "▶")
-                                + " Equipment"
-                                + (equipmentCount == 0 ? "" : " (" + equipmentCount + ")")
-                ),
-                btn -> {
-                    showEquipmentFields = !showEquipmentFields;
-                    rebuildScreen.run();
-                },
-                cx, currentY, fw, BTN_H, scrollTop, scrollBottom
-        );
-        currentY += BTN_H + 4;
+        place(add, FlatButton.of(targetX, y, unit, 16, ENCHANT_TARGETS[pendingEnchantTargetIndex], null, Style.NORMAL,
+                () -> { pendingEnchantTargetIndex = (pendingEnchantTargetIndex + 1) % ENCHANT_TARGETS.length; rebuildScreen.run(); })
+                .tooltip("Click to pick which item gets the enchantment"));
 
-        if (showEquipmentFields) {
-            drawInlineLabel(cx, currentY, "Main Hand Item"); currentY += 10;
-            mainHandItemField = addScrolledField(adder, font, cx, currentY, fw, 14, "e.g. minecraft:diamond_sword", scrollTop, scrollBottom);
-            if (mainHandItemField != null) {
-                mainHandItemField.setValue(savedMainHand);
-                mainHandItemSuggestionManager = new SuggestionManager(
-                        mainHandItemField, BuiltInRegistries.ITEM, MAX_VISIBLE_SUGGESTIONS, 14, false);
-                mainHandItemField.setResponder(text -> {
-                    savedMainHand = text;
-                    mainHandItemSuggestionManager.filterSuggestions(text);
-                });
-            }
-            currentY += 18;
-
-            drawInlineLabel(cx, currentY, "Off Hand Item"); currentY += 10;
-            offHandItemField = addScrolledField(adder, font, cx, currentY, fw, 14, "e.g. minecraft:shield", scrollTop, scrollBottom);
-            if (offHandItemField != null) {
-                offHandItemField.setValue(savedOffHand);
-                offHandItemSuggestionManager = new SuggestionManager(
-                        offHandItemField, BuiltInRegistries.ITEM, MAX_VISIBLE_SUGGESTIONS, 14, false);
-                offHandItemField.setResponder(text -> {
-                    savedOffHand = text;
-                    offHandItemSuggestionManager.filterSuggestions(text);
-                });
-            }
-            currentY += 18;
-
-            drawInlineLabel(cx, currentY, "Helmet"); currentY += 10;
-            helmetField = addScrolledField(adder, font, cx, currentY, fw, 14, "e.g. minecraft:diamond_helmet", scrollTop, scrollBottom);
-            if (helmetField != null) {
-                helmetField.setValue(savedHelmet);
-                helmetSuggestionManager = new SuggestionManager(
-                        helmetField, BuiltInRegistries.ITEM, MAX_VISIBLE_SUGGESTIONS, 14, false);
-                helmetField.setResponder(text -> {
-                    savedHelmet = text;
-                    helmetSuggestionManager.filterSuggestions(text);
-                });
-            }
-            currentY += 18;
-
-            drawInlineLabel(cx, currentY, "Chestplate"); currentY += 10;
-            chestplateField = addScrolledField(adder, font, cx, currentY, fw, 14, "e.g. minecraft:diamond_chestplate", scrollTop, scrollBottom);
-            if (chestplateField != null) {
-                chestplateField.setValue(savedChestplate);
-                chestplateSuggestionManager = new SuggestionManager(
-                        chestplateField, BuiltInRegistries.ITEM, MAX_VISIBLE_SUGGESTIONS, 14, false);
-                chestplateField.setResponder(text -> {
-                    savedChestplate = text;
-                    chestplateSuggestionManager.filterSuggestions(text);
-                });
-            }
-            currentY += 18;
-
-            drawInlineLabel(cx, currentY, "Leggings"); currentY += 10;
-            leggingsField = addScrolledField(adder, font, cx, currentY, fw, 14, "e.g. minecraft:diamond_leggings", scrollTop, scrollBottom);
-            if (leggingsField != null) {
-                leggingsField.setValue(savedLeggings);
-                leggingsSuggestionManager = new SuggestionManager(
-                        leggingsField, BuiltInRegistries.ITEM, MAX_VISIBLE_SUGGESTIONS, 14, false);
-                leggingsField.setResponder(text -> {
-                    savedLeggings = text;
-                    leggingsSuggestionManager.filterSuggestions(text);
-                });
-            }
-            currentY += 18;
-
-            drawInlineLabel(cx, currentY, "Boots"); currentY += 10;
-            bootsField = addScrolledField(adder, font, cx, currentY, fw, 14, "e.g. minecraft:diamond_boots", scrollTop, scrollBottom);
-            if (bootsField != null) {
-                bootsField.setValue(savedBoots);
-                bootsSuggestionManager = new SuggestionManager(
-                        bootsField, BuiltInRegistries.ITEM, MAX_VISIBLE_SUGGESTIONS, 14, false);
-                bootsField.setResponder(text -> {
-                    savedBoots = text;
-                    bootsSuggestionManager.filterSuggestions(text);
-                });
-            }
-            currentY += 18;
-        }
-
-        // ── Potion Effects toggle ─────────────────────────────────────────────
-        addScrolledButton(adder,
-                Component.literal((showPotionEffectsField ? "▼" : "▶") + " Potion Effects"
-                        + (potionEffectEntries.isEmpty() ? "" : " (" + potionEffectEntries.size() + ")")),
-                btn -> { showPotionEffectsField = !showPotionEffectsField; rebuildScreen.run(); },
-                cx, currentY, fw, BTN_H, scrollTop, scrollBottom
-        );
-        currentY += BTN_H + 4;
-
-        if (showPotionEffectsField) {
-            int c0 = (fw - 26) / 2;
-            int c1 = (fw - 26) / 4;
-            int c2 = (fw - 26) / 4 - 2;
-
-            for (int i = 0; i < potionEffectEntries.size(); i++) {
-                final int idx = i;
-                String[] e = potionEffectEntries.get(i);
-                drawInlineLabel(cx,              currentY, formatIdentifierForDisplay(e[0]));
-                drawInlineLabel(cx + c0 + 2,     currentY, ("-1".equals(e[1]) || "0".equals(e[1])) ? "Infinite" : e[1] + "s");
-                drawInlineLabel(cx + c0 + c1 + 4, currentY, "Amp " + e[2]);
-                addScrolledButton(adder,
-                        Component.literal("✕"),
-                        btn -> { potionEffectEntries.remove(idx); rebuildScreen.run(); },
-                        cx + fw - 20, currentY - 2, 20, 12, scrollTop, scrollBottom
-                );
-                currentY += 14;
-            }
-
-            drawInlineLabel(cx,               currentY, "Effect");
-            drawInlineLabel(cx + c0 + 2, currentY, "Duration (s/inf)");
-            drawInlineLabel(cx + c0 + c1 + 4, currentY, "Amplifier (1-256)");
-            currentY += 10;
-
-            pendingPotionIdField = addScrolledField(adder, font, cx, currentY, c0, 14, "e.g. minecraft:strength", scrollTop, scrollBottom);
-            if (pendingPotionIdField != null) {
-                pendingPotionIdField.setValue(pendingPotionId);
-                pendingPotionSuggestionManager = new SuggestionManager(
-                        pendingPotionIdField, BuiltInRegistries.MOB_EFFECT, MAX_VISIBLE_SUGGESTIONS, 14, false);
-                pendingPotionIdField.setResponder(text -> { pendingPotionId = text; pendingPotionSuggestionManager.filterSuggestions(text); });
-            }
-
-            pendingPotionDurationField = addScrolledField(adder, font, cx + c0 + 2, currentY, c1, 14, "60 / inf", scrollTop, scrollBottom);
-            if (pendingPotionDurationField != null) {
-                pendingPotionDurationField.setValue(pendingPotionDuration);
-                pendingPotionDurationField.setResponder(text -> pendingPotionDuration = text);
-            }
-
-            pendingPotionAmplifierField = addScrolledField(adder, font, cx + c0 + c1 + 4, currentY, c2, 14, "1 (1-256)", scrollTop, scrollBottom);
-            if (pendingPotionAmplifierField != null) {
-                pendingPotionAmplifierField.setValue(pendingPotionAmplifier);
-                pendingPotionAmplifierField.setResponder(text -> pendingPotionAmplifier = text);
-            }
-            currentY += 18;
-
-            addScrolledButton(adder,
-                    Component.literal("+ Add Effect"),
-                    btn -> {
-                        if (pendingPotionIdField == null) return;
-                        String id  = pendingPotionIdField.getValue().trim();
-
-                        String dur = pendingPotionDurationField != null
-                                ? pendingPotionDurationField.getValue().trim()
-                                : "";
-
-                        if (dur.equalsIgnoreCase("inf")
-                                || dur.equalsIgnoreCase("infinite")) {
-                            dur = "-1";
-                        }
-
-                        int amplifier = 1;
-
-                        try {
-                            amplifier = Integer.parseInt(
-                                    pendingPotionAmplifierField != null
-                                            ? pendingPotionAmplifierField.getValue().trim()
-                                            : "1"
-                            );
-                        } catch (Exception ignored) {
-                        }
-
-                        amplifier = Math.clamp(amplifier, 1, 256);
-
-                        potionEffectEntries.add(new String[]{
-                                id,
-                                dur.isEmpty() ? "60" : dur,
-                                String.valueOf(amplifier)
-                        });
-
-                        pendingPotionId = "";
-                        pendingPotionDuration = "";
-                        pendingPotionAmplifier = "";
-                        rebuildScreen.run();
-                    },
-                    cx, currentY, 82, BTN_H, scrollTop, scrollBottom
-            );
-            currentY += BTN_H + 4;
-        }
-
-        // ── Enchantments toggle ───────────────────────────────────────────────
-        addScrolledButton(adder,
-                Component.literal((showEnchantmentsField ? "▼" : "▶") + " Enchantments"
-                        + (enchantmentEntries.isEmpty() ? "" : " (" + enchantmentEntries.size() + ")")),
-                btn -> { showEnchantmentsField = !showEnchantmentsField; rebuildScreen.run(); },
-                cx, currentY, fw, BTN_H, scrollTop, scrollBottom
-        );
-        currentY += BTN_H + 4;
-
-        if (showEnchantmentsField) {
-            int e0 = (fw - 26) / 2;
-            int e1 = (fw - 26) / 6;
-            int e2 = fw - e0 - e1 - 28;
-
-            for (int i = 0; i < enchantmentEntries.size(); i++) {
-                final int idx = i;
-                String[] en = enchantmentEntries.get(i);
-                String targetDisplay = en[2];
-                for (int t = 0; t < ENCHANT_TARGET_KEYS.length; t++) {
-                    if (ENCHANT_TARGET_KEYS[t].equals(en[2])) { targetDisplay = ENCHANT_TARGETS[t]; break; }
-                }
-                drawInlineLabel(cx, currentY, formatIdentifierForDisplay(en[0]));
-                drawInlineLabel(cx + e0 + 2, currentY, "Lvl " + en[1]);
-                drawInlineLabel(cx + e0 + e1 + 4, currentY, "→ " + targetDisplay);
-                addScrolledButton(adder,
-                        Component.literal("✕"),
-                        btn -> { enchantmentEntries.remove(idx); rebuildScreen.run(); },
-                        cx + fw - 20, currentY - 2, 20, 12, scrollTop, scrollBottom
-                );
-                currentY += 14;
-            }
-
-            drawInlineLabel(cx, currentY, "Enchantment");
-
-            int maxEnchantLevel = -1;
-
-            try {
-                String enchantId = pendingEnchantId.trim();
-
-                if (!enchantId.isEmpty()) {
-                    Identifier id = Identifier.parse(enchantId);
-
-                    assert Minecraft.getInstance().level != null;
-                    RegistryAccess registryAccess = Minecraft.getInstance().level.registryAccess();
-                    var enchantmentRegistry = registryAccess.lookupOrThrow(Registries.ENCHANTMENT);
-                    var holder = enchantmentRegistry.get(id);
-
-                    if (holder.isPresent()) {
-                        maxEnchantLevel = holder.get().value().getMaxLevel();
-                    }
-                }
-            } catch (Exception ignored) {
-            }
-
-            drawInlineLabel(
-                    cx + e0 + 2,
-                    currentY,
-                    maxEnchantLevel > 0
-                            ? "Level (1-" + maxEnchantLevel + ")"
-                            : "Level"
-            );
-
-            drawInlineLabel(cx + e0 + e1 + 4, currentY, "Apply To");
-            currentY += 10;
-
-            assert Minecraft.getInstance().level != null;
-            RegistryAccess registryAccess = Minecraft.getInstance().level.registryAccess();
-            var enchantmentRegistry = registryAccess.lookupOrThrow(Registries.ENCHANTMENT);
-
-            pendingEnchantIdField = addScrolledField(adder, font, cx, currentY, e0, 14, "e.g. minecraft:sharpness", scrollTop, scrollBottom);
-            if (pendingEnchantIdField != null) {
-                pendingEnchantIdField.setValue(pendingEnchantId);
-                pendingEnchantSuggestionManager = new SuggestionManager(
-                        pendingEnchantIdField, enchantmentRegistry, MAX_VISIBLE_SUGGESTIONS, 14, false);
-                pendingEnchantIdField.setResponder(text -> { pendingEnchantId = text; pendingEnchantSuggestionManager.filterSuggestions(text); });
-            }
-
-            String levelHint =
-                    maxEnchantLevel > 0
-                            ? "1-" + maxEnchantLevel
-                            : "1";
-
-            pendingEnchantLevelField = addScrolledField(
-                    adder, font,
-                    cx + e0 + 2,
-                    currentY,
-                    e1,
-                    14,
-                    levelHint,
-                    scrollTop,
-                    scrollBottom
-            );
-            if (pendingEnchantLevelField != null) {
-                pendingEnchantLevelField.setValue(pendingEnchantLevel);
-                pendingEnchantLevelField.setResponder(text -> pendingEnchantLevel = text);
-            }
-
-            final String currentTarget = ENCHANT_TARGETS[pendingEnchantTargetIndex];
-            addScrolledButton(adder,
-                    Component.literal(currentTarget),
-                    btn -> { pendingEnchantTargetIndex = (pendingEnchantTargetIndex + 1) % ENCHANT_TARGETS.length; rebuildScreen.run(); },
-                    cx + e0 + e1 + 4, currentY, e2, 14, scrollTop, scrollBottom
-            );
-            currentY += 18;
-
-            int finalMaxEnchantLevel = maxEnchantLevel;
-            addScrolledButton(adder,
-                    Component.literal("+ Add Enchant"),
-                    btn -> {
-                        if (pendingEnchantIdField == null) return;
-                        String id  = pendingEnchantIdField.getValue().trim();
-                        String lvl = pendingEnchantLevelField != null ? pendingEnchantLevelField.getValue().trim() : "";
-                        if (id.isEmpty()) return;
-
-                        int level = 1;
-
-                        try {
-                            level = Integer.parseInt(lvl);
-                        } catch (Exception ignored) {
-                        }
-
-                        level = Math.max(1, level);
-
-                        if (finalMaxEnchantLevel > 0) {
-                            level = Math.min(level, finalMaxEnchantLevel);
-                        }
-
-                        enchantmentEntries.add(new String[]{
-                                id,
-                                String.valueOf(level),
-                                ENCHANT_TARGET_KEYS[pendingEnchantTargetIndex]
-                        });
-                        pendingEnchantId = "";
-                        pendingEnchantLevel = "";
-                        rebuildScreen.run();
-                    },
-                    cx, currentY, 88, BTN_H, scrollTop, scrollBottom
-            );
-            currentY += BTN_H + 4;
-        }
-
-        // ── Riding Mob toggle ─────────────────────────────────────────────────
-        boolean hasRidingMob = !savedRidingMob.isEmpty();
-        addScrolledButton(adder,
-                Component.literal((showRidingMobField ? "▼" : "▶") + " Riding Mob" + (hasRidingMob ? " (1)" : "")),
-                btn -> { showRidingMobField = !showRidingMobField; rebuildScreen.run(); },
-                cx, currentY, fw, BTN_H, scrollTop, scrollBottom
-        );
-        currentY += BTN_H + 4;
-
-        if (showRidingMobField) {
-            drawInlineLabel(cx, currentY, "Riding Mob"); currentY += 10;
-            ridingMobField = addScrolledField(adder, font, cx, currentY, fw, 14, "e.g. minecraft:spider", scrollTop, scrollBottom);
-            if (ridingMobField != null) {
-                ridingMobField.setValue(savedRidingMob);
-                ridingMobSuggestionManager = new SuggestionManager(
-                        ridingMobField, BuiltInRegistries.ENTITY_TYPE, MAX_VISIBLE_SUGGESTIONS, 14, false);
-                ridingMobField.setResponder(text -> {
-                    savedRidingMob = text;
-                    ridingMobSuggestionManager.filterSuggestions(text);
-                });
-            }
-            currentY += 18;
-        }
-
-        int contentHeight = computeContentHeight();
-        int scrollableAreaHeight = scrollBottom - scrollTop;
-        int maxScroll = Math.max(0, contentHeight - scrollableAreaHeight);
-        addMobScroll = Math.clamp(addMobScroll, 0, maxScroll);
-
-        adder.accept(Button.builder(Component.literal(editMode ? "✔ Save" : "✔ Add"),
-                        btn -> submit(adder, font, detailX, detailW, guiTop, guiHeight,
-                                onSubmit, onCancel, rebuildScreen))
-                .bounds(cx, by, 50, BTN_H).build());
-
-        adder.accept(Button.builder(Component.literal("✕ Cancel"),
-                        btn -> onCancel.run())
-                .bounds(cx + 54, by, 50, BTN_H).build());
+        place(add, FlatButton.of(formLeft + avail - addW, y, addW, 16, "Add", Icon.PLUS, Style.NORMAL, this::addPendingEnchant)
+                .tooltip("Add this enchantment (Enter)"));
+        return y + 16 + 8;
     }
 
-    // ── Scrolled-widget helpers ───────────────────────────────────────────────
-
-    private EditBox addScrolledField(Consumer<AbstractWidget> adder, Font font,
-                                     int x, int logicalY, int w, int h, String hint,
-                                     int scrollTop, int scrollBottom) {
-        int screenY = logicalY - addMobScroll;
-        EditBox field = new EditBox(font, x, screenY, w, h, Component.literal(hint));
-        field.setHint(Component.literal(hint));
-        field.setBordered(true);
-        field.setMaxLength(64);
-        if (screenY + h > scrollTop && screenY < scrollBottom) {
-            adder.accept(field);
-        }
-        return field;
-    }
-
-    private void addScrolledButton(Consumer<AbstractWidget> adder,
-                                   Component label, Button.OnPress onPress,
-                                   int x, int logicalY, int w, int h,
-                                   int scrollTop, int scrollBottom) {
-        int screenY = logicalY - addMobScroll;
-        if (screenY + h > scrollTop && screenY < scrollBottom) {
-            adder.accept(Button.builder(label, onPress)
-                    .bounds(x, screenY, w, h).build());
-        }
-    }
-
-    // ── Form submission ───────────────────────────────────────────────────────
-
-    private void submit(Consumer<AbstractWidget> adder, Font font,
-                        int detailX, int detailW, int guiTop, int guiHeight,
-                        SubmitListener onSubmit, Runnable onCancel,
-                        Runnable rebuildScreen) {
-        if (mobTypeField == null || mobCountField == null) return;
-
-        String mob = mobTypeField.getValue().trim();
-        if (mob.isEmpty()) {
-            validationError = "Please enter a mob type.";
-            rebuildScreen.run();
-            return;
-        }
-
-        boolean validMobId;
+    private void addPendingEnchant() {
+        String id = pendingEnchantId.trim();
+        if (id.isEmpty()) return;
+        int level = 1;
         try {
-            validMobId = BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.parse(mob)).isPresent();
+            level = Integer.parseInt(pendingEnchantLevel.trim());
+        } catch (NumberFormatException ignored) {
+            // blank or not a number: level 1
+        }
+        level = Math.max(1, level);
+        int max = maxEnchantLevel(id);
+        if (max > 0) level = Math.min(level, max);
+        enchantmentEntries.add(new String[]{id, String.valueOf(level), ENCHANT_TARGET_KEYS[pendingEnchantTargetIndex]});
+        pendingEnchantId = "";
+        pendingEnchantLevel = "";
+        if (rebuild != null) rebuild.run();
+    }
+
+    /** Enchantments are data-driven, so they come from the world's registries rather than BuiltInRegistries. */
+    private static @Nullable Registry<Enchantment> enchantmentRegistry() {
+        var level = Minecraft.getInstance().level;
+        return level == null ? null : level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+    }
+
+    private static int maxEnchantLevel(String enchantId) {
+        try {
+            Registry<Enchantment> registry = enchantmentRegistry();
+            if (registry == null || enchantId.isBlank()) return -1;
+            return registry.get(Identifier.parse(enchantId.trim()))
+                    .map(holder -> holder.value().getMaxLevel()).orElse(-1);
         } catch (Exception e) {
-            validMobId = false;
+            return -1;
         }
-        if (!validMobId) {
-            validationError = "Unknown mob type '" + mob + "'.";
-            rebuildScreen.run();
-            return;
-        }
+    }
 
-        int count;
-        try {
-            count = Integer.parseInt(mobCountField.getValue().trim());
-        } catch (NumberFormatException e) {
-            validationError = "Count must be a whole number.";
-            rebuildScreen.run();
-            return;
-        }
-        if (count < 1) {
-            validationError = "Count must be at least 1.";
-            rebuildScreen.run();
-            return;
-        }
+    // ── Submitting ───────────────────────────────────────────────────────────
 
-        boolean isSlime = mob.equals("minecraft:slime") || mob.equals(MOD_ID + ":banana_slime");
-        boolean isZombieLike = mob.equals("minecraft:zombie") || mob.equals("minecraft:zombie_villager") || mob.equals(MOD_ID + ":farmbie") || mob.equals(MOD_ID + ":farmbie_blue");
+    /** Checks the form and sends it. Shows a message instead if something is wrong. */
+    public void trySubmit() {
+        if (onSubmit == null) return;
+        String problem = firstProblem();
+        if (problem != null) {
+            validationError = problem;
+            return;
+        }
+        String mob = savedMobType.trim();
+        int count = parseCount();
+        Integer size = switch (savedMobVariant) {
+            case "small" -> 1;
+            case "medium" -> 2;
+            case "large" -> 4;
+            case "baby" -> -1;
+            case "adult" -> 0;
+            default -> null;
+        };
 
-        if (isSlime && selectedSlimeVariant.isEmpty()) {
-            validationError = "Please select a slime size (Small/Medium/Large).";
-            rebuildScreen.run();
-            return;
-        }
-        if (isZombieLike && selectedZombieVariant.isEmpty()) {
-            validationError = "Please select Baby or Adult.";
-            rebuildScreen.run();
-            return;
-        }
+        List<String> armorItems = new ArrayList<>();
+        for (int i = 2; i < 6; i++) if (!savedEquip[i].isBlank()) armorItems.add(savedEquip[i].trim());
+
+        String potionEffects = potionEffectEntries.stream()
+                .map(e -> e[0] + ":" + e[1] + ":" + e[2])
+                .collect(Collectors.joining(","));
+        String enchantments = enchantmentEntries.stream()
+                .map(e -> e[2] + ":" + e[0] + ":" + e[1])
+                .collect(Collectors.joining(","));
 
         validationError = "";
+        onSubmit.onSubmit(
+                mob, count, size,
+                blankToNull(savedRidingMob),
+                blankToNull(savedEquip[0]),
+                blankToNull(savedEquip[1]),
+                armorItems,
+                potionEffects.isEmpty() ? null : potionEffects,
+                enchantments.isEmpty() ? null : enchantments);
+        reset();
+    }
 
+    private static @Nullable String blankToNull(String s) {
+        return s.isBlank() ? null : s.trim();
+    }
+
+    private int parseCount() {
         try {
-            String ridingMob    = savedRidingMob;
-            String mainHandItem = savedMainHand;
-            String offHandItem  = savedOffHand;
-            Integer size = switch (savedMobVariant) {
-                case "small" -> 1;
-                case "medium" -> 2;
-                case "large" -> 4;
-                case "baby" -> -1;
-                case "adult" -> 0;
-                default -> null;
-            };
-
-            List<String> armorItems = new ArrayList<>();
-            if (!savedHelmet.isEmpty())     armorItems.add(savedHelmet);
-            if (!savedChestplate.isEmpty()) armorItems.add(savedChestplate);
-            if (!savedLeggings.isEmpty())   armorItems.add(savedLeggings);
-            if (!savedBoots.isEmpty())      armorItems.add(savedBoots);
-
-            String potionEffects = potionEffectEntries.stream()
-                    .map(e -> e[0] + ":" + e[1] + ":" + e[2])
-                    .collect(Collectors.joining(","));
-
-            String enchantments = enchantmentEntries.stream()
-                    .map(e -> e[2] + ":" + e[0] + ":" + e[1])
-                    .collect(Collectors.joining(","));
-
-            onSubmit.onSubmit(
-                    mob, count, size,
-                    ridingMob.isEmpty()    ? null : ridingMob,
-                    mainHandItem.isEmpty() ? null : mainHandItem,
-                    offHandItem.isEmpty()  ? null : offHandItem,
-                    armorItems,
-                    potionEffects.isEmpty() ? null : potionEffects,
-                    enchantments.isEmpty()  ? null : enchantments
-            );
-
-            reset();
-        } catch (Exception e) {
-            validationError = "Unexpected error: " + e.getMessage();
-            rebuildScreen.run();
+            return savedMobCount.isBlank() ? 1 : Integer.parseInt(savedMobCount.trim());
+        } catch (NumberFormatException e) {
+            return -1;
         }
     }
 
-    /** Resets all form state. Call this after a successful submit or on Cancel. */
+    /** The first thing stopping the form from being added, or null if it's ready. */
+    private @Nullable String firstProblem() {
+        String mob = savedMobType.trim();
+        if (mob.isEmpty()) return "Pick a mob type.";
+        if (!ArenaUi.isKnownMob(mob)) return "Mob type: \"" + mob + "\" isn't a known mob.";
+        if (parseCount() < 1) return "Count must be a whole number, 1 or more.";
+        if (variantOptions(mob).length > 0 && savedMobVariant.isEmpty()) {
+            return isSlime(mob) ? "Pick a slime size: Small, Medium or Large." : "Pick Baby or Adult.";
+        }
+        for (int i = 0; i < EQUIP_SLOTS.length; i++) {
+            String item = savedEquip[i].trim();
+            if (!item.isEmpty() && !ArenaUi.isKnownItem(item)) {
+                String closest = ArenaUi.closestItemId(item);
+                return EQUIP_SLOTS[i] + ": \"" + item + "\" isn't a known item."
+                        + (closest.isEmpty() ? "" : " Did you mean " + ArenaUi.prettyId(closest).toLowerCase() + "?");
+            }
+        }
+        if (!savedRidingMob.isBlank() && !ArenaUi.isKnownMob(savedRidingMob)) {
+            return "Riding: \"" + savedRidingMob.trim() + "\" isn't a known mob.";
+        }
+        return null;
+    }
+
+    /** Clears the form. Call after a successful submit or on Cancel. */
     public void reset() {
         potionEffectEntries.clear();
         enchantmentEntries.clear();
         pendingEnchantTargetIndex = 0;
-        addMobScroll = 0;
+        scroll = 0;
         editMode = false;
-        showEquipmentFields = false;
-        showRidingMobField = false;
-        showPotionEffectsField = false;
-        showEnchantmentsField = false;
+        originalCount = 0;
+        originalForm = "";
+        showEffects = false;
+        showEnchants = false;
+        showRiding = false;
         pendingPotionId = "";
         pendingPotionDuration = "";
         pendingPotionAmplifier = "";
@@ -815,53 +558,72 @@ public class AddMobScreen {
         savedMobType = "";
         savedMobCount = "";
         savedMobVariant = "";
-        selectedSlimeVariant = "";
-        selectedZombieVariant = "";
         validationError = "";
-        savedMainHand = "";
-        savedOffHand = "";
-        savedHelmet = "";
-        savedChestplate = "";
-        savedLeggings = "";
-        savedBoots = "";
+        Arrays.fill(savedEquip, "");
         savedRidingMob = "";
     }
 
-    /** Populates all form state from an existing mob entry and opens relevant sections. Call before buildWidgets(). */
+    /** Fills the form from an existing mob, to edit it. Call before buildWidgets(). */
     public void prefill(ArenaDataPayload.MobEntry mob) {
-        reset();
+        prefillFrom(mob);
         editMode = true;
+        originalCount = mob.count();
+        originalForm = formState();
+    }
 
+    /** True in Edit Mob when anything in the form differs from the mob as it was opened. */
+    public boolean hasUnsavedChanges() {
+        return editMode && !formState().equals(originalForm);
+    }
+
+    /**
+     * Everything that gets saved, as one string, so two moments can be compared with equals().
+     * The half-typed "add an effect / enchantment" boxes are left out: they aren't saved until added.
+     */
+    private String formState() {
+        StringBuilder sb = new StringBuilder()
+                .append(savedMobType.trim()).append('|')
+                .append(savedMobCount.trim()).append('|')
+                .append(savedMobVariant).append('|')
+                .append(savedRidingMob.trim());
+        for (String item : savedEquip) sb.append('|').append(item.trim());
+        for (String[] e : potionEffectEntries) sb.append("|effect:").append(String.join(",", e));
+        for (String[] e : enchantmentEntries) sb.append("|enchant:").append(String.join(",", e));
+        return sb.toString();
+    }
+
+    /** Fills the form from an existing mob as a starting point for a new one (Duplicate). */
+    public void prefillAsNew(ArenaDataPayload.MobEntry mob) {
+        prefillFrom(mob);
+        editMode = false;
+        originalCount = 0;
+    }
+
+    private void prefillFrom(ArenaDataPayload.MobEntry mob) {
+        reset();
         savedMobType = mob.mobType();
         savedMobCount = String.valueOf(mob.count());
 
-        boolean isSlime = mob.mobType().equals("minecraft:slime") || mob.mobType().equals(MOD_ID + ":banana_slime");
-        boolean isZombieLike = mob.mobType().equals("minecraft:zombie") || mob.mobType().equals("minecraft:zombie_villager") || mob.mobType().equals(MOD_ID + ":farmbie") || mob.mobType().equals(MOD_ID + ":farmbie_blue");
-
         if (mob.size() != null) {
-            if (isSlime) {
-                selectedSlimeVariant = switch (mob.size()) {
+            if (isSlime(mob.mobType())) {
+                savedMobVariant = switch (mob.size()) {
                     case 1 -> "small";
                     case 2 -> "medium";
                     case 4 -> "large";
                     default -> "";
                 };
-                savedMobVariant = selectedSlimeVariant;
-            } else if (isZombieLike) {
-                selectedZombieVariant = mob.size() == -1 ? "baby" : "adult";
-                savedMobVariant = selectedZombieVariant;
+            } else if (isZombieLike(mob.mobType())) {
+                savedMobVariant = mob.size() == -1 ? "baby" : "adult";
             }
         }
 
         savedRidingMob = mob.ridingMob() != null ? mob.ridingMob() : "";
-        savedMainHand  = mob.mainHandItem() != null ? mob.mainHandItem() : "";
-        savedOffHand   = mob.offHandItem() != null ? mob.offHandItem() : "";
-
+        savedEquip[0] = mob.mainHandItem() != null ? mob.mainHandItem() : "";
+        savedEquip[1] = mob.offHandItem() != null ? mob.offHandItem() : "";
         List<String> armor = mob.armorItems();
-        savedHelmet     = (armor != null && !armor.isEmpty()) ? armor.get(0) : "";
-        savedChestplate = (armor != null && armor.size() > 1) ? armor.get(1) : "";
-        savedLeggings   = (armor != null && armor.size() > 2) ? armor.get(2) : "";
-        savedBoots      = (armor != null && armor.size() > 3) ? armor.get(3) : "";
+        for (int i = 0; i < 4; i++) {
+            savedEquip[2 + i] = armor != null && armor.size() > i && armor.get(i) != null ? armor.get(i) : "";
+        }
 
         if (mob.potionEffects() != null && !mob.potionEffects().isEmpty()) {
             for (String entry : mob.potionEffects().split(",")) {
@@ -874,7 +636,6 @@ public class AddMobScreen {
                 }
             }
         }
-
         if (mob.enchantments() != null && !mob.enchantments().isEmpty()) {
             for (String entry : mob.enchantments().split(",")) {
                 String[] parts = entry.trim().split(":");
@@ -887,200 +648,184 @@ public class AddMobScreen {
             }
         }
 
-        showEquipmentFields = !savedMainHand.isEmpty() || !savedOffHand.isEmpty()
-                || !savedHelmet.isEmpty() || !savedChestplate.isEmpty()
-                || !savedLeggings.isEmpty() || !savedBoots.isEmpty();
-        showPotionEffectsField = !potionEffectEntries.isEmpty();
-        showEnchantmentsField  = !enchantmentEntries.isEmpty();
-        showRidingMobField     = !savedRidingMob.isEmpty();
+        showEffects = !potionEffectEntries.isEmpty();
+        showEnchants = !enchantmentEntries.isEmpty();
+        showRiding = !savedRidingMob.isEmpty();
     }
 
-    // ── Rendering ─────────────────────────────────────────────────────────────
+    // ── Rendering ────────────────────────────────────────────────────────────
 
     /**
-     * Draws the header bar, the inline field labels (with scissor clipping), and
-     * the validation error line. Call this from the parent's detail-panel render
-     * pass when DetailView.ADD_MOB is active — BEFORE the parent's super.extractRenderState
-     * call renders the actual widgets.
+     * Draws the header, the labels in the scrolling form, the preview and the footer.
+     * Call before the widgets are drawn.
+     *
+     * @param waveTotalMobs how many mobs the wave has now, for "Wave 2 will have 15 mobs after this"
      */
-    public void render(GuiGraphicsExtractor g, Font font, Theme theme,
-                       int dx, int dt, int dw, int guiTop, int guiHeight, int waveNumber) {
-        g.fill(dx, dt, dx + dw, dt + 16, 0xFF5C7ABA);
-        g.text(font, (editMode ? "Edit Mob in Wave " : "Add Mob(s) to Wave ") + waveNumber, dx + PANEL_PAD, dt + 4, 0xFFFFFFFF, false);
+    public void render(GuiGraphicsExtractor g, Font font, Theme t,
+                       int dx, int dw, int guiTop, int guiHeight,
+                       String arenaName, String waveName, int waveNumber, int waveTotalMobs) {
+        int previewW = previewWidth(dw);
+        int right = dx + dw - PAD;
 
-        int scissorTop = scrollTop(guiTop);
-        int scissorBottom = scrollBottom(guiTop, guiHeight);
-        g.enableScissor(dx, scissorTop, dx + dw, scissorBottom);
+        // ── Header: "Arena › Wave ›  Add Mob" ──
+        int backW = FlatButton.fitWidth(font, "Wave " + waveNumber, Icon.CHEVRON_LEFT);
+        int tx = formLeft + backW + 10;
+        String title = editMode ? "Edit Mob" : "Add Mob";
+        int titleW = font.width(Component.literal(title).withStyle(ChatFormatting.BOLD));
+        String crumb = ArenaUi.truncate(font, arenaName + " › " + waveName, Math.max(0, right - tx - titleW - 12)) + " › ";
+        g.text(font, crumb, tx, guiTop + 10, t.subtext.getRGB(), false);
+        g.text(font, Component.literal(title).withStyle(ChatFormatting.BOLD), tx + font.width(crumb), guiTop + 10, t.header.getRGB(), false);
+        g.fill(dx, guiTop + 28, dx + dw, guiTop + 29, ArenaUi.divider(t));
 
-        for (int i = 0; i < inlineLabelPositions.size(); i++) {
-            int[] pos = inlineLabelPositions.get(i);
-            int labelY = pos[1] - addMobScroll;
-            if (labelY >= scissorTop && labelY < scissorBottom) {
-                g.text(font, inlineLabelTexts.get(i), pos[0], labelY, theme.subtext.getRGB(), false);
-            }
-        }
+        // ── Form labels, clipped to the scrolling area ──
+        g.enableScissor(dx, clipTop, formRight + 1, clipBottom);
+        for (Draw d : draws) d.draw(g, font, t);
         g.disableScissor();
+        int visible = clipBottom - clipTop;
+        if (contentHeight > visible) {
+            // Pixel-based scrollbar: total and visible measured in pixels instead of rows
+            ArenaUi.scrollbar(g, t, formRight - 2, clipTop, visible, contentHeight, visible, scroll);
+        }
 
-        if (!validationError.isEmpty()) {
-            g.text(font, validationError, dx + PANEL_PAD,
-                    guiTop + guiHeight - BTN_H - PANEL_PAD - 12, 0xFFFF5555, false);
+        // ── Preview column ──
+        String problem = !validationError.isEmpty() ? validationError : firstProblem();
+        boolean blockingShown = !validationError.isEmpty();
+        if (previewW > 0) {
+            renderPreview(g, font, t, dx + dw - previewW, guiTop + 29, previewW,
+                    footerY(guiTop, guiHeight) - 5 - (guiTop + 29), waveNumber, waveTotalMobs, problem);
+        }
+
+        // ── Footer ──
+        int fy = footerY(guiTop, guiHeight);
+        g.fill(dx, fy - 5, dx + dw, fy - 4, ArenaUi.divider(t));
+        int textMax = dw - PAD * 2 - 140;
+        if (previewW == 0 && problem != null && (blockingShown || !savedMobType.isBlank())) {
+            g.text(font, ArenaUi.truncate(font, problem, textMax), dx + PAD, fy + 4, t.danger.getRGB(), false);
+        } else if (hasUnsavedChanges()) {
+            ArenaUi.unsavedNote(g, font, t, dx + PAD, fy + 4);
+        } else {
+            g.text(font, ArenaUi.truncate(font, "Tab moves between fields · Enter adds · Esc goes back", textMax),
+                    dx + PAD, fy + 4, t.subtext.getRGB(), false);
         }
     }
 
-    /**
-     * Draws the active suggestion dropdown, if any. Call this AFTER the parent's
-     * super.extractRenderState (i.e. after widgets have rendered) so the popup sits
-     * on top of everything else — same as the old renderDropdown() in MobArenaScreen.
-     */
+    private void renderPreview(GuiGraphicsExtractor g, Font font, Theme t, int x, int y, int w, int h,
+                               int waveNumber, int waveTotalMobs, @Nullable String problem) {
+        g.fill(x, y, x + w, y + h, t.sidebar.getRGB());
+        g.fill(x, y, x + 1, y + h, ArenaUi.divider(t));
+        int px = x + 8, pw = w - 16;
+        int cy = y + 7;
+        g.text(font, "Preview", px, cy, t.subtext.getRGB(), false);
+        cy += 13;
+
+        // Card: spawn egg, "3 × Zombie", "Baby · riding Chicken"
+        String type = savedMobType.trim();
+        boolean known = ArenaUi.isKnownMob(type);
+        int count = Math.max(parseCount(), 1);
+        ArenaUi.box(g, px, cy, pw, 30, ArenaUi.mix(t.panel.getRGB(), t.bg.getRGB(), 0.5f), ArenaUi.divider(t));
+        ItemStack egg = known ? ArenaUi.spawnEggFor(type) : ItemStack.EMPTY;
+        if (!egg.isEmpty()) g.item(egg, px + 5, cy + 7);
+        else g.centeredText(font, "?", px + 13, cy + 11, t.subtext.getRGB());
+        String name = known ? count + " × " + ArenaUi.mobName(type) : "No mob yet";
+        g.text(font, Component.literal(ArenaUi.truncate(font, name, pw - 30)).withStyle(ChatFormatting.BOLD),
+                px + 25, cy + 6, t.header.getRGB(), false);
+        List<String> sub = new ArrayList<>();
+        if (!savedMobVariant.isEmpty()) sub.add(ArenaUi.prettyId(savedMobVariant));
+        if (!savedRidingMob.isBlank() && ArenaUi.isKnownMob(savedRidingMob)) sub.add("riding " + ArenaUi.mobName(savedRidingMob.trim()));
+        if (!sub.isEmpty()) {
+            g.text(font, ArenaUi.truncate(font, String.join(" · ", sub), pw - 30), px + 25, cy + 17, t.subtext.getRGB(), false);
+        }
+        cy += 30 + 8;
+
+        // Gear, effects, enchantments, riding: one line each
+        List<String> armor = new ArrayList<>();
+        for (int i = 2; i < 6; i++) armor.add(savedEquip[i].isBlank() || !ArenaUi.isKnownItem(savedEquip[i]) ? null : savedEquip[i].trim());
+        boolean anyArmor = armor.stream().anyMatch(a -> a != null);
+        String effects = potionEffectEntries.stream().map(e -> e[0] + ":" + e[1] + ":" + e[2]).collect(Collectors.joining(","));
+        String enchants = enchantmentEntries.stream().map(e -> e[2] + ":" + e[0] + ":" + e[1]).collect(Collectors.joining(","));
+        List<WaveFormScreen.Tag> tags = WaveFormScreen.describe(
+                ArenaUi.isKnownItem(savedEquip[0]) ? savedEquip[0].trim() : null,
+                ArenaUi.isKnownItem(savedEquip[1]) ? savedEquip[1].trim() : null,
+                anyArmor ? armor : null, effects, enchants, null);
+
+        int bottomLine = y + h - 14;
+        int warnH = 0;
+        List<net.minecraft.util.FormattedCharSequence> warnLines = List.of();
+        if (problem != null && (!validationError.isEmpty() || !type.isEmpty())) {
+            warnLines = font.split(Component.literal(problem), pw - 10);
+            warnH = warnLines.size() * 9 + 8;
+        }
+        int listBottom = bottomLine - 6 - (warnH > 0 ? warnH + 6 : 0);
+        for (int i = 0; i < tags.size(); i++) {
+            if (cy + 10 > listBottom) {
+                g.text(font, "+" + (tags.size() - i) + " more", px, cy, t.subtext.getRGB(), false);
+                cy += 11;
+                break;
+            }
+            WaveFormScreen.Tag tag = tags.get(i);
+            g.text(font, ArenaUi.truncate(font, tag.text(), pw), px, cy, tag.color(t), false);
+            cy += 11;
+        }
+        if (tags.isEmpty()) {
+            g.text(font, "No gear or effects", px, cy, t.subtext.getRGB(), false);
+            cy += 11;
+        }
+
+        // Warning box
+        if (warnH > 0) {
+            int wy = Math.max(cy + 4, listBottom + 6);
+            ArenaUi.box(g, px, wy, pw, warnH, ArenaUi.tint(t, t.danger.getRGB()), ArenaUi.mix(t.danger.getRGB(), t.panel.getRGB(), 0.4f));
+            int ly = wy + 4;
+            for (var line : warnLines) {
+                g.text(font, line, px + 5, ly, t.danger.getRGB(), false);
+                ly += 9;
+            }
+        }
+
+        // "Wave 2 will have 15 mobs after this."
+        int after = waveTotalMobs - originalCount + (known ? count : 0);
+        g.text(font, ArenaUi.truncate(font, "Wave " + waveNumber + " will have " + ArenaUi.plural(after, "mob"), pw),
+                px, bottomLine, t.subtext.getRGB(), false);
+    }
+
+    // ── Suggestion dropdown and input (forwarded by MobArenaScreen) ─────────
+
+    /** Draws the open suggestion list, if any. Call after the widgets, so it sits on top. */
     public void renderDropdown(GuiGraphicsExtractor g, Font font) {
-        List<SuggestionManager> managers = buildSuggestionManagerList();
-
-        for (SuggestionManager manager : managers) {
-            if (manager != null && manager.getEditBox().isFocused() && manager.hasSuggestions()) {
-                int sx      = manager.getDropdownX();
-                int sy      = manager.getDropdownY();
-                int sw      = manager.getDropdownWidth();
-                int visible = manager.getVisibleSuggestionsCount();
-
-                sy -= addMobScroll;
-
-                g.fill(sx, sy, sx + sw, sy + visible * 12, 0xFF333333);
-
-                for (int i = 0; i < visible; i++) {
-                    int idx = i + manager.getSuggestionScrollOffset();
-                    if (idx >= manager.getFilteredSuggestions().size()) break;
-                    int rowY = sy + i * 12;
-
-                    if (idx == manager.getSelectedSuggestionIndex()) {
-                        g.fill(sx, rowY, sx + sw, rowY + 12, 0xFF444488);
-                    }
-
-                    String suggestion = manager.getSuggestion(i);
-                    String typed      = manager.getTypedText();
-                    int matchStart    = suggestion.toLowerCase().indexOf(typed.toLowerCase());
-
-                    if (matchStart >= 0) {
-                        String before  = suggestion.substring(0, matchStart);
-                        String matched = suggestion.substring(matchStart, matchStart + typed.length());
-                        String after   = suggestion.substring(matchStart + typed.length());
-                        int x1 = sx + 2;
-                        int x2 = x1 + font.width(before);
-                        int x3 = x2 + font.width(matched);
-                        g.text(font, before,  x1, rowY + 2, 0xFFAAAAAA, false);
-                        g.text(font, matched, x2, rowY + 2, 0xFFFFFF55, false);
-                        g.text(font, after,   x3, rowY + 2, 0xFFAAAAAA, false);
-                    } else {
-                        g.text(font, suggestion, sx + 2, rowY + 2,
-                                idx == manager.getSelectedSuggestionIndex() ? 0xFFFFFFFF : 0xFFAAAAAA, false);
-                    }
-                }
-                return;
-            }
-        }
+        SuggestionDropdown.render(g, font, managers, guiBottom);
     }
 
-    // ── Input handling ────────────────────────────────────────────────────────
-    // Call these from the parent's keyPressed/mouseClicked/mouseScrolled overrides
-    // while DetailView.ADD_MOB is active. Each returns true if it consumed the event.
-
-    public boolean keyPressed(KeyEvent event) {
-        for (SuggestionManager manager : buildSuggestionManagerList()) {
-            if (manager != null && manager.getEditBox().isFocused() && manager.hasSuggestions()) {
-                if (event.isDown())         { manager.selectNextSuggestion();     return true; }
-                if (event.isUp())           { manager.selectPreviousSuggestion(); return true; }
-                if (event.isConfirmation()) { manager.applySuggestion();          return true; }
-            }
-        }
-        return false;
-    }
-
-    public boolean mouseClicked(MouseButtonEvent event) {
-        for (SuggestionManager manager : buildSuggestionManagerList()) {
-            if (manager != null && manager.getEditBox().isFocused() && manager.hasSuggestions()) {
-                int sx      = manager.getDropdownX();
-                int sy      = manager.getDropdownY() - addMobScroll;
-                int sw      = manager.getDropdownWidth();
-                int visible = manager.getVisibleSuggestionsCount();
-                int mx      = (int) event.x();
-                int my      = (int) event.y();
-
-                if (mx >= sx && mx <= sx + sw && my >= sy && my <= sy + visible * 12) {
-                    int clicked = (my - sy) / 12;
-                    if (clicked >= 0 && clicked < visible) {
-                        manager.setSelectedSuggestion(clicked);
-                        manager.applySuggestion();
-                        return true;
-                    }
-                }
-            }
-        }
-        return false;
-    }
-
-    /**
-     * @param detailX current detail-panel X (parent's detailX())
-     * @param detailW current detail-panel width (parent's detailW())
-     * @param guiTop  current GUI top (parent's guiTop())
-     * @param guiHeight current GUI height (parent's guiHeight())
-     * @param onScrollChanged called if the scroll offset changed, so the parent can rebuildWidgets()
-     */
-    public boolean mouseScrolled(double mx, double my, double vertical,
-                                 int detailX, int detailW, int guiTop, int guiHeight,
-                                 Runnable onScrollChanged) {
-        int scrollTop    = scrollTop(guiTop);
-        int scrollBottom = scrollBottom(guiTop, guiHeight);
-        if (mx >= detailX && mx <= detailX + detailW && my >= scrollTop && my <= scrollBottom) {
-            int contentHeight = computeContentHeight();
-            int scrollableAreaHeight = scrollBottom - scrollTop;
-            int maxScroll = Math.max(0, contentHeight - scrollableAreaHeight);
-            addMobScroll = (int) Math.max(0, Math.min(addMobScroll - vertical * 10, maxScroll));
-            onScrollChanged.run();
+    /** Returns true if the key was used: suggestion navigation, or Enter to add. */
+    public boolean keyPressed(KeyEvent event, @Nullable GuiEventListener focused) {
+        if (SuggestionDropdown.keyPressed(managers, event)) return true;
+        if (event.isConfirmation() && (focused == null || focused instanceof ThemedField)) {
+            // Enter in an effect or enchantment row adds that row; anywhere else it adds the mob
+            String key = focused instanceof ThemedField f ? f.key : "";
+            if (key.startsWith("effect.")) addPendingEffect();
+            else if (key.startsWith("enchant.")) addPendingEnchant();
+            else trySubmit();
             return true;
         }
-
-        for (SuggestionManager manager : buildSuggestionManagerList()) {
-            if (manager != null && manager.getEditBox().isFocused() && manager.hasSuggestions()) {
-                int sx      = manager.getDropdownX();
-                int sy      = manager.getDropdownY() - addMobScroll;
-                int sw      = manager.getDropdownWidth();
-                int visible = manager.getVisibleSuggestionsCount();
-                if (mx >= sx && mx <= sx + sw && my >= sy && my <= sy + visible * 12) {
-                    manager.scrollSuggestions(vertical);
-                    return true;
-                }
-            }
-        }
-
         return false;
     }
 
-    // ── Helpers ───────────────────────────────────────────────────────────────
-
-    private List<SuggestionManager> buildSuggestionManagerList() {
-        List<SuggestionManager> list = new ArrayList<>();
-        if (mobTypeSuggestionManager        != null) list.add(mobTypeSuggestionManager);
-        if (mainHandItemSuggestionManager   != null) list.add(mainHandItemSuggestionManager);
-        if (offHandItemSuggestionManager    != null) list.add(offHandItemSuggestionManager);
-        if (helmetSuggestionManager         != null) list.add(helmetSuggestionManager);
-        if (chestplateSuggestionManager     != null) list.add(chestplateSuggestionManager);
-        if (leggingsSuggestionManager       != null) list.add(leggingsSuggestionManager);
-        if (bootsSuggestionManager          != null) list.add(bootsSuggestionManager);
-        if (pendingPotionSuggestionManager  != null) list.add(pendingPotionSuggestionManager);
-        if (pendingEnchantSuggestionManager != null) list.add(pendingEnchantSuggestionManager);
-        if (ridingMobSuggestionManager      != null) list.add(ridingMobSuggestionManager);
-        return list;
+    /** Clicking a suggestion picks it. */
+    public boolean mouseClicked(MouseButtonEvent event) {
+        return SuggestionDropdown.mouseClicked(managers, event.x(), event.y(), guiBottom);
     }
 
-    private void drawInlineLabel(int x, int y, String text) {
-        inlineLabelPositions.add(new int[]{x, y});
-        inlineLabelTexts.add(text);
-    }
-
-    private static String formatIdentifierForDisplay(String identifier) {
-        if (identifier == null || identifier.isEmpty()) return "";
-        String path = identifier.contains(":") ? identifier.substring(identifier.indexOf(":") + 1) : identifier;
-        return Arrays.stream(path.split("_"))
-                .map(s -> Character.toUpperCase(s.charAt(0)) + s.substring(1))
-                .collect(Collectors.joining(" "));
+    public boolean mouseScrolled(double mx, double my, double vertical, Runnable onScrollChanged) {
+        if (SuggestionDropdown.mouseScrolled(managers, mx, my, vertical, guiBottom)) return true;
+        // Over the form: scroll the form
+        if (mx >= formLeft && mx < formRight && my >= clipTop && my < clipBottom) {
+            int max = Math.max(0, contentHeight - (clipBottom - clipTop));
+            int next = (int) Math.clamp(scroll - vertical * 12, 0, max);
+            if (next != scroll) {
+                scroll = next;
+                onScrollChanged.run();
+            }
+            return true;
+        }
+        return false;
     }
 }

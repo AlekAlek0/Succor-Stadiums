@@ -104,6 +104,18 @@ public class Wave {
         }
     }
 
+    // Mutator method to replace every mob in a wave (Save Wave in the arena GUI).
+    // Goes through addMob so identical mobs still merge into one entry, like they always have.
+    public void setMobs(List<WaveMob> newMobs) {
+        mobs.clear();
+        for (WaveMob m : newMobs) {
+            if (m.getCount() <= 0) continue;
+            addMob(m.getMobType(), m.getCount(), m.getSize(), m.getRidingMob(),
+                    m.getMainHandItem(), m.getOffHandItem(), m.getArmorItems(),
+                    m.getPotionEffects(), m.getEnchantments());
+        }
+    }
+
     // Accessor method to get total mob count in a wave
     public int getTotalMobCount() {
         return mobs.stream().mapToInt(WaveMob::getCount).sum();

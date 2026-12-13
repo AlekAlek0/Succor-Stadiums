@@ -102,7 +102,13 @@ public class MobArena {
         waves.add(wave);
     }
 
-    public void addWaveFromPaste(String name, Integer delaySeconds, List<WaveMob> mobs) {
+    /**
+     * Adds a copy of a wave (from the GUI's copy / paste / duplicate).
+     *
+     * @param position wave number the copy should get (1 = first); 0 or anything past the end adds it last.
+     *                 The waves from there on move down one.
+     */
+    public void addWaveFromPaste(String name, Integer delaySeconds, List<WaveMob> mobs, List<RewardItem> rewards, int position) {
         Wave wave = new Wave(waves.size() + 1);
         wave.setName(name);
         wave.setDelaySeconds(delaySeconds);
@@ -113,7 +119,13 @@ public class MobArena {
                     mob.getArmorItems(), mob.getPotionEffects(), mob.getEnchantments()
             );
         }
-        waves.add(wave);
+        wave.setRewards(rewards);
+        if (position >= 1 && position <= waves.size()) {
+            waves.add(position - 1, wave);
+            for (int i = 0; i < waves.size(); i++) waves.get(i).setWaveNumber(i + 1);
+        } else {
+            waves.add(wave);
+        }
     }
 
     public void removeWave(int waveNumber) {

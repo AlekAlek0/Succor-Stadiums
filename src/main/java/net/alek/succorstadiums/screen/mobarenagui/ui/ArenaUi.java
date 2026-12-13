@@ -1,0 +1,323 @@
+package net.alek.succorstadiums.screen.mobarenagui.ui;
+
+import net.alek.succorstadiums.config.SuccorStadiumsConfigScreen;
+import net.alek.succorstadiums.config.Theme;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.SpawnEggItem;
+
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+/**
+ * Shared colors and drawing helpers for the Mob Arena GUI, so every screen looks the same
+ * and a restyle only has to happen here.
+ */
+public final class ArenaUi {
+
+    private ArenaUi() {}
+
+    public static final int WHITE = 0xFFFFFFFF;
+    public static final int BLACK = 0xFF000000;
+
+    /** The theme picked in the mod's config screen. */
+    public static Theme theme() {
+        return SuccorStadiumsConfigScreen.getConfig().mobArenaTheme;
+    }
+
+    // ── Color math ───────────────────────────────────────────────────────────
+
+    /** Blends color a toward color b; t = 0 gives a, t = 1 gives b. Colors are 0xAARRGGBB. */
+    public static int mix(int a, int b, float t) {
+        int aa = a >>> 24, ar = (a >> 16) & 0xFF, ag = (a >> 8) & 0xFF, ab = a & 0xFF;
+        int ba = b >>> 24, br = (b >> 16) & 0xFF, bg = (b >> 8) & 0xFF, bb = b & 0xFF;
+        return (Math.round(aa + (ba - aa) * t) << 24)
+                | (Math.round(ar + (br - ar) * t) << 16)
+                | (Math.round(ag + (bg - ag) * t) << 8)
+                | Math.round(ab + (bb - ab) * t);
+    }
+
+    /** Same color with a new alpha (0-255). */
+    public static int alpha(int color, int alpha) {
+        return (color & 0x00FFFFFF) | (alpha << 24);
+    }
+
+    /** Text color that stays readable on top of the given fill (dark text on bright fills). */
+    public static int onColor(int fill) {
+        int r = (fill >> 16) & 0xFF, gr = (fill >> 8) & 0xFF, b = fill & 0xFF;
+        double luminance = (0.299 * r + 0.587 * gr + 0.114 * b) / 255.0;
+        return luminance > 0.55 ? 0xFF11111B : WHITE;
+    }
+
+    /** Nudges a fill toward "more contrast" for hover: lighter on dark themes, darker on light ones. */
+    public static int hover(Theme t, int color) {
+        return mix(color, t.light ? BLACK : WHITE, 0.10f);
+    }
+
+    /** Background of text fields and recessed areas. */
+    public static int field(Theme t) {
+        return mix(t.bg.getRGB(), t.light ? WHITE : BLACK, 0.35f);
+    }
+
+    /** A soft divider, quieter than the theme's border color. */
+    public static int divider(Theme t) {
+        return mix(t.border.getRGB(), t.panel.getRGB(), 0.45f);
+    }
+
+    /** A faint wash of the given color over the panel, used for selected or status rows. */
+    public static int tint(Theme t, int color) {
+        return mix(t.panel.getRGB(), color, t.light ? 0.14f : 0.18f);
+    }
+
+    // ── Drawing ──────────────────────────────────────────────────────────────
+
+    /** A filled box with a 1px outline. */
+    public static void box(GuiGraphicsExtractor g, int x, int y, int w, int h, int fill, int border) {
+        g.fill(x, y, x + w, y + h, fill);
+        g.outline(x, y, w, h, border);
+    }
+
+    /** A dashed 1px outline, for "drop something here" style buttons. */
+    public static void dashedOutline(GuiGraphicsExtractor g, int x, int y, int w, int h, int color) {
+        for (int i = 0; i < w; i += 4) {
+            int end = Math.min(x + i + 2, x + w);
+            g.fill(x + i, y, end, y + 1, color);
+            g.fill(x + i, y + h - 1, end, y + h, color);
+        }
+        for (int i = 0; i < h; i += 4) {
+            int end = Math.min(y + i + 2, y + h);
+            g.fill(x, y + i, x + 1, end, color);
+            g.fill(x + w - 1, y + i, x + w, end, color);
+        }
+    }
+
+    /** A small rounded-looking label with a colored dot, e.g. "● Running". Returns its width. */
+    public static int statusPill(GuiGraphicsExtractor g, Font font, int x, int y, String label, int dotColor, int fill, int textColor) {
+        int w = font.width(label) + 14;
+        g.fill(x + 1, y, x + w - 1, y + 11, fill);
+        g.fill(x, y + 1, x + w, y + 10, fill);
+        g.fill(x + 4, y + 4, x + 7, y + 7, dotColor);
+        g.text(font, label, x + 10, y + 2, textColor, false);
+        return w;
+    }
+
+    /** A small boxed label (info chip). Returns its width. */
+    public static int chip(GuiGraphicsExtractor g, Font font, Theme t, int x, int y, String label) {
+        int w = font.width(label) + 8;
+        box(g, x, y, w, 12, field(t), divider(t));
+        g.text(font, label, x + 4, y + 2, t.subtext.getRGB(), false);
+        return w;
+    }
+
+    /** A horizontal progress bar; progress is 0..1. */
+    public static void progressBar(GuiGraphicsExtractor g, int x, int y, int w, int h, float progress, int track, int fillColor) {
+        g.fill(x, y, x + w, y + h, track);
+        int filled = Math.round(w * Math.clamp(progress, 0f, 1f));
+        if (filled > 0) g.fill(x, y, x + filled, y + h, fillColor);
+    }
+
+    /**
+     * A thin scrollbar on the right edge of a list. Only drawn when the list overflows.
+     *
+     * @param total   number of rows in the list
+     * @param visible number of rows that fit
+     * @param offset  index of the first visible row
+     */
+    public static void scrollbar(GuiGraphicsExtractor g, Theme t, int x, int y, int h, int total, int visible, int offset) {
+        if (total <= visible || h <= 0) return;
+        g.fill(x, y, x + 2, y + h, alpha(t.border.getRGB(), 0x60));
+        int thumbH = Math.max(8, h * visible / total);
+        int maxOffset = total - visible;
+        int thumbY = y + (h - thumbH) * offset / Math.max(1, maxOffset);
+        g.fill(x, thumbY, x + 2, thumbY + thumbH, t.subtext.getRGB());
+    }
+
+    /** Dims the area behind a dialog and draws the dialog box with its title. */
+    public static void dialog(GuiGraphicsExtractor g, Font font, Theme t,
+                              int areaX, int areaY, int areaW, int areaH,
+                              int x, int y, int w, int h, String title) {
+        g.fill(areaX, areaY, areaX + areaW, areaY + areaH, 0x99000000);
+        box(g, x, y, w, h, t.panel.getRGB(), t.border.getRGB());
+        g.text(font, title, x + 10, y + 9, t.header.getRGB(), false);
+        g.fill(x + 1, y + 23, x + w - 1, y + 24, divider(t));
+    }
+
+    /**
+     * The orange "Unsaved changes" note editors show in their footer while what's on screen differs
+     * from what's saved. y is the footer text line. Returns the x just after the note, for any text
+     * that should follow it.
+     */
+    public static int unsavedNote(GuiGraphicsExtractor g, Font font, Theme t, int x, int y) {
+        g.fill(x, y + 2, x + 4, y + 6, t.warning.getRGB());
+        String text = "Unsaved changes";
+        g.text(font, text, x + 8, y, t.warning.getRGB(), false);
+        return x + 8 + font.width(text);
+    }
+
+    /**
+     * The header every editor shares: a grey breadcrumb ("Spider Den › ") followed by a bold title,
+     * starting at titleX (just right of the editor's back button), and a divider under it.
+     */
+    public static void editorHeader(GuiGraphicsExtractor g, Font font, Theme t, int dx, int dw, int top,
+                                    int titleX, String crumb, String title) {
+        int right = dx + dw - 8;
+        net.minecraft.network.chat.Component bold = net.minecraft.network.chat.Component.literal(title)
+                .withStyle(net.minecraft.ChatFormatting.BOLD);
+        int titleW = font.width(bold);
+        int x = titleX;
+        if (!crumb.isEmpty()) {
+            String c = truncate(font, crumb, Math.max(0, right - x - titleW - 16)) + " › ";
+            g.text(font, c, x, top + 10, t.subtext.getRGB(), false);
+            x += font.width(c);
+        }
+        g.text(font, bold, x, top + 10, t.header.getRGB(), false);
+        g.fill(dx, top + 28, dx + dw, top + 29, divider(t));
+    }
+
+    // ── Text ─────────────────────────────────────────────────────────────────
+
+    /** Shortens text with "…" so it fits in maxWidth pixels. */
+    public static String truncate(Font font, String s, int maxWidth) {
+        if (s == null) return "";
+        if (font.width(s) <= maxWidth) return s;
+        String ellipsis = "…";
+        int budget = maxWidth - font.width(ellipsis);
+        if (budget <= 0) return "";
+        return font.plainSubstrByWidth(s, budget) + ellipsis;
+    }
+
+    /** Turns "minecraft:cave_spider" into "Cave Spider". */
+    public static String prettyId(String identifier) {
+        if (identifier == null || identifier.isEmpty()) return "";
+        String path = identifier.contains(":") ? identifier.substring(identifier.indexOf(':') + 1) : identifier;
+        return Arrays.stream(path.split("[_/]"))
+                .filter(s -> !s.isEmpty())
+                .map(s -> Character.toUpperCase(s.charAt(0)) + s.substring(1))
+                .collect(Collectors.joining(" "));
+    }
+
+    /** 83.0 shows as "83", 83.5 stays "83.5". */
+    public static String coord(double v) {
+        return v == Math.rint(v) ? String.valueOf((long) v) : String.valueOf(v);
+    }
+
+    /** Seconds as "m:ss". */
+    public static String clock(int seconds) {
+        return (seconds / 60) + ":" + String.format("%02d", seconds % 60);
+    }
+
+    /** "1 mob" / "3 mobs". */
+    public static String plural(int n, String word) {
+        return n + " " + word + (n == 1 ? "" : "s");
+    }
+
+    /** 1 → "I", 4 → "IV"; numbers past 10 stay digits, as in vanilla's potion names. */
+    public static String roman(int n) {
+        String[] r = {"", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"};
+        return n >= 1 && n <= 10 ? r[n] : String.valueOf(n);
+    }
+
+    // ── Registry look-ups (items, mobs) ──────────────────────────────────────
+
+    // Spawn eggs and items are looked up once and reused every frame
+    private static final Map<String, ItemStack> ICON_CACHE = new HashMap<>();
+    private static final Map<String, String> CLOSEST_CACHE = new HashMap<>();
+
+    /** The spawn egg for a mob ID like "minecraft:zombie", or an empty stack if it has none. */
+    public static ItemStack spawnEggFor(String mobId) {
+        if (mobId == null || mobId.isBlank()) return ItemStack.EMPTY;
+        return ICON_CACHE.computeIfAbsent("egg:" + mobId, k -> {
+            try {
+                var type = BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.parse(mobId));
+                if (type.isPresent()) {
+                    var egg = SpawnEggItem.byId(type.get());
+                    if (egg.isPresent()) return new ItemStack(egg.get().value());
+                }
+            } catch (Exception ignored) {
+                // Not a valid ID: fall through to "no icon"
+            }
+            return ItemStack.EMPTY;
+        });
+    }
+
+    /** The item for an ID like "minecraft:iron_sword", or an empty stack if it isn't one. */
+    public static ItemStack itemFor(String itemId) {
+        if (itemId == null || itemId.isBlank()) return ItemStack.EMPTY;
+        return ICON_CACHE.computeIfAbsent("item:" + itemId, k -> {
+            try {
+                return BuiltInRegistries.ITEM.getOptional(Identifier.parse(itemId))
+                        .map(ItemStack::new).orElse(ItemStack.EMPTY);
+            } catch (Exception e) {
+                return ItemStack.EMPTY;
+            }
+        });
+    }
+
+    public static boolean isKnownItem(String itemId) {
+        return !itemFor(itemId.trim()).isEmpty();
+    }
+
+    public static boolean isKnownMob(String mobId) {
+        try {
+            return BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.parse(mobId.trim())).isPresent();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** The mob's in-game name ("Cave Spider"), falling back to a tidied-up ID. */
+    public static String mobName(String mobId) {
+        try {
+            return BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.parse(mobId))
+                    .map(type -> type.getDescription().getString())
+                    .orElse(prettyId(mobId));
+        } catch (Exception e) {
+            return prettyId(mobId);
+        }
+    }
+
+    /** The item's in-game name ("Iron Sword"), falling back to a tidied-up ID. */
+    public static String itemName(String itemId) {
+        ItemStack stack = itemFor(itemId);
+        return stack.isEmpty() ? prettyId(itemId) : stack.getHoverName().getString();
+    }
+
+    /**
+     * The registered item ID closest to a mistyped one ("sheild" → "minecraft:shield"), for a
+     * "did you mean" hint. Remembered per input, so it costs nothing after the first frame.
+     */
+    public static String closestItemId(String typed) {
+        return CLOSEST_CACHE.computeIfAbsent(typed, k -> {
+            String path = k.contains(":") ? k.substring(k.indexOf(':') + 1) : k;
+            String best = "";
+            int bestDistance = Integer.MAX_VALUE;
+            for (Identifier id : BuiltInRegistries.ITEM.keySet()) {
+                int d = editDistance(path, id.getPath());
+                if (d < bestDistance) { bestDistance = d; best = id.toString(); }
+            }
+            // Only suggest something reasonably close
+            return bestDistance <= Math.max(2, path.length() / 3) ? best : "";
+        });
+    }
+
+    /** Number of single-letter edits to turn a into b (Levenshtein distance). */
+    private static int editDistance(String a, String b) {
+        int[] prev = new int[b.length() + 1];
+        int[] cur = new int[b.length() + 1];
+        for (int j = 0; j <= b.length(); j++) prev[j] = j;
+        for (int i = 1; i <= a.length(); i++) {
+            cur[0] = i;
+            for (int j = 1; j <= b.length(); j++) {
+                int cost = a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1;
+                cur[j] = Math.min(Math.min(cur[j - 1] + 1, prev[j] + 1), prev[j - 1] + cost);
+            }
+            int[] tmp = prev; prev = cur; cur = tmp;
+        }
+        return prev[b.length()];
+    }
+}

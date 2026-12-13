@@ -98,6 +98,7 @@ public class SuccorStadiums implements ModInitializer {
 
 		PayloadTypeRegistry.serverboundPlay().register(ArenaPasteWavePayload.TYPE, ArenaPasteWavePayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ArenaSetRewardsPayload.TYPE, ArenaSetRewardsPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(ArenaSaveWavePayload.TYPE, ArenaSaveWavePayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(OpenMobArenaRequestPayload.TYPE, OpenMobArenaRequestPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ArenaActionPayload.TYPE, ArenaActionPayload.CODEC);
 		ArenaPacketHandler.register();
@@ -128,6 +129,7 @@ public class SuccorStadiums implements ModInitializer {
 				ModCriteria.PLAYER_DEATH.trigger(serverPlayer);
 			}
 		});
+
 
 		// Wolf despawn tick
 		ServerTickEvents.END_SERVER_TICK.register(server -> {

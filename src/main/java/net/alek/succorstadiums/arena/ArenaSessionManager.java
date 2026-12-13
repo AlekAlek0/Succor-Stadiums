@@ -1,7 +1,9 @@
 package net.alek.succorstadiums.arena;
 
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
@@ -17,9 +19,16 @@ public class ArenaSessionManager {
 
     private static final Map<String, ArenaSession> activeSessions = new HashMap<>();
 
+    // Rewards waiting for a player who was dead or offline when they were earned, by player UUID.
+    // Kept in memory only, so they are lost if the server restarts before the player respawns or joins.
+    private static final Map<UUID, List<RewardItem>> heldRewards = new HashMap<>();
+
     public static void init() {
         ServerTickEvents.END_SERVER_TICK.register(ArenaSessionManager::tick);
         ServerLivingEntityEvents.AFTER_DEATH.register(ArenaSessionManager::onLivingEntityDeath);
+        // newPlayer is the fresh ServerPlayer Minecraft makes on respawn; the old one is thrown away
+        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> giveHeldRewards(newPlayer));
+        ServerPlayerEvents.JOIN.register(ArenaSessionManager::giveHeldRewards);
     }
 
     public static ArenaSession getSession(String arenaName) {
@@ -39,6 +48,21 @@ public class ArenaSessionManager {
 
     public static boolean isRunning(String arenaName) {
         return activeSessions.containsKey(arenaName);
+    }
+
+    // Keeps rewards for a player who can't receive them right now (dead or offline)
+    static void holdRewards(UUID playerUUID, List<RewardItem> rewards) {
+        heldRewards.computeIfAbsent(playerUUID, uuid -> new ArrayList<>()).addAll(rewards);
+    }
+
+    // Gives a player any rewards held for them, once they are alive (after respawning or joining)
+    private static void giveHeldRewards(ServerPlayer player) {
+        // Someone who logged out on the death screen joins still dead: wait for their respawn
+        if (!player.isAlive()) return;
+        List<RewardItem> rewards = heldRewards.remove(player.getUUID());
+        if (rewards == null || rewards.isEmpty()) return;
+        ArenaSession.giveRewards(player, rewards, message -> player.sendSystemMessage(Component.literal(message)));
+        player.sendSystemMessage(Component.literal("§aYou received your arena participation rewards."));
     }
 
     private static void tick(MinecraftServer server) {
