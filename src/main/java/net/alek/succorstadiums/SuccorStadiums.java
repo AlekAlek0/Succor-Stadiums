@@ -4,6 +4,7 @@ import net.alek.succorstadiums.advancement.ModCriteria;
 import net.alek.succorstadiums.advancement.criterion.summon.SummonItemHandler;
 import net.alek.succorstadiums.arena.ArenaSessionManager;
 import net.alek.succorstadiums.arena.MobArenaManager;
+import net.alek.succorstadiums.arena.MobPresetManager;
 import net.alek.succorstadiums.attachment.ModAttachments;
 import net.alek.succorstadiums.attribute.ModAttributes;
 import net.alek.succorstadiums.block.ModBlocks;
@@ -95,6 +96,8 @@ public class SuccorStadiums implements ModInitializer {
 		PayloadTypeRegistry.clientboundPlay().register(OpenMobArenaPayload.TYPE, OpenMobArenaPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ArenaDataPayload.TYPE, ArenaDataPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(AdvancementListPayload.TYPE, AdvancementListPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(MobPresetsPayload.TYPE, MobPresetsPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(MobPresetActionPayload.TYPE, MobPresetActionPayload.CODEC);
 
 		PayloadTypeRegistry.serverboundPlay().register(ArenaPasteWavePayload.TYPE, ArenaPasteWavePayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ArenaSetRewardsPayload.TYPE, ArenaSetRewardsPayload.CODEC);
@@ -120,6 +123,7 @@ public class SuccorStadiums implements ModInitializer {
 		// Start Mob arenas on server start
 		ServerLifecycleEvents.SERVER_STARTED.register(server -> {
 			MobArenaManager.init(server);
+			MobPresetManager.init(server);
 			ArenaSessionManager.init();
 		});
 

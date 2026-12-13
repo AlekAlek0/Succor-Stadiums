@@ -2,12 +2,16 @@ package net.alek.succorstadiums.screen.mobarenagui;
 
 import net.alek.succorstadiums.config.Theme;
 import net.alek.succorstadiums.network.arena.ArenaDataPayload;
+import net.alek.succorstadiums.network.arena.MobPresetActionPayload;
+import net.alek.succorstadiums.network.arena.MobPresetCache;
+import net.alek.succorstadiums.network.arena.MobPresetsPayload;
 import net.alek.succorstadiums.screen.mobarenagui.ui.ArenaUi;
 import net.alek.succorstadiums.screen.mobarenagui.ui.FlatButton;
 import net.alek.succorstadiums.screen.mobarenagui.ui.FlatButton.Style;
 import net.alek.succorstadiums.screen.mobarenagui.ui.Icon;
 import net.alek.succorstadiums.screen.mobarenagui.ui.SuggestionDropdown;
 import net.alek.succorstadiums.screen.mobarenagui.ui.ThemedField;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -91,6 +95,13 @@ public class AddMobScreen {
     private String pendingPotionAmplifier = "";
     private String pendingEnchantId = "";
     private String pendingEnchantLevel = "";
+
+    // ── Loadout presets ──
+    private boolean showPresets = false;
+    private String pendingPresetName = "";   // the "Save this loadout as" box
+    private String presetNotice = "";        // "Saved "Iron Knight"." or what's stopping a save
+    private boolean presetNoticeError = false;
+    private String confirmDeletePreset = ""; // preset whose trash was clicked once: shows Delete / keep
 
     // ── Built every rebuild ──────────────────────────────────────────────────
 
@@ -223,6 +234,17 @@ public class AddMobScreen {
         }
         y += 18 + 12;
 
+        // ── Loadout presets: put a saved loadout on this mob, or save this one ──
+        List<MobPresetsPayload.PresetEntry> presets = MobPresetCache.get();
+        place(add, FlatButton.of(formLeft, y, avail, 16, "Loadout presets",
+                showPresets ? Icon.CHEVRON_DOWN : Icon.CHEVRON_RIGHT, Style.ROW,
+                () -> { showPresets = !showPresets; presetNotice = ""; confirmDeletePreset = ""; rebuildScreen.run(); })
+                .rightText(() -> presets.isEmpty() ? "None" : String.valueOf(presets.size()))
+                .tooltip("Saved sets of equipment, potion effects and enchantments, shared by everyone on the server"));
+        y += 16 + 4;
+        if (showPresets) y = buildPresets(add, font, y, avail, presets, rebuildScreen);
+        y += 8;
+
         // ── Equipment: 3 × 2 grid ──
         heading("Equipment", formLeft, y);
         y += 13;
@@ -299,6 +321,185 @@ public class AddMobScreen {
         int sw = FlatButton.fitWidth(font, submitLabel, Icon.CHECK);
         add.accept(FlatButton.of(right - sw, by, sw, 16, submitLabel, Icon.CHECK, Style.PRIMARY, this::trySubmit));
         add.accept(FlatButton.of(right - sw - 4 - 50, by, 50, 16, "Cancel", null, Style.NORMAL, onCancel));
+    }
+
+    // ── Loadout presets ──────────────────────────────────────────────────────
+
+    private static final int PRESET_ROW_H = 24;
+
+    /**
+     * The open Loadout presets section: one card per preset (name, what's in it, its items, Apply
+     * and delete), then a name box to save the form's current loadout as a preset.
+     */
+    private int buildPresets(Consumer<AbstractWidget> add, Font font, int y, int avail,
+                             List<MobPresetsPayload.PresetEntry> presets, Runnable rebuildScreen) {
+        if (presets.isEmpty()) {
+            int ty = y;
+            draws.add((g, f, t) -> g.text(f, ArenaUi.truncate(f, "No presets yet. Fill in the gear below, then name and save it here.",
+                    avail - 4), formLeft + 4, ty + 2, t.subtext.getRGB(), false));
+            y += 14;
+        }
+
+        int applyW = FlatButton.fitWidth(font, "Apply", null);
+        int deleteW = FlatButton.fitWidth(font, "Delete", Icon.TRASH);
+        for (MobPresetsPayload.PresetEntry p : presets) {
+            int ry = y;
+            boolean confirming = p.name().equalsIgnoreCase(confirmDeletePreset);
+            int buttonsW = applyW + 4 + (confirming ? deleteW + 2 + 16 : 16);
+
+            // Item icons go between the text and the buttons, if there's room for them
+            List<ItemStack> icons = presetIcons(p);
+            int iconsW = Math.min(icons.size(), 6) * 17;
+            int textW = avail - buttonsW - 14 - iconsW;
+            if (textW < 70) { iconsW = 0; textW = avail - buttonsW - 14; }
+            int shownIcons = iconsW / 17, textMax = textW;
+            String summary = presetSummary(p);
+            draws.add((g, f, t) -> {
+                ArenaUi.box(g, formLeft, ry, avail, PRESET_ROW_H, ArenaUi.mix(t.panel.getRGB(), t.bg.getRGB(), 0.5f), ArenaUi.divider(t));
+                g.text(f, ArenaUi.truncate(f, p.name(), textMax), formLeft + 5, ry + 3, t.header.getRGB(), false);
+                g.text(f, ArenaUi.truncate(f, summary, textMax), formLeft + 5, ry + 13, t.subtext.getRGB(), false);
+                for (int i = 0; i < shownIcons; i++) g.item(icons.get(i), formLeft + 9 + textMax + i * 17, ry + 4);
+            });
+
+            int bx = formLeft + avail - buttonsW - 4;
+            int by = ry + (PRESET_ROW_H - 16) / 2;
+            place(add, FlatButton.of(bx, by, applyW, 16, "Apply", null, Style.NORMAL, () -> applyPreset(p))
+                    .tooltip("Replace this mob's equipment, potion effects and enchantments with the preset's."
+                            + " The mob type, count, variant and riding mob stay the same."));
+            bx += applyW + 4;
+            if (confirming) {
+                // Second step of deleting: the trash was clicked once, now confirm or keep it
+                place(add, FlatButton.of(bx, by, deleteW, 16, "Delete", Icon.TRASH, Style.DANGER, () -> {
+                    ClientPlayNetworking.send(MobPresetActionPayload.delete(p.name()));
+                    confirmDeletePreset = "";
+                    notice("Deleted \"" + p.name() + "\".", false);
+                }).tooltip("Delete this preset for everyone on the server. Mobs already wearing its gear keep it."));
+                bx += deleteW + 2;
+                place(add, FlatButton.of(bx, by, 16, 16, "", Icon.CROSS, Style.GHOST,
+                        () -> { confirmDeletePreset = ""; rebuildScreen.run(); }).tooltip("Keep this preset"));
+            } else {
+                place(add, FlatButton.of(bx, by, 16, 16, "", Icon.TRASH, Style.GHOST,
+                        () -> { confirmDeletePreset = p.name(); presetNotice = ""; rebuildScreen.run(); })
+                        .tooltip("Delete preset…"));
+            }
+            y += PRESET_ROW_H + 3;
+        }
+
+        // ── Save the form's loadout: name box + Save preset (Overwrite when the name is taken) ──
+        y += 3;
+        label("Save this mob's loadout as a preset", formLeft + 2, y);
+        y += 10;
+        boolean taken = presetExists(pendingPresetName);
+        String saveLabel = taken ? "Overwrite" : "Save preset";
+        int saveW = FlatButton.fitWidth(font, saveLabel, Icon.CHECK);
+        ThemedField nameField = place(add, new ThemedField(font, "preset.name", formLeft, y, avail - saveW - 6, 16,
+                "Preset name, e.g. Iron Knight"));
+        nameField.setMaxLength(MobPresetsPayload.MAX_NAME_LENGTH);
+        nameField.setValue(pendingPresetName);
+        nameField.setResponder(text -> {
+            boolean wasTaken = presetExists(pendingPresetName);
+            pendingPresetName = text;
+            if (wasTaken != presetExists(text)) rebuildScreen.run(); // swap Save preset / Overwrite
+        });
+        place(add, FlatButton.of(formLeft + avail - saveW, y, saveW, 16, saveLabel, Icon.CHECK,
+                taken ? Style.DANGER_OUTLINE : Style.NORMAL, this::savePreset)
+                .tooltip(taken ? "A preset with this name exists: replace it with this mob's loadout (Enter)"
+                        : "Save this mob's equipment, potion effects and enchantments as a preset (Enter)"));
+        y += 16 + 4;
+
+        if (!presetNotice.isEmpty()) {
+            int ny = y;
+            String text = presetNotice;
+            boolean error = presetNoticeError;
+            draws.add((g, f, t) -> g.text(f, ArenaUi.truncate(f, text, avail - 4), formLeft + 2, ny,
+                    error ? t.danger.getRGB() : t.success.getRGB(), false));
+            y += 12;
+        }
+        return y;
+    }
+
+    private void notice(String text, boolean error) {
+        presetNotice = text;
+        presetNoticeError = error;
+        if (rebuild != null) rebuild.run();
+    }
+
+    private static boolean presetExists(String name) {
+        String n = name.trim();
+        return !n.isEmpty() && MobPresetCache.get().stream().anyMatch(p -> p.name().equalsIgnoreCase(n));
+    }
+
+    /** Fills the equipment, potion effects and enchantments from a preset. Everything else stays. */
+    private void applyPreset(MobPresetsPayload.PresetEntry p) {
+        savedEquip[0] = p.mainHandItem();
+        savedEquip[1] = p.offHandItem();
+        for (int i = 0; i < 4; i++) savedEquip[2 + i] = i < p.armorItems().size() ? p.armorItems().get(i) : "";
+        potionEffectEntries.clear();
+        enchantmentEntries.clear();
+        parseEffects(p.potionEffects());
+        parseEnchants(p.enchantments());
+        // Open the sections that now have something in them, so the change is visible
+        if (!potionEffectEntries.isEmpty()) showEffects = true;
+        if (!enchantmentEntries.isEmpty()) showEnchants = true;
+        confirmDeletePreset = "";
+        validationError = "";
+        notice("Applied \"" + p.name() + "\".", false);
+    }
+
+    /** Sends the form's current loadout to the server as a preset named in the name box. */
+    private void savePreset() {
+        String name = pendingPresetName.trim();
+        if (name.isEmpty()) { notice("Give the preset a name first.", true); return; }
+        boolean empty = Arrays.stream(savedEquip).allMatch(String::isBlank)
+                && potionEffectEntries.isEmpty() && enchantmentEntries.isEmpty();
+        if (empty) { notice("Nothing to save yet: add equipment, potion effects or enchantments.", true); return; }
+        for (int i = 0; i < EQUIP_SLOTS.length; i++) {
+            String item = savedEquip[i].trim();
+            if (!item.isEmpty() && !ArenaUi.isKnownItem(item)) {
+                notice(EQUIP_SLOTS[i] + ": \"" + item + "\" isn't a known item.", true);
+                return;
+            }
+        }
+
+        List<String> armor = new ArrayList<>();
+        for (int i = 2; i < 6; i++) armor.add(savedEquip[i].trim()); // all 4, so each piece keeps its slot
+        String effects = potionEffectEntries.stream().map(e -> e[0] + ":" + e[1] + ":" + e[2]).collect(Collectors.joining(","));
+        String enchants = enchantmentEntries.stream().map(e -> e[2] + ":" + e[0] + ":" + e[1]).collect(Collectors.joining(","));
+        boolean replacing = presetExists(name);
+        ClientPlayNetworking.send(MobPresetActionPayload.save(new MobPresetsPayload.PresetEntry(
+                name, savedEquip[0].trim(), savedEquip[1].trim(), armor, effects, enchants)));
+        pendingPresetName = "";
+        confirmDeletePreset = "";
+        notice((replacing ? "Updated" : "Saved") + " \"" + name + "\".", false);
+    }
+
+    /** "4 items · 2 effects · 1 enchantment", for a preset's card. */
+    private static String presetSummary(MobPresetsPayload.PresetEntry p) {
+        long items = presetItems(p).stream().filter(s -> !s.isBlank()).count();
+        long effects = p.potionEffects().isBlank() ? 0 : p.potionEffects().split(",").length;
+        long enchants = p.enchantments().isBlank() ? 0 : p.enchantments().split(",").length;
+        List<String> parts = new ArrayList<>();
+        if (items > 0) parts.add(ArenaUi.plural((int) items, "item"));
+        if (effects > 0) parts.add(ArenaUi.plural((int) effects, "effect"));
+        if (enchants > 0) parts.add(ArenaUi.plural((int) enchants, "enchantment"));
+        return parts.isEmpty() ? "Empty" : String.join(" · ", parts);
+    }
+
+    /** Main hand, offhand, then the 4 armor slots. */
+    private static List<String> presetItems(MobPresetsPayload.PresetEntry p) {
+        List<String> items = new ArrayList<>(List.of(p.mainHandItem(), p.offHandItem()));
+        items.addAll(p.armorItems());
+        return items;
+    }
+
+    private static List<ItemStack> presetIcons(MobPresetsPayload.PresetEntry p) {
+        List<ItemStack> icons = new ArrayList<>();
+        for (String id : presetItems(p)) {
+            if (id.isBlank()) continue;
+            ItemStack stack = ArenaUi.itemFor(id.trim());
+            if (!stack.isEmpty()) icons.add(stack);
+        }
+        return icons;
     }
 
     private static String kindOf(String type) {
@@ -561,6 +762,11 @@ public class AddMobScreen {
         validationError = "";
         Arrays.fill(savedEquip, "");
         savedRidingMob = "";
+        showPresets = false;
+        pendingPresetName = "";
+        presetNotice = "";
+        presetNoticeError = false;
+        confirmDeletePreset = "";
     }
 
     /** Fills the form from an existing mob, to edit it. Call before buildWidgets(). */
@@ -625,32 +831,40 @@ public class AddMobScreen {
             savedEquip[2 + i] = armor != null && armor.size() > i && armor.get(i) != null ? armor.get(i) : "";
         }
 
-        if (mob.potionEffects() != null && !mob.potionEffects().isEmpty()) {
-            for (String entry : mob.potionEffects().split(",")) {
-                String[] parts = entry.trim().split(":");
-                if (parts.length >= 3) {
-                    String amp = parts[parts.length - 1];
-                    String dur = parts[parts.length - 2];
-                    String effectId = String.join(":", Arrays.copyOfRange(parts, 0, parts.length - 2));
-                    potionEffectEntries.add(new String[]{effectId, dur, amp});
-                }
-            }
-        }
-        if (mob.enchantments() != null && !mob.enchantments().isEmpty()) {
-            for (String entry : mob.enchantments().split(",")) {
-                String[] parts = entry.trim().split(":");
-                if (parts.length >= 3) {
-                    String lvl = parts[parts.length - 1];
-                    String target = parts[0];
-                    String enchantId = String.join(":", Arrays.copyOfRange(parts, 1, parts.length - 1));
-                    enchantmentEntries.add(new String[]{enchantId, lvl, target});
-                }
-            }
-        }
+        parseEffects(mob.potionEffects());
+        parseEnchants(mob.enchantments());
 
         showEffects = !potionEffectEntries.isEmpty();
         showEnchants = !enchantmentEntries.isEmpty();
         showRiding = !savedRidingMob.isEmpty();
+    }
+
+    /** Adds the effects from a saved "effect:seconds:amplifier,..." string to the form's effect list. */
+    private void parseEffects(@Nullable String effects) {
+        if (effects == null || effects.isEmpty()) return;
+        for (String entry : effects.split(",")) {
+            String[] parts = entry.trim().split(":");
+            if (parts.length >= 3) {
+                String amp = parts[parts.length - 1];
+                String dur = parts[parts.length - 2];
+                String effectId = String.join(":", Arrays.copyOfRange(parts, 0, parts.length - 2));
+                potionEffectEntries.add(new String[]{effectId, dur, amp});
+            }
+        }
+    }
+
+    /** Adds the enchantments from a saved "slot:enchantment:level,..." string to the form's list. */
+    private void parseEnchants(@Nullable String enchants) {
+        if (enchants == null || enchants.isEmpty()) return;
+        for (String entry : enchants.split(",")) {
+            String[] parts = entry.trim().split(":");
+            if (parts.length >= 3) {
+                String lvl = parts[parts.length - 1];
+                String target = parts[0];
+                String enchantId = String.join(":", Arrays.copyOfRange(parts, 1, parts.length - 1));
+                enchantmentEntries.add(new String[]{enchantId, lvl, target});
+            }
+        }
     }
 
     // ── Rendering ────────────────────────────────────────────────────────────
@@ -799,9 +1013,10 @@ public class AddMobScreen {
     public boolean keyPressed(KeyEvent event, @Nullable GuiEventListener focused) {
         if (SuggestionDropdown.keyPressed(managers, event)) return true;
         if (event.isConfirmation() && (focused == null || focused instanceof ThemedField)) {
-            // Enter in an effect or enchantment row adds that row; anywhere else it adds the mob
+            // Enter in an effect or enchantment row adds that row, in the preset name box saves the preset; anywhere else it adds the mob
             String key = focused instanceof ThemedField f ? f.key : "";
             if (key.startsWith("effect.")) addPendingEffect();
+            else if (key.startsWith("preset.")) savePreset();
             else if (key.startsWith("enchant.")) addPendingEnchant();
             else trySubmit();
             return true;

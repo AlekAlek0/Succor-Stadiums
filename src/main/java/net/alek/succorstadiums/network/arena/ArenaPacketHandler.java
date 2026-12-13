@@ -2,6 +2,7 @@ package net.alek.succorstadiums.network.arena;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.network.chat.Component;
 
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
@@ -37,6 +38,26 @@ public class ArenaPacketHandler {
                     AdvancementListPayload.fromServer(context.server())
             );
 
+            // Mob loadout presets for the Add Mob form; sent again after every preset change
+            ServerPlayNetworking.send(player, MobPresetsPayload.fromServer());
+
+        }));
+
+        // Save or delete a mob loadout preset from the Add Mob form, then send the new list back
+        ServerPlayNetworking.registerGlobalReceiver(MobPresetActionPayload.TYPE, (payload, context) -> context.server().execute(() -> {
+            ServerPlayer player = context.player();
+            MobPresetsPayload.PresetEntry p = payload.preset();
+            String name = p.name().trim();
+            if (!name.isEmpty() && name.length() <= MobPresetManager.MAX_NAME_LENGTH) {
+                if (payload.delete()) {
+                    MobPresetManager.remove(name);
+                } else if (!MobPresetManager.put(new MobPreset(name, p.mainHandItem().trim(), p.offHandItem().trim(),
+                        p.armorItems().stream().map(String::trim).toList(), p.potionEffects(), p.enchantments()))) {
+                    player.sendSystemMessage(Component.literal("§cThis world already has "
+                            + MobPresetManager.MAX_PRESETS + " mob presets. Delete one to save a new one."));
+                }
+            }
+            ServerPlayNetworking.send(player, MobPresetsPayload.fromServer());
         }));
 
         ServerPlayNetworking.registerGlobalReceiver(ArenaPasteWavePayload.TYPE, (payload, context) -> context.server().execute(() -> {

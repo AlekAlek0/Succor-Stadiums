@@ -170,6 +170,11 @@ public class MobArenaScreen extends Screen {
         }
     }
 
+    /** The server sent a new mob preset list: redraw the Add Mob form so its Loadout presets section shows it. */
+    public void presetsChanged() {
+        if (detailView == DetailView.ADD_MOB && dialog == Dialog.NONE) rebuildWidgets();
+    }
+
     public void receiveData(ArenaDataPayload payload) {
         this.arenas = new ArrayList<>(payload.arenas());
         ArenaRadiusRenderer.onArenaData(payload);
