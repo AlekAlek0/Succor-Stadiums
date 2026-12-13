@@ -40,11 +40,11 @@ import java.util.Set;
 
 /**
  * The Mob Arena manager: a sidebar listing every arena, and a detail panel for the selected one.
- *
+ * <p>
  * The detail panel's overview (header, live progress, Waves / Rewards / Participation tabs) is drawn
  * here. The editors it opens (arena form, wave editor, add mob, reward editor, player picker) live in
  * their own classes and are shown in the same panel.
- *
+ * <p>
  * How Minecraft screens work, in short: {@link #rebuildWidgets()} creates the clickable widgets
  * (buttons, text boxes) for the current state, and {@link #extractRenderState} runs every frame to
  * draw everything else. Whenever the state changes we rebuild the widgets.
@@ -184,7 +184,7 @@ public class MobArenaScreen extends Screen {
         }
         if (selectedArena >= 0) {
             int waves = arenas.get(selectedArena).waves().size();
-            waveScroll = Math.min(waveScroll, Math.max(0, waves - visibleWaveRows()));
+            waveScroll = Math.clamp(waves - visibleWaveRows(), 0, waveScroll);
         }
 
         // Don't rebuild under the user's hands: it would reset the New Wave fields or cancel a drag
@@ -722,7 +722,6 @@ public class MobArenaScreen extends Screen {
         return Math.clamp(slot, 0, a.waves().size() - 1);
     }
 
-    /** Wave index under the mouse in the waves list, or -1. */
     /** Top of the first reward row on the Rewards / Participation tabs (below the one-line "about" text). */
     private int rewardListTop(ArenaDataPayload.ArenaEntry a) { return listTop(a) + 2 + 16; }
 
@@ -1043,7 +1042,7 @@ public class MobArenaScreen extends Screen {
     // ── Rendering ────────────────────────────────────────────────────────────
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
+    public void extractRenderState(@NonNull GuiGraphicsExtractor g, int mx, int my, float delta) {
         // While a right-click menu is open, everything under it acts as if the mouse were away:
         // no hover highlights or tooltips peeking out from behind the menu
         int menuMx = mx, menuMy = my;
@@ -1293,7 +1292,7 @@ public class MobArenaScreen extends Screen {
         // While dragging, the other rows close up around a gap where the wave will land
         List<Integer> order = new ArrayList<>();
         for (int i = 0; i < waves.size(); i++) order.add(i);
-        int gap = -1;
+        int gap;
         if (dragWave >= 0 && dragWave < waves.size()) {
             gap = dropIndex(a);
             order.remove(Integer.valueOf(dragWave));

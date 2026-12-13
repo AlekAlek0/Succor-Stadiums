@@ -31,10 +31,9 @@ public class SuggestionManager {
         this.maxVisibleSuggestions = maxVisibleSuggestions;
     }
 
-    public void filterSuggestions(String text) {
+    public void filterSuggestions(String textToFilter) {
         selectedSuggestion = 0;
         suggestionScrollOffset = 0;
-        String textToFilter = text;
 
         if (textToFilter.isEmpty()) {
             filteredSuggestions = new ArrayList<>();
@@ -77,9 +76,8 @@ public class SuggestionManager {
     }
 
     public void scrollSuggestions(double vertical) {
-        suggestionScrollOffset = (int) Math.max(0,
-                Math.min(suggestionScrollOffset - vertical,
-                        filteredSuggestions.size() - maxVisibleSuggestions));
+        suggestionScrollOffset = (int) Math.clamp(suggestionScrollOffset - vertical, 0,
+                Math.max(0, filteredSuggestions.size() - maxVisibleSuggestions)); // max(0, ...): clamp throws if max < min (short lists)
     }
 
     public void selectNextSuggestion() {

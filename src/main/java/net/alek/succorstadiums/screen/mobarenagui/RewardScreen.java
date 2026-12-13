@@ -32,7 +32,7 @@ import java.util.stream.Collectors;
 
 /**
  * The reward editor, used for arena rewards, participation rewards and wave rewards.
- *
+ * <p>
  * The top lists the rewards already set, each with a remove button. The bottom is an "Add a reward"
  * row: pick Item, XP or Advancement, fill in the fields and press Add (or Enter). Nothing is sent
  * to the server until Save Rewards, so Cancel throws away every change.
@@ -476,7 +476,7 @@ public class RewardScreen {
         }
     }
 
-    /** How a reward looks in a list: icon, title and a grey second line. */
+    /** How a reward looks in a list: icon, title and a gray second line. */
     public record RewardView(ItemStack icon, String title, String sub) {}
 
     public static RewardView view(@Nullable String itemId, String count, boolean xp, boolean levels, @Nullable String advancementId) {

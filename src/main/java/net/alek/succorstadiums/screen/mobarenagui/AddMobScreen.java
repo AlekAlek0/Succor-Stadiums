@@ -36,11 +36,11 @@ import static net.alek.succorstadiums.SuccorStadiums.MOD_ID;
 /**
  * The Add / Edit Mob form (board 3 of the mockup): Basics, Equipment, collapsible Potion effects,
  * Enchantments and Riding sections on the left, and a live preview on the right.
- *
+ * <p>
  * The owning MobArenaScreen calls {@link #buildWidgets} from rebuildWidgets(), {@link #render}
  * before the widgets are drawn, {@link #renderDropdown} after them (so the suggestion list sits on
  * top), and forwards key, click and scroll events while this form is open.
- *
+ * <p>
  * Everything typed is kept in plain String fields (savedMobType, savedMainHand, ...), not only in
  * the text boxes, because the screen throws its widgets away and makes new ones on every rebuild.
  */
@@ -82,7 +82,7 @@ public class AddMobScreen {
     private String savedMobVariant = "";
     private String validationError = "";
 
-    /** Main hand, off hand, helmet, chestplate, leggings, boots. */
+    /** Main hand, offhand, helmet, chestplate, leggings, boots. */
     private final String[] savedEquip = {"", "", "", "", "", ""};
     private String savedRidingMob = "";
 

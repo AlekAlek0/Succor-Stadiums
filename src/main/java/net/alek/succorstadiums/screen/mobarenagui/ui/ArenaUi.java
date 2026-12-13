@@ -162,7 +162,7 @@ public final class ArenaUi {
     }
 
     /**
-     * The header every editor shares: a grey breadcrumb ("Spider Den › ") followed by a bold title,
+     * The header every editor shares: a gray breadcrumb ("Spider Den › ") followed by a bold title,
      * starting at titleX (just right of the editor's back button), and a divider under it.
      */
     public static void editorHeader(GuiGraphicsExtractor g, Font font, Theme t, int dx, int dw, int top,

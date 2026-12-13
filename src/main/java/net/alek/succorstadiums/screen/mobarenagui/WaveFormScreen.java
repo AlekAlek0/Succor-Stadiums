@@ -26,7 +26,7 @@ import java.util.function.Consumer;
 /**
  * The wave editor (board 2 of the mockup): the wave's name, delay and rewards, and a card for
  * each mob in it with a count stepper and edit / duplicate / remove buttons.
- *
+ * <p>
  * The editor works on a draft: its own copy of the wave's name, delay, mobs and rewards. Every
  * change (the stepper, remove, Add / Edit Mob, paste, wave rewards) only changes the draft.
  * Save Wave sends the whole draft to the server at once; Back / Cancel throws it away.
