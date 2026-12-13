@@ -29,6 +29,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -101,6 +102,10 @@ public class MobArenaScreen extends Screen {
 
     private boolean showPlayerPicker = false;
 
+    // True while Enter is held down. A held key repeats, so without this, holding Enter on
+    // "Delete arena…" in a right-click menu would open the dialog and then confirm it too.
+    private boolean enterHeld = false;
+
     private ArenaDataPayload.@Nullable MobEntry editingMobOriginal = null;
 
     private List<ArenaDataPayload.RewardEntry> pendingArenaRewards = new ArrayList<>();
@@ -147,6 +152,7 @@ public class MobArenaScreen extends Screen {
 
     @Override
     protected void init() {
+        enterHeld = false; // an Enter released while the screen was closed never reached keyReleased
         ClientPlayNetworking.send(ArenaActionPayload.requestData());
         rebuildWidgets();
     }
@@ -273,6 +279,25 @@ public class MobArenaScreen extends Screen {
         boolean header() { return arenaIdx < 0; }
     }
 
+    /**
+     * What Tab completes the sidebar search to: the first arena or group name, A to Z, that starts
+     * with what was typed (ignoring case). Null when nothing does or the name is already typed in full.
+     */
+    private @Nullable String searchCompletion(String typed) {
+        if (typed.isEmpty()) return null;
+        String lower = typed.toLowerCase(Locale.ROOT);
+        List<String> names = new ArrayList<>();
+        for (ArenaDataPayload.ArenaEntry a : arenas) {
+            names.add(a.name());
+            if (a.group() != null && !a.group().isBlank()) names.add(a.group());
+        }
+        names.sort(String.CASE_INSENSITIVE_ORDER);
+        for (String n : names) {
+            if (n.length() > typed.length() && n.toLowerCase(Locale.ROOT).startsWith(lower)) return n;
+        }
+        return null;
+    }
+
     private List<SideRow> sidebarRows() {
         String q = search.trim().toLowerCase(Locale.ROOT);
         Map<String, List<Integer>> byGroup = new LinkedHashMap<>();
@@ -372,6 +397,9 @@ public class MobArenaScreen extends Screen {
             searchBox.setResponder(text -> {
                 search = text;
                 arenaScroll = 0;
+                // Gray ghost text showing what Tab would complete to
+                String done = searchCompletion(text);
+                searchBox.setSuggestion(done == null ? null : done.substring(text.length()));
                 rebuildWidgets();
             });
         }
@@ -567,20 +595,26 @@ public class MobArenaScreen extends Screen {
         if (a == null) { dialog = Dialog.NONE; rebuildWidgets(); return; }
         int x = dialogX(DELETE_W), y = dialogY(DELETE_H);
         int by = y + DELETE_H - 24;
-        boolean wave = dialog == Dialog.DELETE_WAVE;
 
-        addRenderableWidget(FlatButton.of(x + DELETE_W - 10 - 60, by, 60, BTN_H, "Delete", Icon.TRASH, Style.DANGER, () -> {
-            if (wave) {
+        addRenderableWidget(FlatButton.of(x + DELETE_W - 10 - 60, by, 60, BTN_H, "Delete", Icon.TRASH, Style.DANGER,
+                this::confirmDelete));
+        addRenderableWidget(FlatButton.of(x + DELETE_W - 10 - 60 - 4 - 56, by, 56, BTN_H, "Cancel", null, Style.NORMAL,
+                this::closeDialog));
+    }
+
+    /** The Delete button of the Delete arena / Delete wave dialog (also Enter). */
+    private void confirmDelete() {
+        ArenaDataPayload.ArenaEntry a = arena();
+        if (a != null) {
+            if (dialog == Dialog.DELETE_WAVE) {
                 ClientPlayNetworking.send(ArenaActionPayload.removeWave(a.name(), pendingDeleteWave));
             } else {
                 ClientPlayNetworking.send(ArenaActionPayload.removeArena(a.name()));
                 selectedArena = -1;
                 selectedArenaName = null;
             }
-            closeDialog();
-        }));
-        addRenderableWidget(FlatButton.of(x + DELETE_W - 10 - 60 - 4 - 56, by, 56, BTN_H, "Cancel", null, Style.NORMAL,
-                this::closeDialog));
+        }
+        closeDialog();
     }
 
     /** "Discard changes?": shown by goBack() when the editor being left has unsaved changes. */
@@ -589,16 +623,20 @@ public class MobArenaScreen extends Screen {
         int by = y + DELETE_H - 24;
         int discardW = FlatButton.fitWidth(font, "Discard", Icon.TRASH);
         int keepW = FlatButton.fitWidth(font, "Keep editing", null);
-        addRenderableWidget(FlatButton.of(x + DELETE_W - 10 - discardW, by, discardW, BTN_H, "Discard", Icon.TRASH, Style.DANGER, () -> {
-            Runnable leave = afterDiscard;
-            afterDiscard = null;
-            dialog = Dialog.NONE;
-            setFocused(null);
-            if (leave != null) leave.run();
-            else leaveEditor();
-        }));
+        addRenderableWidget(FlatButton.of(x + DELETE_W - 10 - discardW, by, discardW, BTN_H, "Discard", Icon.TRASH, Style.DANGER,
+                this::confirmDiscard));
         addRenderableWidget(FlatButton.of(x + DELETE_W - 10 - discardW - 4 - keepW, by, keepW, BTN_H, "Keep editing", null,
                 Style.NORMAL, this::closeDialog));
+    }
+
+    /** The Discard button of the Discard changes? dialog (also Enter). */
+    private void confirmDiscard() {
+        Runnable leave = afterDiscard;
+        afterDiscard = null;
+        dialog = Dialog.NONE;
+        setFocused(null);
+        if (leave != null) leave.run();
+        else leaveEditor();
     }
 
     private void closeDialog() {
@@ -1449,6 +1487,7 @@ public class MobArenaScreen extends Screen {
             ArenaUi.dialog(g, font, t, guiLeft(), guiTop(), guiWidth(), guiHeight(), x, y, DELETE_W, DELETE_H, "Discard changes?");
             g.textWithWordWrap(font, Component.literal("You have unsaved changes. Leave and lose them?"),
                     x + 10, y + 32, DELETE_W - 20, t.text.getRGB(), false);
+            enterHint(g, t, x, y);
             return;
         }
 
@@ -1481,6 +1520,12 @@ public class MobArenaScreen extends Screen {
         }
         ArenaUi.dialog(g, font, t, guiLeft(), guiTop(), guiWidth(), guiHeight(), x, y, DELETE_W, DELETE_H, title);
         g.textWithWordWrap(font, Component.literal(message), x + 10, y + 32, DELETE_W - 20, t.text.getRGB(), false);
+        enterHint(g, t, x, y);
+    }
+
+    /** Gray "Enter confirms" left of a Delete / Discard dialog's buttons (see keyPressed). */
+    private void enterHint(GuiGraphicsExtractor g, Theme t, int x, int y) {
+        g.text(font, "Enter confirms", x + 10, y + DELETE_H - 24 + 4, t.subtext.getRGB(), false);
     }
 
     private void renderEditor(GuiGraphicsExtractor g, Theme t) {
@@ -1525,7 +1570,17 @@ public class MobArenaScreen extends Screen {
     // ── Input ────────────────────────────────────────────────────────────────
 
     @Override
+    public boolean keyReleased(@NonNull KeyEvent event) {
+        if (event.isConfirmation()) enterHeld = false;
+        return super.keyReleased(event);
+    }
+
+    @Override
     public boolean keyPressed(@NonNull KeyEvent event) {
+        // A fresh Enter press, not a repeat from holding it down (see enterHeld)
+        boolean freshEnter = event.isConfirmation() && !enterHeld;
+        if (event.isConfirmation()) enterHeld = true;
+
         // An open right-click menu gets every key first: arrows move, Enter picks, Escape closes it
         if (contextMenu != null) {
             ContextMenu menu = contextMenu;
@@ -1540,6 +1595,21 @@ public class MobArenaScreen extends Screen {
             if (typing && getFocused() == searchBox) { setFocused(null); return true; }
             if (goBack()) return true;
             return super.keyPressed(event);
+        }
+
+        // Enter accepts a confirmation dialog (Delete, Discard), like clicking its red button
+        if (dialog == Dialog.DELETE_ARENA || dialog == Dialog.DELETE_WAVE) {
+            if (freshEnter) { confirmDelete(); return true; }
+        } else if (dialog == Dialog.DISCARD_CHANGES) {
+            if (freshEnter) { confirmDiscard(); return true; }
+        }
+        if (dialog != Dialog.NONE && dialog != Dialog.NEW_WAVE && event.isConfirmation()) return true; // held Enter: ignore
+
+        // Tab in the sidebar search completes an arena or group name (the gray ghost text);
+        // with nothing to complete it falls through and moves focus as usual
+        if (typing && getFocused() == searchBox && event.key() == GLFW.GLFW_KEY_TAB && !event.hasShiftDown()) {
+            String done = searchCompletion(searchBox.getValue());
+            if (done != null) { searchBox.setValue(done); return true; }
         }
 
         if (dialog == Dialog.NEW_WAVE && event.isConfirmation()) {
