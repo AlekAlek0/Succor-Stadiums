@@ -1,6 +1,5 @@
 package net.alek.succorstadiums.screen.mobarenagui.ui;
 
-import net.alek.succorstadiums.config.SuccorStadiumsConfigScreen;
 import net.alek.succorstadiums.config.Theme;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -25,9 +24,9 @@ public final class ArenaUi {
     public static final int WHITE = 0xFFFFFFFF;
     public static final int BLACK = 0xFF000000;
 
-    /** The theme picked in the mod's config screen. */
+    /** The GUI's colors. Always Dark for now; theme choice will come back as a config option later. */
     public static Theme theme() {
-        return SuccorStadiumsConfigScreen.getConfig().mobArenaTheme;
+        return Theme.DARK;
     }
 
     // ── Color math ───────────────────────────────────────────────────────────

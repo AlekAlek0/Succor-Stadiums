@@ -53,7 +53,7 @@ public class MobViewScreen {
             if (i % 2 == 0) {
                 int rowHeight = computeMobEntryHeight(mob);
                 g.fill(dx, currentY, dx + dw, currentY + rowHeight,
-                        theme != Theme.LIGHT ? 0x15FFFFFF : 0x11000000);
+                        !theme.light ? 0x15FFFFFF : 0x11000000);
             }
 
             String mobDisplay = mob.count() + "x  " + formatIdentifierForDisplay(mob.mobType());

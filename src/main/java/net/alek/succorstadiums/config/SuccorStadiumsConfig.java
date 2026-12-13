@@ -5,8 +5,6 @@ public class SuccorStadiumsConfig {
 
     // ── General Category ──────────────────────────────────────────────────
 
-    public Theme mobArenaTheme = Theme.DARK;   // color theme of the Mob Arena GUI
-
     public MagicIndicatorMode magicIndicatorMode = MagicIndicatorMode.CROSSHAIR;   // where the magic indicator is shown (crosshair by default)
 
     // ── Pouch Auto Deposit Category ──────────────────────────────────────────────────
