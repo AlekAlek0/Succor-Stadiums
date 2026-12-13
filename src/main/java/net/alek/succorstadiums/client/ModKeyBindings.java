@@ -51,7 +51,7 @@ public class ModKeyBindings {
                 new KeyMapping(
                         "key.succorstadiums.coin.pouch_transfer_modifier",
                         InputConstants.Type.KEYSYM,
-                        GLFW.GLFW_KEY_LEFT_CONTROL,
+                        GLFW.GLFW_KEY_LEFT_ALT,
                         CATEGORY
                 )
         );
