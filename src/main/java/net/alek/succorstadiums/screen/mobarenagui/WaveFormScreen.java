@@ -342,7 +342,7 @@ public class WaveFormScreen {
 
     public void render(GuiGraphicsExtractor g, Font font, Theme t,
                        int dx, int dw, int guiTop, int guiHeight,
-                       ArenaDataPayload.ArenaEntry arena, ArenaDataPayload.WaveEntry wave) {
+                       ArenaDataPayload.ArenaEntry arena, ArenaDataPayload.WaveEntry wave, int hoveredMob) {
         int left = dx + PAD;
         int right = dx + dw - PAD;
 
@@ -384,7 +384,7 @@ public class WaveFormScreen {
             g.centeredText(font, "Add one with Add Mob.", dx + dw / 2, cy + 14, t.subtext.getRGB());
         }
         for (int i = mobScroll; i < Math.min(mobs.size(), mobScroll + visible); i++) {
-            drawMobCard(g, font, t, mobs.get(i), left, top + (i - mobScroll) * PITCH, rowW);
+            drawMobCard(g, font, t, mobs.get(i), left, top + (i - mobScroll) * PITCH, rowW, i == hoveredMob);
         }
         ArenaUi.scrollbar(g, t, left + rowW + 2, top, visible * PITCH - ROW_GAP, mobs.size(), visible, mobScroll);
 
@@ -397,14 +397,16 @@ public class WaveFormScreen {
         } else if (hasUnsavedChanges()) {
             ArenaUi.unsavedNote(g, font, t, left, fy + 4);
         } else {
-            g.text(font, ArenaUi.truncate(font, "Shift-click − / + to change by 5, Ctrl-click by 10 · Right-click a mob for more", textMax),
+            g.text(font, ArenaUi.truncate(font, "Click a mob to edit it · Shift-click − / + to change by 5, Ctrl-click by 10 · Right-click a mob for more", textMax),
                     left, fy + 4, t.subtext.getRGB(), false);
         }
     }
 
     private void drawMobCard(GuiGraphicsExtractor g, Font font, Theme t, ArenaDataPayload.MobEntry mob,
-                             int x, int y, int w) {
-        ArenaUi.box(g, x, y, w, ROW_H, ArenaUi.mix(t.panel.getRGB(), t.bg.getRGB(), 0.5f), ArenaUi.divider(t));
+                             int x, int y, int w, boolean hot) {
+        // Lit up under the mouse, like wave rows: clicking the card opens Edit Mob
+        int base = ArenaUi.mix(t.panel.getRGB(), t.bg.getRGB(), 0.5f);
+        ArenaUi.box(g, x, y, w, ROW_H, hot ? ArenaUi.hover(t, base) : base, hot ? t.border.getRGB() : ArenaUi.divider(t));
 
         // Spawn egg in a little square
         ArenaUi.box(g, x + 5, y + 5, 20, 20, ArenaUi.field(t), ArenaUi.divider(t));

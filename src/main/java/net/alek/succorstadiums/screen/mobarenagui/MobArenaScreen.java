@@ -123,6 +123,7 @@ public class MobArenaScreen extends Screen {
     private @Nullable ContextMenu contextMenu = null;
     private int menuWave = -1; // wave the menu was opened on, kept highlighted while the menu is open
     private int menuReward = -1; // same for a reward row on the Rewards / Participation tabs
+    private int menuMob = -1; // same for a mob card in the wave editor
 
     // Sidebar
     private static final String UNGROUPED_LABEL = "Ungrouped";
@@ -1106,7 +1107,7 @@ public class MobArenaScreen extends Screen {
         } else if (detailView == DetailView.OVERVIEW) {
             chipTooltip = renderOverview(g, t, mx, my);
         } else {
-            renderEditor(g, t);
+            renderEditor(g, t, mx, my);
         }
 
         if (dialog != Dialog.NONE) renderDialog(g, t);
@@ -1528,7 +1529,7 @@ public class MobArenaScreen extends Screen {
         g.text(font, "Enter confirms", x + 10, y + DELETE_H - 24 + 4, t.subtext.getRGB(), false);
     }
 
-    private void renderEditor(GuiGraphicsExtractor g, Theme t) {
+    private void renderEditor(GuiGraphicsExtractor g, Theme t, int mx, int my) {
         int dx = detailX(), dt = guiTop(), dw = detailW();
         ArenaDataPayload.ArenaEntry a = arena();
         switch (detailView) {
@@ -1553,7 +1554,10 @@ public class MobArenaScreen extends Screen {
             }
             case EDIT_WAVE -> {
                 ArenaDataPayload.WaveEntry wave = selectedWaveEntry();
-                if (a != null && wave != null) waveFormScreen.render(g, font, t, dx, dw, guiTop(), guiHeight(), a, wave);
+                // The mob card to light up: the right-clicked one while its menu is open, else the one under the mouse
+                int hotMob = contextMenu != null ? menuMob
+                        : dialog == Dialog.NONE ? waveFormScreen.mobAt(mx, my, dx, dw, guiTop(), guiHeight()) : -1;
+                if (a != null && wave != null) waveFormScreen.render(g, font, t, dx, dw, guiTop(), guiHeight(), a, wave, hotMob);
             }
             case ADD_MOB -> {
                 ArenaDataPayload.WaveEntry wave = selectedWaveEntry();
@@ -1695,6 +1699,18 @@ public class MobArenaScreen extends Screen {
                 return true;
             }
         }
+
+        // Clicking a mob card in the wave editor opens Edit Mob, like its pencil button.
+        // The card's own buttons are widgets, so super.mouseClicked above already took those clicks.
+        ArenaDataPayload.WaveEntry editing = selectedWaveEntry();
+        if (a != null && editing != null && !showPlayerPicker && detailView == DetailView.EDIT_WAVE) {
+            int idx = waveFormScreen.mobAt(mx, my, detailX(), detailW(), guiTop(), guiHeight());
+            if (idx >= 0) {
+                AbstractWidget.playButtonClickSound(Minecraft.getInstance().getSoundManager());
+                waveEditorActions(a, editing).editMob(waveFormScreen.mobs().get(idx));
+                return true;
+            }
+        }
         return false;
     }
 
@@ -1797,6 +1813,7 @@ public class MobArenaScreen extends Screen {
         contextMenu = null;
         menuWave = -1;
         menuReward = -1;
+        menuMob = -1;
         rewardScreen.clearMenuRow();
     }
 
@@ -2092,6 +2109,7 @@ public class MobArenaScreen extends Screen {
                     .separator()
                     .item("Wave rewards", Icon.GIFT, actions::editRewards);
         }
+        menuMob = idx; // keep the right-clicked mob card lit while the menu is open
         ArenaDataPayload.MobEntry mob = waveFormScreen.mobs().get(idx);
         return ContextMenu.builder()
                 .item("Edit mob", Icon.PENCIL, () -> actions.editMob(mob))
