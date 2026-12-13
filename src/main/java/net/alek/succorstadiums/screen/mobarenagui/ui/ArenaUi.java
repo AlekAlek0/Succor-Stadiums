@@ -7,11 +7,14 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SpawnEggItem;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
+
+import static net.alek.succorstadiums.SuccorStadiums.MOD_ID;
 
 /**
  * Shared colors and drawing helpers for the Mob Arena GUI, so every screen looks the same
@@ -267,6 +270,26 @@ public final class ArenaUi {
         } catch (Exception e) {
             return false;
         }
+    }
+
+    /**
+     * The label for a mob's size setting: "Small" / "Medium" / "Large" for slimes, "Baby" / "Adult"
+     * for zombie-like mobs, or empty when it has none. (size: 1, 2, 4 for slimes; -1 baby, 0 adult.)
+     */
+    public static String variantName(String mobType, @Nullable Integer size) {
+        if (size == null) return "";
+        boolean isSlime = mobType.equals("minecraft:slime") || mobType.equals(MOD_ID + ":banana_slime");
+        boolean isZombieLike = mobType.equals("minecraft:zombie") || mobType.equals("minecraft:zombie_villager")
+                || mobType.equals(MOD_ID + ":farmbie") || mobType.equals(MOD_ID + ":farmbie_blue");
+        if (isSlime) {
+            if (size == 1) return "Small";
+            if (size == 2) return "Medium";
+            if (size == 4) return "Large";
+        } else if (isZombieLike) {
+            if (size == -1) return "Baby";
+            if (size == 0) return "Adult";
+        }
+        return "";
     }
 
     /** The mob's in-game name ("Cave Spider"), falling back to a tidied-up ID. */

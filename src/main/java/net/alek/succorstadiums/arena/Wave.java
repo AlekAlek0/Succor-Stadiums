@@ -75,35 +75,6 @@ public class Wave {
         }
     }
 
-    // Mutator method to remove a mob from a wave
-    public void removeMob(String mobType, int count, Integer size, String ridingMob,
-                          String mainHandItem, String offHandItem, List<String> armorItems,
-                          String potionEffects, String enchantments) {
-
-        // For each wave mob in the wave mobs list if mob matches then
-        for (WaveMob mob : mobs) {
-            if (mob.matches(mobType, size, ridingMob,
-                    mainHandItem, offHandItem, armorItems,
-                    potionEffects, enchantments
-            )) {
-
-                // Get the available mobs, the count to remove and the new count after we remove
-                int available = mob.getCount();
-                int toRemove = count == -1 ? available : Math.min(count, available);
-                int newCount = available - toRemove;
-
-                // If the new count is greater than or equal to 0 remove mob from wave mob list
-                if (newCount <= 0) {
-                    mobs.remove(mob);
-                } else {
-                    // Else set the mob count in the list to the new count
-                    mob.setCount(newCount);
-                }
-                return;
-            }
-        }
-    }
-
     // Mutator method to replace every mob in a wave (Save Wave in the arena GUI).
     // Goes through addMob so identical mobs still merge into one entry, like they always have.
     public void setMobs(List<WaveMob> newMobs) {
@@ -114,11 +85,6 @@ public class Wave {
                     m.getMainHandItem(), m.getOffHandItem(), m.getArmorItems(),
                     m.getPotionEffects(), m.getEnchantments());
         }
-    }
-
-    // Accessor method to get total mob count in a wave
-    public int getTotalMobCount() {
-        return mobs.stream().mapToInt(WaveMob::getCount).sum();
     }
 
     // Accessor method to get rewards in a wave

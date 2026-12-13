@@ -162,11 +162,6 @@ public class ArenaPacketHandler {
                 }
                 sendData(player);
             }
-            case ADD_WAVE -> {
-                MobArena arena = MobArenaManager.getArena(p.arenaName());
-                if (arena != null) { arena.addWave(); MobArenaManager.save(); }
-                sendData(player);
-            }
             case REMOVE_WAVE -> {
                 MobArena arena = MobArenaManager.getArena(p.arenaName());
                 if (arena != null) { arena.removeWave(p.waveNumber()); MobArenaManager.save(); }
@@ -195,60 +190,6 @@ public class ArenaPacketHandler {
                     Integer delay = p.delay() < 0 ? null : p.delay();
                     arena.addWave(name.isEmpty() ? null : name, delay);
                     MobArenaManager.save();
-                }
-                sendData(player);
-            }
-            case RENAME_WAVE -> {
-                MobArena arena = MobArenaManager.getArena(p.arenaName());
-                if (arena != null) {
-                    String name = p.newName().trim();
-                    arena.renameWave(p.waveNumber(), name.isEmpty() ? null : name);
-                    MobArenaManager.save();
-                }
-                sendData(player);
-            }
-            case SET_WAVE_DELAY -> {
-                MobArena arena = MobArenaManager.getArena(p.arenaName());
-                if (arena != null) {
-                    arena.setWaveDelay(p.waveNumber(), p.delay() < 0 ? null : p.delay());
-                    MobArenaManager.save();
-                }
-                sendData(player);
-            }
-            case ADD_MOB -> {
-                MobArena arena = MobArenaManager.getArena(p.arenaName());
-                if (arena != null) {
-                    Wave wave = arena.getWave(p.waveNumber());
-                    if (wave != null) {
-                        wave.addMob(
-                                p.mobType(), p.count(), p.size(),
-                                p.ridingMob(), p.mainHandItem(), p.offHandItem(), p.armorItems(),
-                                p.potionEffects() == null || p.potionEffects().isEmpty() ? null : p.potionEffects(),
-                                p.enchantments() == null || p.enchantments().isEmpty()  ? null : p.enchantments()
-                        );
-                        MobArenaManager.save();
-                    }
-                }
-                sendData(player);
-            }
-            case REMOVE_MOB -> {
-                MobArena arena = MobArenaManager.getArena(p.arenaName());
-                if (arena != null) {
-                    Wave wave = arena.getWave(p.waveNumber());
-                    if (wave != null) {
-                        wave.removeMob(
-                                p.mobType(),
-                                p.count(),
-                                p.size(),
-                                p.ridingMob(),
-                                p.mainHandItem(),
-                                p.offHandItem(),
-                                p.armorItems(),
-                                p.potionEffects(),
-                                p.enchantments()
-                        );
-                        MobArenaManager.save();
-                    }
                 }
                 sendData(player);
             }

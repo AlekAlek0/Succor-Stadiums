@@ -418,7 +418,7 @@ public class WaveFormScreen {
         // Name and variant
         String name = ArenaUi.truncate(font, ArenaUi.mobName(mob.mobType()), textEnd - textX - 40);
         g.text(font, Component.literal(name).withStyle(ChatFormatting.BOLD), textX, y + 5, t.header.getRGB(), false);
-        String variant = MobViewScreen.variantDisplayFor(mob);
+        String variant = ArenaUi.variantName(mob.mobType(), mob.size());
         if (!variant.isEmpty()) {
             int vx = textX + font.width(Component.literal(name).withStyle(ChatFormatting.BOLD)) + 5;
             ArenaUi.chip(g, font, t, vx, y + 3, variant);

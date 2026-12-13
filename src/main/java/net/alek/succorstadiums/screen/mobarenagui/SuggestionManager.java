@@ -17,35 +17,24 @@ public class SuggestionManager {
     private int selectedSuggestion = 0;
     private int suggestionScrollOffset = 0;
     private final int maxVisibleSuggestions;
-    private final int dropdownYOffset;
-    private final boolean isCommaSeparated;
 
-    public SuggestionManager(EditBox editBox, Registry<?> registry, int maxVisibleSuggestions, int dropdownYOffset, boolean isCommaSeparated) {
+    public SuggestionManager(EditBox editBox, Registry<?> registry, int maxVisibleSuggestions) {
         this(editBox,
                 registry.keySet().stream().map(Identifier::toString).sorted().collect(Collectors.toList()),
-                maxVisibleSuggestions, dropdownYOffset, isCommaSeparated);
+                maxVisibleSuggestions);
     }
 
     // For suggestion sources that aren't a registry like advancement IDs sent from the server
-    public SuggestionManager(EditBox editBox, Collection<String> suggestions, int maxVisibleSuggestions, int dropdownYOffset, boolean isCommaSeparated) {
+    public SuggestionManager(EditBox editBox, Collection<String> suggestions, int maxVisibleSuggestions) {
         this.editBox = editBox;
         this.allSuggestions = suggestions.stream().sorted().collect(Collectors.toList());
         this.maxVisibleSuggestions = maxVisibleSuggestions;
-        this.dropdownYOffset = dropdownYOffset;
-        this.isCommaSeparated = isCommaSeparated;
     }
 
     public void filterSuggestions(String text) {
         selectedSuggestion = 0;
         suggestionScrollOffset = 0;
         String textToFilter = text;
-
-        if (isCommaSeparated) {
-            int lastComma = text.lastIndexOf(',');
-            if (lastComma != -1) {
-                textToFilter = text.substring(lastComma + 1).trim();
-            }
-        }
 
         if (textToFilter.isEmpty()) {
             filteredSuggestions = new ArrayList<>();
@@ -71,18 +60,7 @@ public class SuggestionManager {
 
     public void applySuggestion() {
         if (selectedSuggestion >= 0 && selectedSuggestion < filteredSuggestions.size()) {
-            String suggestion = filteredSuggestions.get(selectedSuggestion);
-            if (isCommaSeparated) {
-                String currentText = editBox.getValue();
-                int lastComma = currentText.lastIndexOf(',');
-                String prefix = "";
-                if (lastComma != -1) {
-                    prefix = currentText.substring(0, lastComma + 1).trim();
-                }
-                editBox.setValue(prefix + (prefix.isEmpty() || currentText.endsWith(",") ? "" : ", ") + suggestion);
-            } else {
-                editBox.setValue(suggestion);
-            }
+            editBox.setValue(filteredSuggestions.get(selectedSuggestion));
             editBox.setSuggestion(null);
             filteredSuggestions = new ArrayList<>();
             selectedSuggestion = 0;
@@ -93,16 +71,7 @@ public class SuggestionManager {
     public void updateSuggestionSuffix() {
         if (!filteredSuggestions.isEmpty()) {
             String selected = filteredSuggestions.get(selectedSuggestion);
-            String typed = editBox.getValue();
-            String textToCompare = typed;
-
-            if (isCommaSeparated) {
-                int lastComma = typed.lastIndexOf(',');
-                if (lastComma != -1) {
-                    textToCompare = typed.substring(lastComma + 1).trim();
-                }
-            }
-
+            String textToCompare = editBox.getValue();
             editBox.setSuggestion(selected.startsWith(textToCompare) ? selected.substring(textToCompare.length()) : null);
         }
     }
@@ -131,18 +100,6 @@ public class SuggestionManager {
 
     public EditBox getEditBox() {
         return editBox;
-    }
-
-    public int getDropdownX() {
-        return editBox.getX();
-    }
-
-    public int getDropdownY() {
-        return editBox.getY() + dropdownYOffset;
-    }
-
-    public int getDropdownWidth() {
-        return editBox.getWidth();
     }
 
     public int getVisibleSuggestionsCount() {

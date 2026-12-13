@@ -199,7 +199,7 @@ public class RewardScreen {
     }
 
     private SuggestionManager suggestions(ThemedField field, Collection<String> options) {
-        SuggestionManager m = new SuggestionManager(field, options, MAX_VISIBLE_SUGGESTIONS, 0, false);
+        SuggestionManager m = new SuggestionManager(field, options, MAX_VISIBLE_SUGGESTIONS);
         managers.add(m);
         return m;
     }

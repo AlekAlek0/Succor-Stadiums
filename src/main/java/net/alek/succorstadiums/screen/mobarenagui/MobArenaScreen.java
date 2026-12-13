@@ -101,7 +101,6 @@ public class MobArenaScreen extends Screen {
 
     private boolean showPlayerPicker = false;
 
-    private boolean addMobFromEditWave = false;
     private ArenaDataPayload.@Nullable MobEntry editingMobOriginal = null;
 
     private List<ArenaDataPayload.RewardEntry> pendingArenaRewards = new ArrayList<>();
@@ -926,7 +925,6 @@ public class MobArenaScreen extends Screen {
     }
 
     private void openAddMob() {
-        addMobFromEditWave = true;
         detailView = DetailView.ADD_MOB;
         setFocused(null);
         rebuildWidgets();
@@ -954,30 +952,15 @@ public class MobArenaScreen extends Screen {
         addMobScreen.buildWidgets(this::addRenderableWidget, font,
                 detailX(), detailW(), guiTop(), guiHeight(), selectedWave,
                 (mobType, count, size, ridingMob, mainHandItem, offHandItem, armorItems, potionEffects, enchantments) -> {
-                    if (addMobFromEditWave) {
-                        // Opened from the wave editor: the mob goes into its draft, saved with Save Wave
-                        ArenaDataPayload.MobEntry mob = new ArenaDataPayload.MobEntry(mobType, count, size,
-                                blankToNull(ridingMob), blankToNull(mainHandItem), blankToNull(offHandItem),
-                                armorItems == null ? List.of() : armorItems,
-                                blankToNull(potionEffects), blankToNull(enchantments));
-                        if (editingMobOriginal != null) waveFormScreen.replaceMob(editingMobOriginal, mob);
-                        else waveFormScreen.addMob(mob);
-                        editingMobOriginal = null;
-                        detailView = DetailView.EDIT_WAVE;
-                        rebuildWidgets();
-                        return;
-                    }
-                    if (editingMobOriginal != null) {
-                        ArenaDataPayload.MobEntry o = editingMobOriginal;
-                        ClientPlayNetworking.send(ArenaActionPayload.removeMob(
-                                a.name(), selectedWave, o.mobType(), o.count(), o.size(), o.ridingMob(),
-                                o.mainHandItem(), o.offHandItem(), o.armorItems(), o.potionEffects(), o.enchantments()));
-                    }
-                    ClientPlayNetworking.send(ArenaActionPayload.addMob(
-                            a.name(), selectedWave, mobType, count, size, ridingMob,
-                            mainHandItem, offHandItem, armorItems, potionEffects, enchantments));
+                    // Add Mob is always opened from the wave editor: the mob goes into its draft, saved with Save Wave
+                    ArenaDataPayload.MobEntry mob = new ArenaDataPayload.MobEntry(mobType, count, size,
+                            blankToNull(ridingMob), blankToNull(mainHandItem), blankToNull(offHandItem),
+                            armorItems == null ? List.of() : armorItems,
+                            blankToNull(potionEffects), blankToNull(enchantments));
+                    if (editingMobOriginal != null) waveFormScreen.replaceMob(editingMobOriginal, mob);
+                    else waveFormScreen.addMob(mob);
                     editingMobOriginal = null;
-                    detailView = addMobFromEditWave ? DetailView.EDIT_WAVE : DetailView.OVERVIEW;
+                    detailView = DetailView.EDIT_WAVE;
                     rebuildWidgets();
                 },
                 this::goBack,
@@ -1049,7 +1032,7 @@ public class MobArenaScreen extends Screen {
             case ADD_MOB -> {
                 editingMobOriginal = null;
                 addMobScreen.reset();
-                detailView = addMobFromEditWave ? DetailView.EDIT_WAVE : DetailView.OVERVIEW;
+                detailView = DetailView.EDIT_WAVE;
             }
             default -> detailView = DetailView.OVERVIEW;
         }
@@ -1530,9 +1513,8 @@ public class MobArenaScreen extends Screen {
             }
             case ADD_MOB -> {
                 ArenaDataPayload.WaveEntry wave = selectedWaveEntry();
-                // From the wave editor, count the draft's mobs (what the wave will have once saved)
-                int waveMobs = addMobFromEditWave ? waveFormScreen.totalMobs()
-                        : wave == null ? 0 : wave.mobs().stream().mapToInt(ArenaDataPayload.MobEntry::count).sum();
+                // Count the wave editor draft's mobs (what the wave will have once saved)
+                int waveMobs = waveFormScreen.totalMobs();
                 addMobScreen.render(g, font, t, dx, dw, guiTop(), guiHeight(),
                         a != null ? a.name() : "", wave != null ? waveLabel(wave) : "Wave " + selectedWave,
                         selectedWave, waveMobs);

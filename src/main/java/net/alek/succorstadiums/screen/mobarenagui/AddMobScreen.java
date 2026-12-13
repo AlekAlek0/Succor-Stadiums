@@ -311,7 +311,7 @@ public class AddMobScreen {
     }
 
     private SuggestionManager suggestions(ThemedField field, Registry<?> registry) {
-        SuggestionManager m = new SuggestionManager(field, registry, MAX_VISIBLE_SUGGESTIONS, 0, false);
+        SuggestionManager m = new SuggestionManager(field, registry, MAX_VISIBLE_SUGGESTIONS);
         managers.add(m);
         return m;
     }

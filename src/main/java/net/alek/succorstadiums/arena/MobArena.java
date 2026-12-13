@@ -91,10 +91,6 @@ public class MobArena {
     public void setGroup(String group) { this.group = (group == null || group.isBlank()) ? null : group; }
     public void setDimension(String dimension) { this.dimension = (dimension == null || dimension.isBlank()) ? null : dimension; }
 
-    public void addWave() {
-        waves.add(new Wave(waves.size() + 1));
-    }
-
     public void addWave(String name, Integer delaySeconds) {
         Wave wave = new Wave(waves.size() + 1);
         wave.setName(name);
@@ -143,16 +139,6 @@ public class MobArena {
         waves.set(idx, waves.get(newIdx));
         waves.set(newIdx, temp);
         for (int i = 0; i < waves.size(); i++) waves.get(i).setWaveNumber(i + 1);
-    }
-
-    public void renameWave(int waveNumber, String name) {
-        Wave wave = getWave(waveNumber);
-        if (wave != null) wave.setName(name);
-    }
-
-    public void setWaveDelay(int waveNumber, Integer delaySeconds) {
-        Wave wave = getWave(waveNumber);
-        if (wave != null) wave.setDelaySeconds(delaySeconds);
     }
 
     @Override
