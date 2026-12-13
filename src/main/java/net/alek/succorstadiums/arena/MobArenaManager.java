@@ -11,7 +11,7 @@ import java.io.IOException;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.nio.file.Path;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.io.Reader;
 import java.io.Writer;
@@ -32,8 +32,10 @@ public class MobArenaManager {
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
-    // Create a map of mob arenas and initialize a path to the save file
-    private static final Map<String, MobArena> arenas = new HashMap<>();
+    // Create a map of mob arenas and initialize a path to the save file.
+    // LinkedHashMap keeps the arenas in order (the order you drag them into in the GUI sidebar), and that
+    // order is saved, since arenas.json is a list. A group's place in the sidebar is where its first arena is.
+    private static final Map<String, MobArena> arenas = new LinkedHashMap<>();
     private static Path saveFile;
 
     // Called on server start from Mod initialize
@@ -83,9 +85,27 @@ public class MobArenaManager {
     public static void renameArena(String oldName, String newName) {
         if (!arenas.containsKey(oldName)) return;
         if (arenas.containsKey(newName)) return;
-        MobArena arena = arenas.remove(oldName);
-        arena.setName(newName);
-        arenas.put(newName, arena);
+        // Rebuild the map so the renamed arena keeps its place in the order
+        List<MobArena> ordered = new ArrayList<>(arenas.values());
+        arenas.clear();
+        for (MobArena arena : ordered) {
+            if (arena.getName().equals(oldName)) arena.setName(newName);
+            arenas.put(arena.getName(), arena);
+        }
+        save();
+    }
+
+    // Mutator method to put the arenas in a new order (dragged in the GUI sidebar). Names that aren't arenas
+    // are skipped, and arenas missing from the list (made meanwhile) keep their order after the others.
+    public static void reorder(List<String> names) {
+        Map<String, MobArena> reordered = new LinkedHashMap<>();
+        for (String name : names) {
+            MobArena arena = arenas.get(name);
+            if (arena != null) reordered.put(name, arena);
+        }
+        for (MobArena arena : arenas.values()) reordered.putIfAbsent(arena.getName(), arena);
+        arenas.clear();
+        arenas.putAll(reordered);
         save();
     }
 

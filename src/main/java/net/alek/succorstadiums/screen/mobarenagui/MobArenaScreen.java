@@ -34,9 +34,11 @@ import org.lwjgl.glfw.GLFW;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -138,6 +140,14 @@ public class MobArenaScreen extends Screen {
     private int dragWave = -1;        // index of the wave being dragged, -1 when not dragging
     private double dragMouseY = 0;
     private int dragGrabOffset = 0;   // where inside the row the mouse grabbed it
+
+    // Sidebar: a pressed row is a click on release, or a drag once the mouse moves a few pixels
+    private @Nullable SideRow sidePress = null;
+    private double sidePressY = 0;
+    private boolean sideDragging = false;
+    private double sideDragY = 0;
+    private @Nullable String sideDragArena = null; // the arena being dragged, or null
+    private @Nullable String sideDragGroup = null; // the group being dragged, or null
     private boolean rebuildAfterDrag = false;
     private int hoveredWave = -1;     // updated every frame, used by Ctrl+C
 
@@ -281,7 +291,7 @@ public class MobArenaScreen extends Screen {
     // ── Sidebar rows ─────────────────────────────────────────────────────────
 
     /** One line of the sidebar: a group header (arenaIdx == -1) or an arena. */
-    private record SideRow(String group, int arenaIdx, int count) {
+    private record SideRow(String group, int arenaIdx, int count, boolean ungrouped) {
         boolean header() { return arenaIdx < 0; }
     }
 
@@ -320,28 +330,136 @@ public class MobArenaScreen extends Screen {
             else byGroup.computeIfAbsent(g, k -> new ArrayList<>()).add(i);
         }
 
+        // Groups in the order their first arena appears (the saved order you can drag), not A to Z
         List<String> groups = new ArrayList<>(byGroup.keySet());
-        groups.sort(String.CASE_INSENSITIVE_ORDER);
 
         List<SideRow> rows = new ArrayList<>();
         for (String g : groups) {
             List<Integer> members = byGroup.get(g);
-            rows.add(new SideRow(g, -1, members.size()));
+            rows.add(new SideRow(g, -1, members.size(), false));
             // While searching, every group is open so matches are never hidden
             if (!q.isEmpty() || !collapsedGroups.contains(g)) {
-                for (int i : members) rows.add(new SideRow(g, i, 0));
+                for (int i : members) rows.add(new SideRow(g, i, 0, false));
             }
         }
         // Ungrouped arenas only get a header when there are groups to tell them apart from
         if (!ungrouped.isEmpty() && !groups.isEmpty()) {
-            rows.add(new SideRow(UNGROUPED_LABEL, -1, ungrouped.size()));
+            rows.add(new SideRow(UNGROUPED_LABEL, -1, ungrouped.size(), true));
             if (!q.isEmpty() || !collapsedGroups.contains(UNGROUPED_LABEL)) {
-                for (int i : ungrouped) rows.add(new SideRow(UNGROUPED_LABEL, i, 0));
+                for (int i : ungrouped) rows.add(new SideRow(UNGROUPED_LABEL, i, 0, true));
             }
         } else {
-            for (int i : ungrouped) rows.add(new SideRow(UNGROUPED_LABEL, i, 0));
+            for (int i : ungrouped) rows.add(new SideRow(UNGROUPED_LABEL, i, 0, true));
         }
         return rows;
+    }
+
+    // ── Sidebar order: dragging arenas and groups ────────────────────────────
+    //
+    // The server keeps one ordered list of arenas. A group's place is where its first arena is,
+    // so moving a group moves all its arenas as a block. Every move sends the whole new list.
+
+    /** An arena's group, or null when it has none (the Ungrouped section, always last). */
+    private static @Nullable String groupKey(ArenaDataPayload.ArenaEntry a) {
+        return a.group() == null || a.group().isBlank() ? null : a.group();
+    }
+
+    /** The groups in sidebar order. */
+    private List<String> groupOrder() {
+        Set<String> groups = new LinkedHashSet<>();
+        for (ArenaDataPayload.ArenaEntry a : arenas) if (groupKey(a) != null) groups.add(groupKey(a));
+        return new ArrayList<>(groups);
+    }
+
+    /** The names of a group's arenas in order (null = the ungrouped arenas). */
+    private List<String> membersOf(@Nullable String group) {
+        List<String> names = new ArrayList<>();
+        for (ArenaDataPayload.ArenaEntry a : arenas) if (Objects.equals(groupKey(a), group)) names.add(a.name());
+        return names;
+    }
+
+    /** Sends every arena name in the new order: group by group, then the ungrouped ones. */
+    private void sendArenaOrder(List<String> groups, @Nullable String changedGroup, @Nullable List<String> changedMembers) {
+        List<String> order = new ArrayList<>();
+        List<String> keys = new ArrayList<>(groups);
+        keys.add(null); // the ungrouped arenas come last
+        for (String g : keys) {
+            order.addAll(changedMembers != null && Objects.equals(g, changedGroup) ? changedMembers : membersOf(g));
+        }
+        ClientPlayNetworking.send(ArenaActionPayload.reorderArenas(order));
+    }
+
+    /** Moves an arena to position {@code to} among the arenas of its own group. */
+    private void moveArena(String name, int to) {
+        ArenaDataPayload.ArenaEntry a = arenas.stream().filter(e -> e.name().equals(name)).findFirst().orElse(null);
+        if (a == null) return;
+        List<String> members = membersOf(groupKey(a));
+        int from = members.indexOf(name);
+        to = Math.clamp(to, 0, members.size() - 1);
+        if (from < 0 || from == to) return;
+        members.remove(from);
+        members.add(to, name);
+        sendArenaOrder(groupOrder(), groupKey(a), members);
+    }
+
+    /** Moves a group (with all its arenas) to position {@code to} among the groups. */
+    private void moveGroup(String group, int to) {
+        List<String> groups = groupOrder();
+        int from = groups.indexOf(group);
+        to = Math.clamp(to, 0, groups.size() - 1);
+        if (from < 0 || from == to) return;
+        groups.remove(from);
+        groups.add(to, group);
+        sendArenaOrder(groups, null, null);
+    }
+
+    /** Top of sidebar row i on screen (may be outside the list when scrolled away). */
+    private int sideRowTop(int i) { return sideListTop() + (i - arenaScroll) * SIDE_ROW_H; }
+
+    /**
+     * Where the dragged sidebar row would land if dropped now: {insertion index, y of the drop line}.
+     * An arena lands among its own group's arenas; a group header lands between other groups.
+     * The insertion index counts the dragged row itself, like List.add(index) before removing it.
+     */
+    private int[] sideDrop(List<SideRow> rows) {
+        List<Integer> targets = new ArrayList<>(); // row indexes the drag can land between
+        int endY;
+        if (sideDragArena != null) {
+            ArenaDataPayload.ArenaEntry dragged = arenas.stream().filter(e -> e.name().equals(sideDragArena)).findFirst().orElse(null);
+            String key = dragged == null ? null : groupKey(dragged);
+            for (int i = 0; i < rows.size(); i++) {
+                SideRow r = rows.get(i);
+                if (!r.header() && Objects.equals(groupKey(arenas.get(r.arenaIdx())), key)) targets.add(i);
+            }
+            endY = targets.isEmpty() ? sideListTop() : sideRowTop(targets.getLast()) + SIDE_ROW_H;
+        } else {
+            int after = rows.size(); // where the last group's block ends: the Ungrouped header, or the end
+            for (int i = 0; i < rows.size(); i++) {
+                SideRow r = rows.get(i);
+                if (r.header() && !r.ungrouped()) targets.add(i);
+                if (r.header() && r.ungrouped()) { after = i; break; }
+            }
+            endY = sideRowTop(after);
+        }
+        for (int k = 0; k < targets.size(); k++) {
+            int top = sideRowTop(targets.get(k));
+            if (sideDragY < top + SIDE_ROW_H / 2.0) return new int[]{k, top};
+        }
+        return new int[]{targets.size(), endY};
+    }
+
+    /** Drops the dragged arena or group where sideDrop() says. */
+    private void dropSideRow() {
+        int at = sideDrop(sidebarRows())[0];
+        if (sideDragArena != null) {
+            ArenaDataPayload.ArenaEntry a = arenas.stream().filter(e -> e.name().equals(sideDragArena)).findFirst().orElse(null);
+            if (a == null) return;
+            int from = membersOf(groupKey(a)).indexOf(sideDragArena);
+            moveArena(sideDragArena, at > from ? at - 1 : at); // the row itself leaves its old spot first
+        } else if (sideDragGroup != null) {
+            int from = groupOrder().indexOf(sideDragGroup);
+            moveGroup(sideDragGroup, at > from ? at - 1 : at);
+        }
     }
 
     // ── Widgets ──────────────────────────────────────────────────────────────
@@ -1180,7 +1298,12 @@ public class MobArenaScreen extends Screen {
         for (int i = arenaScroll; i < Math.min(rows.size(), arenaScroll + visible); i++) {
             SideRow row = rows.get(i);
             int ry = top + (i - arenaScroll) * SIDE_ROW_H;
-            boolean hot = dialog == Dialog.NONE && mx >= rx && mx < rx + rw && my >= ry && my < ry + SIDE_ROW_H - 1;
+            boolean hot = dialog == Dialog.NONE && !sideDragging && mx >= rx && mx < rx + rw && my >= ry && my < ry + SIDE_ROW_H - 1;
+            // The row being dragged stays tinted where it was, so you can see what you picked up
+            boolean dragged = sideDragging && (row.header()
+                    ? !row.ungrouped() && row.group().equals(sideDragGroup)
+                    : arenas.get(row.arenaIdx()).name().equals(sideDragArena));
+            if (dragged) g.fill(rx, ry, rx + rw, ry + SIDE_ROW_H - 1, ArenaUi.tint(t, t.accent.getRGB()));
 
             if (row.header()) {
                 boolean collapsed = search.isBlank() && collapsedGroups.contains(row.group());
@@ -1207,6 +1330,11 @@ public class MobArenaScreen extends Screen {
                 g.text(font, name, rx + 14, ry + 3, selected ? t.header.getRGB() : t.text.getRGB(), false);
                 g.text(font, waves, rx + rw - 3 - wavesW, ry + 3, t.subtext.getRGB(), false);
             }
+        }
+        // While dragging: an accent line where the arena or group will land (kept inside the list)
+        if (sideDragging) {
+            int lineY = Math.clamp(sideDrop(rows)[1], top, top + visible * SIDE_ROW_H);
+            g.fill(rx, lineY - 1, rx + rw, lineY + 1, t.accent.getRGB());
         }
         ArenaUi.scrollbar(g, t, sx + sw - 4, top, visible * SIDE_ROW_H, rows.size(), visible, arenaScroll);
         g.fill(sx + 1, sideListBottom() + 1, sx + sw, sideListBottom() + 2, ArenaUi.divider(t));
@@ -1689,7 +1817,18 @@ public class MobArenaScreen extends Screen {
         // Nothing took the click: let go of the search box so keyboard shortcuts work again
         if (getFocused() == searchBox) setFocused(null);
 
-        if (handleSidebarClick(mx, my)) return true;
+        // A sidebar row only reacts on release: a click there selects or collapses, a drag reorders
+        SideRow pressed = sideRowAt(mx, my);
+        if (pressed != null) {
+            sidePress = pressed;
+            sidePressY = my;
+            sideDragY = my;
+            sideDragging = false;
+            // By name, since the arena list can refresh (and its indexes change) before the release
+            sideDragArena = pressed.header() ? null : arenas.get(pressed.arenaIdx()).name();
+            sideDragGroup = pressed.header() && !pressed.ungrouped() ? pressed.group() : null;
+            return true;
+        }
 
         ArenaDataPayload.ArenaEntry a = arena();
         if (a != null && !showPlayerPicker && detailView == DetailView.OVERVIEW && tab == Tab.WAVES) {
@@ -1743,20 +1882,28 @@ public class MobArenaScreen extends Screen {
         return i < rows.size() ? rows.get(i) : null;
     }
 
-    private boolean handleSidebarClick(double mx, double my) {
-        SideRow row = sideRowAt(mx, my);
-        if (row == null) return false;
-
+    /** A sidebar row was clicked (pressed and released without dragging). */
+    private void clickSideRow(SideRow row, @Nullable String arenaName) {
         AbstractWidget.playButtonClickSound(Minecraft.getInstance().getSoundManager());
         if (row.header()) {
             if (!collapsedGroups.remove(row.group())) collapsedGroups.add(row.group());
             rebuildWidgets();
-        } else {
+        } else if (arenaName != null) {
             // By name: if the arena list refreshes while the Discard dialog is open, the index could change
-            String name = arenas.get(row.arenaIdx()).name();
-            confirmLeave(() -> selectArenaNamed(name));
+            confirmLeave(() -> selectArenaNamed(arenaName));
         }
-        return true;
+    }
+
+    /**
+     * Whether the pressed sidebar row can be dragged: not while searching (the list is filtered),
+     * not the Ungrouped header (it always stays last), and only if there's something to swap with.
+     */
+    private boolean canDragSideRow() {
+        if (!search.isBlank() || dialog != Dialog.NONE) return false;
+        if (sideDragGroup != null) return groupOrder().size() > 1;
+        if (sideDragArena == null) return false;
+        ArenaDataPayload.ArenaEntry a = arenas.stream().filter(e -> e.name().equals(sideDragArena)).findFirst().orElse(null);
+        return a != null && membersOf(groupKey(a)).size() > 1;
     }
 
     @Override
@@ -1765,11 +1912,29 @@ public class MobArenaScreen extends Screen {
             dragMouseY = event.y();
             return true;
         }
+        if (sidePress != null) {
+            sideDragY = event.y();
+            // A few pixels of movement turns the press into a drag, so a slightly shaky click still clicks
+            if (!sideDragging && Math.abs(event.y() - sidePressY) >= 4 && canDragSideRow()) sideDragging = true;
+            return true;
+        }
         return super.mouseDragged(event, dx, dy);
     }
 
     @Override
     public boolean mouseReleased(@NonNull MouseButtonEvent event) {
+        if (sidePress != null) {
+            SideRow row = sidePress;
+            String arenaName = sideDragArena;
+            if (sideDragging) dropSideRow();
+            else clickSideRow(row, arenaName);
+            sidePress = null;
+            sideDragging = false;
+            sideDragArena = null;
+            sideDragGroup = null;
+            rebuildWidgets();
+            return true;
+        }
         if (dragWave >= 0) {
             ArenaDataPayload.ArenaEntry a = arena();
             if (a != null && dragWave < a.waves().size()) moveWave(a, dragWave, dropIndex(a));
@@ -1912,6 +2077,14 @@ public class MobArenaScreen extends Screen {
                 if (!collapsedGroups.remove(row.group())) collapsedGroups.add(row.group());
                 rebuildWidgets();
             });
+            if (!row.ungrouped()) {
+                // Ungrouped always stays last, so only real groups move
+                List<String> order = groupOrder();
+                int pos = order.indexOf(row.group());
+                b.item("Move group up", Icon.ARROW_UP, "", pos > 0, () -> moveGroup(row.group(), pos - 1));
+                b.item("Move group down", Icon.ARROW_DOWN, "", pos >= 0 && pos < order.size() - 1,
+                        () -> moveGroup(row.group(), pos + 1));
+            }
         }
         // Expand / collapse every group at once, only offered when there are groups
         List<String> groups = sidebarRows().stream().filter(SideRow::header).map(SideRow::group).toList();
@@ -1954,6 +2127,11 @@ public class MobArenaScreen extends Screen {
                 Icon.PASTE, "", copiedWave != null, () -> pasteWave(a));
         b.item("Duplicate arena", Icon.COPY, () -> confirmLeave(() -> duplicateArena(a)));
         b.item("Copy name", Icon.COPY, () -> setClipboard(name));
+        // Move within its group in the sidebar (dragging the row does the same)
+        List<String> members = membersOf(groupKey(a));
+        int pos = members.indexOf(name);
+        b.item("Move up", Icon.ARROW_UP, "", pos > 0, () -> moveArena(name, pos - 1));
+        b.item("Move down", Icon.ARROW_DOWN, "", pos >= 0 && pos < members.size() - 1, () -> moveArena(name, pos + 1));
         b.separator();
 
         b.danger("Delete arena…", Icon.TRASH, () -> confirmLeave(() -> {

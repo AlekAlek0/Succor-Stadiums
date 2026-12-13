@@ -339,8 +339,7 @@ public record ArenaDataPayload(List<ArenaEntry> arenas) implements CustomPacketP
                     arenaRewards, arenaParticipationRewards, waves, arena.getDimension(), session
             ));
         }
-        // Reverse the order the arenas are sent in
-        Collections.reverse(entries);
+        // Sent in the saved order, which is the order the GUI sidebar shows (and lets you drag)
         return new ArenaDataPayload(entries);
     }
 }

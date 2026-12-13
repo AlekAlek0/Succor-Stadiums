@@ -28,7 +28,8 @@ public record ArenaActionPayload(Action action, String arenaName, String newName
         REMOVE_WAVE,
         MOVE_WAVE_UP, MOVE_WAVE_DOWN,
         ADD_WAVE_FULL,
-        START_ARENA, STOP_ARENA
+        START_ARENA, STOP_ARENA,
+        REORDER_ARENAS
     }
 
     // Create the packet type for the arena action payload identified as succorstadiums:arena_action
@@ -108,6 +109,10 @@ public record ArenaActionPayload(Action action, String arenaName, String newName
     }
     public static ArenaActionPayload startArena(String arena, List<String> playerNames) {
         return new ArenaActionPayload(Action.START_ARENA, arena, "", 0, 0, 0, 0, 0, 0, 0, playerNames);
+    }
+    /** Every arena name in the new sidebar order (carried in the playerNames list). */
+    public static ArenaActionPayload reorderArenas(List<String> arenaNames) {
+        return new ArenaActionPayload(Action.REORDER_ARENAS, "", "", 0, 0, 0, 0, 0, 0, 0, arenaNames);
     }
     public static ArenaActionPayload stopArena(String arena) {
         return new ArenaActionPayload(Action.STOP_ARENA, arena, "", 0, 0, 0, 0, 0, 0, 0, List.of());

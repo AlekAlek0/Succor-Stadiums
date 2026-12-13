@@ -242,6 +242,11 @@ public class ArenaPacketHandler {
                 ArenaSessionManager.stopSession(p.arenaName());
                 sendData(player);
             }
+            // Arenas or groups dragged in the sidebar: the packet carries every arena name in the new order
+            case REORDER_ARENAS -> {
+                MobArenaManager.reorder(p.playerNames());
+                sendData(player);
+            }
         }
     }
 
