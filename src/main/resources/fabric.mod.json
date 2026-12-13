@@ -11,7 +11,7 @@
 		"homepage": "Discord: alekalek1",
 		"sources": "https://github.com/AlekAlek0/Succor-Stadiums"
 	},
-	"license": "MIT-License",
+	"license": "MIT",
 	"icon": "assets/succorstadiums/icon.png",
 	"environment": "*",
 	"entrypoints": {
@@ -36,6 +36,9 @@
 		"minecraft": "~26.2",
 		"java": ">=25",
 		"fabric-api": "*",
+		"cloth-config": ">=26.2.155"
+	},
+	"suggests": {
 		"modmenu": "*"
 	}
 }

@@ -31,15 +31,13 @@ dependencies {
 
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
-	// Mixin Extras
-	implementation(include("io.github.llamalad7:mixinextras-fabric:0.5.0"))
-	annotationProcessor("io.github.llamalad7:mixinextras-common:0.5.0")
+	// MixinExtras is not listed here: Fabric Loader already bundles it
 
-	// Mod Menu
+	// Mod Menu (optional at runtime, only adds the config button to the mods list)
 	implementation "com.terraformersmc:modmenu:${project.modmenu_version}"
 
-	// Cloth Config
-	implementation "maven.modrinth:9s6osm5g:Nv3xnWXd"
+	// Cloth Config (required at runtime, builds the config screen)
+	implementation "maven.modrinth:cloth-config:${project.cloth_config_version}"
 }
 
 processResources {
