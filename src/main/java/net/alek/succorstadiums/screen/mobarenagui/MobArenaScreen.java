@@ -1261,14 +1261,14 @@ public class MobArenaScreen extends Screen {
 
         String tooltip = null;
         if (tab == Tab.WAVES) tooltip = renderWaveList(g, t, a, mx, my);
-        else renderRewardList(g, t, tab == Tab.PARTICIPATION ? a.participationRewards() : a.rewards(), tab == Tab.PARTICIPATION, a);
+        else renderRewardList(g, t, tab == Tab.PARTICIPATION ? a.participationRewards() : a.rewards(), tab == Tab.PARTICIPATION, a, mx, my);
 
         // ── Footer hints ──
         int fy = footerY();
         g.fill(dx, fy - 3, dx + dw, fy - 2, ArenaUi.divider(t));
         String hint = tab == Tab.WAVES
                 ? "Click a wave to edit it · Drag the grip to reorder · Right-click for more"
-                : "Edit Rewards to add items, XP or advancements · Right-click to copy or paste";
+                : "Click a reward or Edit Rewards to change them · Right-click to copy or paste";
         String esc = "Esc to close";
         g.text(font, ArenaUi.truncate(font, hint, dw - 30 - font.width(esc)), dx + 10, fy + 1, t.subtext.getRGB(), false);
         g.text(font, esc, dx + dw - 10 - font.width(esc), fy + 1, t.subtext.getRGB(), false);
@@ -1434,7 +1434,9 @@ public class MobArenaScreen extends Screen {
     }
 
     private void renderRewardList(GuiGraphicsExtractor g, Theme t, List<ArenaDataPayload.RewardEntry> rewards,
-                                  boolean participation, ArenaDataPayload.ArenaEntry a) {
+                                  boolean participation, ArenaDataPayload.ArenaEntry a, int mx, int my) {
+        // The row under the mouse lights up: clicking it opens the reward editor
+        int hot = dialog == Dialog.NONE && !showPlayerPicker ? rewardAt(a, rewards, mx, my) : -1;
         int x = rowX() + 2, y = listTop(a) + 2;
         String about = participation
                 ? "Given to players who died, when the rest of the team wins the arena."
@@ -1471,6 +1473,8 @@ public class MobArenaScreen extends Screen {
             if (i == menuReward && contextMenu != null) {
                 // Keep the right-clicked reward lit while its menu is open
                 g.fill(rowX(), y, rowX() + rowW(), y + REWARD_ROW_H, ArenaUi.tint(t, t.accent.getRGB()));
+            } else if (i == hot) {
+                g.fill(rowX(), y, rowX() + rowW(), y + REWARD_ROW_H, ArenaUi.hover(t, ArenaUi.mix(t.panel.getRGB(), t.bg.getRGB(), 0.5f)));
             } else if (i % 2 == 0) {
                 g.fill(rowX(), y, rowX() + rowW(), y + REWARD_ROW_H, ArenaUi.mix(t.panel.getRGB(), t.bg.getRGB(), 0.5f));
             }
@@ -1696,6 +1700,16 @@ public class MobArenaScreen extends Screen {
                     AbstractWidget.playButtonClickSound(Minecraft.getInstance().getSoundManager());
                     openWaveEditor(a.waves().get(idx).waveNumber());
                 }
+                return true;
+            }
+        }
+
+        // Clicking a reward row on the Rewards / Participation tab opens that tab's reward editor
+        if (a != null && !showPlayerPicker && detailView == DetailView.OVERVIEW && tab != Tab.WAVES) {
+            boolean participation = tab == Tab.PARTICIPATION;
+            if (rewardAt(a, participation ? a.participationRewards() : a.rewards(), mx, my) >= 0) {
+                AbstractWidget.playButtonClickSound(Minecraft.getInstance().getSoundManager());
+                openArenaRewardEditor(a, participation);
                 return true;
             }
         }
