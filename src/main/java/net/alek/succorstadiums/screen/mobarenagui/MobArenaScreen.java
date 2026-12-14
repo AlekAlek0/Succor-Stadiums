@@ -58,27 +58,30 @@ public class MobArenaScreen extends Screen {
 
     // ── Shared state ─────────────────────────────────────────────────────────
 
-    // The arenas as the server last sent them (see receiveData)
+    /** The arenas as the server last sent them (see receiveData). */
     List<ArenaDataPayload.ArenaEntry> arenas = new ArrayList<>();
     int selectedArena = -1;
-    // Remembered by name too, so the selection follows the arena when the list order changes
+    /** Remembered by name too, so the selection follows the arena when the list order changes. */
     @Nullable String selectedArenaName = null;
-    int selectedWave = -1; // wave number open in the wave editor
+    /** Wave number open in the wave editor. */
+    int selectedWave = -1;
 
     /** What the detail panel (right of the sidebar) shows. */
     enum DetailView { OVERVIEW, ADD_ARENA, ADD_MOB, EDIT_ARENA, EDIT_WAVE, REWARD_ARENA, REWARD_ARENA_PARTICIPATION, REWARD_WAVE }
     DetailView detailView = DetailView.OVERVIEW;
 
-    // The Start Arena player picker, shown over whatever detailView says
+    /** The Start Arena player picker, shown over whatever detailView says. */
     boolean showPlayerPicker = false;
 
-    // True while Enter is held down. A held key repeats, so without this, holding Enter on
-    // "Delete arena…" in a right-click menu would open the dialog and then confirm it too.
+    /**
+     * True while Enter is held down. A held key repeats, so without this, holding Enter on
+     * "Delete arena…" in a right-click menu would open the dialog and then confirm it too.
+     */
     private boolean enterHeld = false;
 
     private int tickCounter = 0;
 
-    // Text boxes drawn with our own field background: the EditBox draws only the text
+    /** Text boxes drawn with our own field background: the EditBox draws only the text. */
     record StyledField(EditBox box, int x, int y, int w, int h) {}
     final List<StyledField> styledFields = new ArrayList<>();
 
@@ -87,9 +90,11 @@ public class MobArenaScreen extends Screen {
     }
 
     // ── Helpers for the parts ────────────────────────────────────────────────
-    //
-    // A few of Screen's members are "protected": only Screen and its subclasses may use them.
-    // The parts aren't subclasses, so they go through these.
+
+    /*
+     * A few of Screen's members are "protected": only Screen and its subclasses may use them.
+     * The parts aren't subclasses, so they go through these.
+     */
 
     Font font() {
         return font;
@@ -132,8 +137,10 @@ public class MobArenaScreen extends Screen {
     @Override
     public void tick() {
         super.tick();
-        // Refresh once a second while the overview is showing, so the live progress bar moves.
-        // Editors aren't refreshed: a rebuild there would overwrite what you're typing.
+        /*
+         * Refresh once a second while the overview is showing, so the live progress bar moves.
+         * Editors aren't refreshed: a rebuild there would overwrite what you're typing.
+         */
         if (detailView != DetailView.OVERVIEW) return;
         if (++tickCounter >= 20) {
             tickCounter = 0;
@@ -206,8 +213,10 @@ public class MobArenaScreen extends Screen {
     }
 
     // ── Layout ───────────────────────────────────────────────────────────────
-    //
-    // Worked out from the window size each time, so the GUI fits small windows and big GUI scales.
+
+    /*
+     * Worked out from the window size each time, so the GUI fits small windows and big GUI scales.
+     */
 
     int guiWidth()  { return Math.min(width - 20, 900); }
     int guiHeight() { return Math.min(height - 20, 560); }
@@ -273,8 +282,10 @@ public class MobArenaScreen extends Screen {
 
     @Override
     public void extractRenderState(@NonNull GuiGraphicsExtractor g, int mx, int my, float delta) {
-        // While a right-click menu is open, everything under it acts as if the mouse were away:
-        // no hover highlights or tooltips peeking out from behind the menu
+        /*
+         * While a right-click menu is open, everything under it acts as if the mouse were away:
+         * no hover highlights or tooltips peeking out from behind the menu.
+         */
         int menuMx = mx, menuMy = my;
         if (menus.isOpen()) { mx = -10000; my = -10000; }
         ArenaUi.beginFrame(); // forget last frame's shortened text (see the tooltip at the end)
@@ -367,8 +378,10 @@ public class MobArenaScreen extends Screen {
 
         if (dialogs.keyPressed(event, freshEnter)) return true;
 
-        // Tab in the sidebar search completes an arena or group name (the gray ghost text);
-        // with nothing to complete it falls through and moves focus as usual
+        /*
+         * Tab in the sidebar search completes an arena or group name (the gray ghost text);
+         * with nothing to complete it falls through and moves focus as usual.
+         */
         if (typing && search != null && getFocused() == search && event.key() == GLFW.GLFW_KEY_TAB && !event.hasShiftDown()) {
             String done = sidebar.searchCompletion(search.getValue());
             if (done != null) { search.setValue(done); return true; }
