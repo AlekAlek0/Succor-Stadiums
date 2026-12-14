@@ -21,7 +21,7 @@
               "function": "minecraft:set_count"
             }
           ],
-          "name": "minecraft:bone"
+          "name": "succorstadiums:skelcrow_bone"
         }
       ],
       "rolls": 1.0

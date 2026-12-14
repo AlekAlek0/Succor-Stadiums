@@ -56,6 +56,7 @@ public class ModCreativeModeTabs {
                         output.accept(ModItems.BLUE_CLOTH_SCRAP);
                         output.accept(ModItems.RED_CLOTH_SCRAP);
                         output.accept(ModItems.PURPLE_CLOTH_SCRAP);
+                        output.accept(ModItems.SKELCROW_BONE);
 
 
                     }).build());

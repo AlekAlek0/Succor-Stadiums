@@ -176,7 +176,7 @@ public class ModEntityLootTableProvider extends SimpleFabricLootTableSubProvider
                                 LootPool.lootPool()
                                         .when(LootItemRandomChanceCondition.randomChance(0.83f))
                                         .add(
-                                                LootItem.lootTableItem(Items.BONE)
+                                                LootItem.lootTableItem(ModItems.SKELCROW_BONE)
                                                         .apply(SetItemCountFunction.setCount(
                                                                         UniformGenerator.between(0, 3)
                                                                 )
