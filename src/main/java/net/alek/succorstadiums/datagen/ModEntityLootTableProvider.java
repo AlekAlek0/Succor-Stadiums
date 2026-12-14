@@ -171,14 +171,13 @@ public class ModEntityLootTableProvider extends SimpleFabricLootTableSubProvider
 
         exporter.accept(ModLootTables.SKELCROW_LOOT,
                 LootTable.lootTable()
-                        // 83% chance to drop 0-3 bone
+                        // 100% chance to drop 0-4 skelcrow bone
                         .withPool(
                                 LootPool.lootPool()
-                                        .when(LootItemRandomChanceCondition.randomChance(0.83f))
                                         .add(
                                                 LootItem.lootTableItem(ModItems.SKELCROW_BONE)
                                                         .apply(SetItemCountFunction.setCount(
-                                                                        UniformGenerator.between(0, 3)
+                                                                        UniformGenerator.between(0, 4)
                                                                 )
                                                         )
                                         )
