@@ -120,9 +120,9 @@ public class CustomVillagerSpawner {
                 ModItems.EMERALD_COIN, 3,
                 9999999, 0, 0.0F);
 
-        addOffer(offers, ModItems.SUNBURNT_FLESH, 20,
+        addOffer(offers, ModItems.SUNBURNT_FLESH, 15,
                 ModItems.SKELCROW_BONE, 4,
-                ModItems.EMERALD_COIN, 10,
+                ModItems.EMERALD_COIN, 9,
                 9999999, 0, 0.0F);
 
         addOffer(offers, ModItems.GRAY_SPIDER_EYE, 8,
