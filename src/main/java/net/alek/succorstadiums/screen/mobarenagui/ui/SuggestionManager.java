@@ -119,10 +119,7 @@ public class SuggestionManager {
     public void selectNextSuggestion() {
         // % wraps past the last row back to 0
         selectedSuggestion = (selectedSuggestion + 1) % filteredSuggestions.size();
-        // Moved below the last visible row: scroll so it becomes the bottom row
-        if (selectedSuggestion >= suggestionScrollOffset + maxVisibleSuggestions) {
-            suggestionScrollOffset = selectedSuggestion - maxVisibleSuggestions + 1;
-        }
+        scrollToSelected();
         updateSuggestionSuffix();
     }
 
@@ -130,11 +127,24 @@ public class SuggestionManager {
     public void selectPreviousSuggestion() {
         // Adding size() first keeps it from going negative: from row 0 this wraps to the last row
         selectedSuggestion = (selectedSuggestion - 1 + filteredSuggestions.size()) % filteredSuggestions.size();
-        // Moved above the top visible row: scroll so it becomes the top row
+        scrollToSelected();
+        updateSuggestionSuffix();
+    }
+
+    /**
+     * Scrolls the list just enough to show the highlighted row. Both sides are checked because a
+     * wrap jumps to the other end: Down on the last row goes to the top, Up on the first row goes
+     * to the bottom. It also covers a list moved away with the mouse wheel before a key press.
+     */
+    private void scrollToSelected() {
+        // Above the top visible row: scroll up so it becomes the top row
         if (selectedSuggestion < suggestionScrollOffset) {
             suggestionScrollOffset = selectedSuggestion;
         }
-        updateSuggestionSuffix();
+        // Below the last visible row: scroll down so it becomes the bottom row
+        else if (selectedSuggestion >= suggestionScrollOffset + maxVisibleSuggestions) {
+            suggestionScrollOffset = selectedSuggestion - maxVisibleSuggestions + 1;
+        }
     }
 
     public EditBox getEditBox() {
