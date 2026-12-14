@@ -1,4 +1,4 @@
-package net.alek.succorstadiums.screen.mobarenagui;
+package net.alek.succorstadiums.screen.mobarenagui.editor;
 
 import net.alek.succorstadiums.config.Theme;
 import net.alek.succorstadiums.network.arena.AdvancementIdCache;
@@ -9,6 +9,7 @@ import net.alek.succorstadiums.screen.mobarenagui.ui.FlatButton;
 import net.alek.succorstadiums.screen.mobarenagui.ui.FlatButton.Style;
 import net.alek.succorstadiums.screen.mobarenagui.ui.Icon;
 import net.alek.succorstadiums.screen.mobarenagui.ui.SuggestionDropdown;
+import net.alek.succorstadiums.screen.mobarenagui.ui.SuggestionManager;
 import net.alek.succorstadiums.screen.mobarenagui.ui.ThemedField;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
@@ -37,7 +38,7 @@ import java.util.stream.Collectors;
  * row: pick Item, XP or Advancement, fill in the fields and press Add (or Enter). Nothing is sent
  * to the server until Save Rewards, so Cancel throws away every change.
  */
-public class RewardScreen {
+public class RewardEditor {
 
     private static final int PAD = 8;
     private static final int ROW_H = 22;
@@ -210,7 +211,7 @@ public class RewardScreen {
     }
 
     private List<ArenaDataPayload.RewardEntry> result() {
-        return entries.stream().map(RewardScreen::toEntry).collect(Collectors.toList());
+        return entries.stream().map(RewardEditor::toEntry).collect(Collectors.toList());
     }
 
     /** True when the list differs from what it was when the editor opened (added, removed, changed or moved). */

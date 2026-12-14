@@ -1,7 +1,7 @@
 package net.alek.succorstadiums.screen.mobarenagui.ui;
 
 import net.alek.succorstadiums.config.Theme;
-import net.alek.succorstadiums.screen.mobarenagui.SuggestionManager;
+import net.alek.succorstadiums.screen.mobarenagui.ui.SuggestionManager;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.KeyEvent;

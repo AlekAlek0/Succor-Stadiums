@@ -1,4 +1,4 @@
-package net.alek.succorstadiums.screen.mobarenagui;
+package net.alek.succorstadiums.screen.mobarenagui.editor;
 
 import net.alek.succorstadiums.config.Theme;
 import net.alek.succorstadiums.network.arena.ArenaDataPayload;
@@ -21,7 +21,7 @@ import java.util.function.Consumer;
  * The New Arena form, also used for an arena's Settings: name and group, center position,
  * size and wave delay, and buttons to its two reward lists.
  */
-public class ArenaFormScreen {
+public class ArenaForm {
 
     private static final int PAD = 8;
     private static final int SECTION = 12 + 10 + 16 + 12; // heading, labels, fields, gap

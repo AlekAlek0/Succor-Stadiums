@@ -1,4 +1,4 @@
-package net.alek.succorstadiums.screen.mobarenagui;
+package net.alek.succorstadiums.screen.mobarenagui.editor;
 
 import net.alek.succorstadiums.config.Theme;
 import net.alek.succorstadiums.screen.mobarenagui.ui.ArenaUi;
@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /** Start Arena: pick which online players fight in the arena. */
-public class PlayerPickerScreen {
+public class PlayerPicker {
 
     private static final int PAD = 8;
     private static final int ROW_H = 16;

@@ -3,7 +3,7 @@ package net.alek.succorstadiums.network.arena;
 import java.util.ArrayList;
 import java.util.List;
 
-// Client-side copy of the server's advancement IDs, filled by AdvancementListPayload and read by RewardScreen
+// Client-side copy of the server's advancement IDs, filled by AdvancementListPayload and read by RewardEditor
 public class AdvancementIdCache {
 
     private static volatile List<String> ids = new ArrayList<>();

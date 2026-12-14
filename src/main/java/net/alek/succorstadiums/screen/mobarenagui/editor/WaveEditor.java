@@ -1,4 +1,4 @@
-package net.alek.succorstadiums.screen.mobarenagui;
+package net.alek.succorstadiums.screen.mobarenagui.editor;
 
 import net.alek.succorstadiums.config.Theme;
 import net.alek.succorstadiums.network.arena.ArenaDataPayload;
@@ -31,7 +31,7 @@ import java.util.function.Consumer;
  * change (the stepper, remove, Add / Edit Mob, paste, wave rewards) only changes the draft.
  * Save Wave sends the whole draft to the server at once; Back / Cancel throws it away.
  */
-public class WaveFormScreen {
+public class WaveEditor {
 
     private static final int PAD = 8;
     private static final int ROW_H = 30;
@@ -523,8 +523,8 @@ public class WaveFormScreen {
             lvl = level;
         }
         String target = targetKey;
-        for (int i = 0; i < AddMobScreen.ENCHANT_TARGET_KEYS.length; i++) {
-            if (AddMobScreen.ENCHANT_TARGET_KEYS[i].equals(targetKey)) target = AddMobScreen.ENCHANT_TARGETS[i];
+        for (int i = 0; i < MobEditor.ENCHANT_TARGET_KEYS.length; i++) {
+            if (MobEditor.ENCHANT_TARGET_KEYS[i].equals(targetKey)) target = MobEditor.ENCHANT_TARGETS[i];
         }
         return ArenaUi.prettyId(id) + " " + lvl + " on " + target.toLowerCase();
     }

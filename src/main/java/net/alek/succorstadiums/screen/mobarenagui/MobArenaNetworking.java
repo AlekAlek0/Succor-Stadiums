@@ -6,7 +6,7 @@ import net.alek.succorstadiums.network.arena.MobPresetsPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 
-public class MobArenaScreenHandler {
+public class MobArenaNetworking {
 
     public static void register() {
 

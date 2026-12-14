@@ -70,7 +70,7 @@ public class SuccorStadiumsClient implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(SuccorStadiumsClient::handleArachnoDoubleJumpInput);
 
-        MobArenaScreenHandler.register();
+        MobArenaNetworking.register();
         ArenaRadiusRenderer.register();
         ItemLore.register();
 

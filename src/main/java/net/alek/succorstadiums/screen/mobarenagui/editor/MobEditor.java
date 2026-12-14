@@ -1,4 +1,4 @@
-package net.alek.succorstadiums.screen.mobarenagui;
+package net.alek.succorstadiums.screen.mobarenagui.editor;
 
 import net.alek.succorstadiums.config.Theme;
 import net.alek.succorstadiums.network.arena.ArenaDataPayload;
@@ -10,6 +10,7 @@ import net.alek.succorstadiums.screen.mobarenagui.ui.FlatButton;
 import net.alek.succorstadiums.screen.mobarenagui.ui.FlatButton.Style;
 import net.alek.succorstadiums.screen.mobarenagui.ui.Icon;
 import net.alek.succorstadiums.screen.mobarenagui.ui.SuggestionDropdown;
+import net.alek.succorstadiums.screen.mobarenagui.ui.SuggestionManager;
 import net.alek.succorstadiums.screen.mobarenagui.ui.ThemedField;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.ChatFormatting;
@@ -48,7 +49,7 @@ import static net.alek.succorstadiums.SuccorStadiums.MOD_ID;
  * Everything typed is kept in plain String fields (savedMobType, savedMainHand, ...), not only in
  * the text boxes, because the screen throws its widgets away and makes new ones on every rebuild.
  */
-public class AddMobScreen {
+public class MobEditor {
 
     private static final int PAD = 8;
     private static final int MAX_VISIBLE_SUGGESTIONS = 8;
@@ -520,7 +521,7 @@ public class AddMobScreen {
         for (int i = 0; i < potionEffectEntries.size(); i++) {
             final int idx = i;
             String[] e = potionEffectEntries.get(i);
-            String text = WaveFormScreen.effectText(e[0], e[1], e[2]);
+            String text = WaveEditor.effectText(e[0], e[1], e[2]);
             int ty = y;
             draws.add((g, f, t) -> ArenaUi.text(g, f, text, avail - 24, formLeft + 4, ty + 2, t.accent.getRGB()));
             place(add, FlatButton.of(formLeft + avail - 12, y, 12, 12, "", Icon.CROSS, Style.GHOST,
@@ -581,9 +582,9 @@ public class AddMobScreen {
         for (int i = 0; i < enchantmentEntries.size(); i++) {
             final int idx = i;
             String[] en = enchantmentEntries.get(i);
-            String text = WaveFormScreen.enchantText(en[0], en[1], en[2]);
+            String text = WaveEditor.enchantText(en[0], en[1], en[2]);
             int ty = y;
-            draws.add((g, f, t) -> ArenaUi.text(g, f, text, avail - 24, formLeft + 4, ty + 2, new WaveFormScreen.Tag("", WaveFormScreen.TagKind.ENCHANT).color(t)));
+            draws.add((g, f, t) -> ArenaUi.text(g, f, text, avail - 24, formLeft + 4, ty + 2, new WaveEditor.Tag("", WaveEditor.TagKind.ENCHANT).color(t)));
             place(add, FlatButton.of(formLeft + avail - 12, y, 12, 12, "", Icon.CROSS, Style.GHOST,
                     () -> { enchantmentEntries.remove(idx); rebuildScreen.run(); }).tooltip("Remove enchantment"));
             y += 13;
@@ -959,7 +960,7 @@ public class AddMobScreen {
         boolean anyArmor = armor.stream().anyMatch(a -> a != null);
         String effects = potionEffectEntries.stream().map(e -> e[0] + ":" + e[1] + ":" + e[2]).collect(Collectors.joining(","));
         String enchants = enchantmentEntries.stream().map(e -> e[2] + ":" + e[0] + ":" + e[1]).collect(Collectors.joining(","));
-        List<WaveFormScreen.Tag> tags = WaveFormScreen.describe(
+        List<WaveEditor.Tag> tags = WaveEditor.describe(
                 ArenaUi.isKnownItem(savedEquip[0]) ? savedEquip[0].trim() : null,
                 ArenaUi.isKnownItem(savedEquip[1]) ? savedEquip[1].trim() : null,
                 anyArmor ? armor : null, effects, enchants, null);
@@ -978,7 +979,7 @@ public class AddMobScreen {
                 cy += 11;
                 break;
             }
-            WaveFormScreen.Tag tag = tags.get(i);
+            WaveEditor.Tag tag = tags.get(i);
             ArenaUi.text(g, font, tag.text(), pw, px, cy, tag.color(t));
             cy += 11;
         }

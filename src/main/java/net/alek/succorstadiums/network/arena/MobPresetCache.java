@@ -2,7 +2,7 @@ package net.alek.succorstadiums.network.arena;
 
 import java.util.List;
 
-// Client-side copy of the server's mob loadout presets, filled by MobPresetsPayload and read by AddMobScreen
+// Client-side copy of the server's mob loadout presets, filled by MobPresetsPayload and read by MobEditor
 public class MobPresetCache {
 
     private static volatile List<MobPresetsPayload.PresetEntry> presets = List.of();

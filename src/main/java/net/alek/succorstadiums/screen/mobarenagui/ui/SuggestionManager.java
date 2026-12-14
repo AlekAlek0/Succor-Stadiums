@@ -1,4 +1,4 @@
-package net.alek.succorstadiums.screen.mobarenagui;
+package net.alek.succorstadiums.screen.mobarenagui.ui;
 
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.resources.Identifier;
