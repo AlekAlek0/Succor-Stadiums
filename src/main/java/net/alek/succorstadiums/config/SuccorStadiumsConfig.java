@@ -1,5 +1,9 @@
 package net.alek.succorstadiums.config;
 
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+
 // SuccorStadiumsConfig class
 public class SuccorStadiumsConfig {
 
@@ -11,6 +15,12 @@ public class SuccorStadiumsConfig {
 
     public PouchScrollDirection pouchScrollDirection = PouchScrollDirection.DEFAULT;   // DEFAULT: scrolling up deposits, INVERTED: scrolling up withdraws
     public boolean plainsPouchAutoDepositEnabled = true;   // coins picked up off the ground go straight into the plains coin pouch
+
+    // ── Mob Arena GUI (not on the config screen) ──────────────────────────────────────────────────
+
+    // Arena groups folded shut in the Mob Arena GUI sidebar, so they stay folded after closing the GUI or the game.
+    // Kept per world: the key is "singleplayer:<save folder>" or "server:<address>", the value is the group names.
+    public Map<String, List<String>> mobArenaCollapsedGroupsByWorld = new TreeMap<>();
 
     // ── Mob Arena Rendering Category ──────────────────────────────────────────────────
 

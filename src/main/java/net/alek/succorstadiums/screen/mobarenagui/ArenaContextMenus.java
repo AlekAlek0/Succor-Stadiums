@@ -147,7 +147,7 @@ final class ArenaContextMenus {
 
         ContextMenu.Builder b = ContextMenu.builder();
         if (row != null) {
-            boolean collapsed = sidebar.collapsedGroups.contains(row.group());
+            boolean collapsed = sidebar.isCollapsed(row.group());
             b.item(collapsed ? "Expand group" : "Collapse group", collapsed ? Icon.CHEVRON_DOWN : Icon.CHEVRON_RIGHT,
                     () -> sidebar.toggleGroup(row.group()));
             List<String> order = sidebar.groupOrder();
@@ -159,9 +159,10 @@ final class ArenaContextMenus {
         // Expand / collapse every group at once, only offered when there are groups
         List<String> groups = sidebar.rows().stream().filter(SideRow::header).map(SideRow::group).toList();
         if (!groups.isEmpty()) {
-            b.item("Expand all groups", Icon.CHEVRON_DOWN, "", !sidebar.collapsedGroups.isEmpty(),
-                    () -> { sidebar.collapsedGroups.clear(); screen.rebuildWidgets(); });
-            b.item("Collapse all groups", Icon.CHEVRON_RIGHT, () -> { sidebar.collapsedGroups.addAll(groups); screen.rebuildWidgets(); });
+            // Only groups shown here count: the saved list can also hold groups from other servers
+            b.item("Expand all groups", Icon.CHEVRON_DOWN, "", groups.stream().anyMatch(sidebar::isCollapsed),
+                    () -> sidebar.expandAll(groups));
+            b.item("Collapse all groups", Icon.CHEVRON_RIGHT, () -> sidebar.collapseAll(groups));
         }
         return b.separator().item("New Arena", Icon.PLUS, () -> screen.confirmLeave(screen.editors::openNewArena));
     }

@@ -1,5 +1,8 @@
 package net.alek.succorstadiums.screen.mobarenagui;
 
+import net.alek.succorstadiums.config.SuccorStadiumsConfig;
+import net.alek.succorstadiums.config.SuccorStadiumsConfigManager;
+import net.alek.succorstadiums.config.SuccorStadiumsConfigScreen;
 import net.alek.succorstadiums.config.Theme;
 import net.alek.succorstadiums.network.arena.ArenaActionPayload;
 import net.alek.succorstadiums.network.arena.ArenaDataPayload;
@@ -15,9 +18,13 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.storage.LevelResource;
 import org.jspecify.annotations.Nullable;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -38,7 +45,12 @@ final class ArenaSidebar {
 
     private final MobArenaScreen screen;
 
-    final Set<String> collapsedGroups = new HashSet<>();
+    // Groups folded shut in this world. Starts from the client config and is saved back on every
+    // change, so a group stays folded after closing the GUI or the game. Each world has its own list,
+    // so same-named groups in two worlds don't share it. Only change it through the methods below.
+    private final String worldKey = worldKey();
+    private final Set<String> collapsedGroups = new HashSet<>(
+            SuccorStadiumsConfigScreen.getConfig().mobArenaCollapsedGroupsByWorld.getOrDefault(worldKey, List.of()));
     @Nullable EditBox searchBox;   // kept between rebuilds so typing isn't interrupted
     String search = "";
     private int scroll = 0;
@@ -143,9 +155,57 @@ final class ArenaSidebar {
         return i < rows.size() ? rows.get(i) : null;
     }
 
+    // ── Collapsed groups ─────────────────────────────────────────────────────
+
+    boolean isCollapsed(String group) {
+        return collapsedGroups.contains(group);
+    }
+
     void toggleGroup(String group) {
         if (!collapsedGroups.remove(group)) collapsedGroups.add(group);
+        saveCollapsed();
         screen.rebuildWidgets();
+    }
+
+    /** Opens every group in the list. */
+    void expandAll(List<String> groups) {
+        groups.forEach(collapsedGroups::remove);
+        saveCollapsed();
+        screen.rebuildWidgets();
+    }
+
+    /** Folds every group in the list shut. */
+    void collapseAll(List<String> groups) {
+        collapsedGroups.addAll(groups);
+        saveCollapsed();
+        screen.rebuildWidgets();
+    }
+
+    /**
+     * Writes this world's collapsed groups to config/succorstadiums.json (sorted so the file
+     * doesn't reshuffle). A world with nothing collapsed is removed so the file doesn't fill up.
+     */
+    private void saveCollapsed() {
+        SuccorStadiumsConfig config = SuccorStadiumsConfigScreen.getConfig();
+        if (collapsedGroups.isEmpty()) config.mobArenaCollapsedGroupsByWorld.remove(worldKey);
+        else config.mobArenaCollapsedGroupsByWorld.put(worldKey, collapsedGroups.stream().sorted().toList());
+        SuccorStadiumsConfigManager.save(config);
+    }
+
+    /**
+     * Names the world you're in: "singleplayer:" + the save folder name (unique, unlike the world's
+     * display name), or "server:" + the address you joined. LAN and Realms fall back to the server
+     * address, or "unknown" when there is none.
+     */
+    private static String worldKey() {
+        Minecraft mc = Minecraft.getInstance();
+        IntegratedServer local = mc.getSingleplayerServer();
+        if (local != null) {
+            Path folder = local.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize().getFileName();
+            if (folder != null) return "singleplayer:" + folder;
+        }
+        ServerData server = mc.getCurrentServer();
+        return server != null ? "server:" + server.ip.toLowerCase(Locale.ROOT) : "unknown";
     }
 
     // ── Order: dragging arenas and groups ────────────────────────────────────
@@ -298,7 +358,7 @@ final class ArenaSidebar {
             ClientPlayNetworking.send(ArenaActionPayload.reorderArenas(order));
         } else {
             ClientPlayNetworking.send(ArenaActionPayload.reorderArenas(order, name, group == null ? "" : group));
-            if (group != null) collapsedGroups.remove(group); // show where it went
+            if (group != null && collapsedGroups.remove(group)) saveCollapsed(); // show where it went
         }
     }
 
