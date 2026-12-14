@@ -108,8 +108,8 @@ public class CustomVillagerSpawner {
         offers.clear();
 
         // Add new offers to villager
-        addOffer(offers, ModItems.SKELCROW_BONE, 4,
-                ModItems.EMERALD_COIN, 2,
+        addOffer(offers, ModItems.SKELCROW_BONE, 2,
+                ModItems.EMERALD_COIN, 3,
                 9999999, 0, 0.0F);
 
         addOffer(offers, ModItems.SUNBURNT_FLESH, 10,
