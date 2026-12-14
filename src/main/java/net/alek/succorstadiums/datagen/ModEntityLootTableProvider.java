@@ -183,14 +183,14 @@ public class ModEntityLootTableProvider extends SimpleFabricLootTableSubProvider
                                                         )
                                         )
                         )
-                        // 95% chance to drop 0-2 bale arrows
+                        // 50% chance to drop 0-4 bale arrows
                         .withPool(
                                 LootPool.lootPool()
-                                        .when(LootItemRandomChanceCondition.randomChance(0.95f))
+                                        .when(LootItemRandomChanceCondition.randomChance(0.5f))
                                         .add(
                                                 LootItem.lootTableItem(ModItems.BALE_ARROW)
                                                         .apply(SetItemCountFunction.setCount(
-                                                                UniformGenerator.between(0, 2)))
+                                                                UniformGenerator.between(0, 4)))
                                         )
                         )
         );
