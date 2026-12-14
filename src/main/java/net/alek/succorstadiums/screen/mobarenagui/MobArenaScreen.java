@@ -1333,7 +1333,10 @@ public class MobArenaScreen extends Screen {
             rewardScreen.renderDropdown(g, font);
         }
         if (chipTooltip != null && dialog == Dialog.NONE && dragWave < 0) {
-            g.setTooltipForNextFrame(font, Component.literal(chipTooltip), mx, my);
+            // One tooltip line per "\n" (the "+N" tooltip lists one hidden mob per line)
+            List<Component> lines = new ArrayList<>();
+            for (String line : chipTooltip.split("\n")) lines.add(Component.literal(line));
+            g.setComponentTooltipForNextFrame(font, lines, mx, my);
         } else if (dragWave < 0 && !sideDragging && !overWidget(mx, my)) {
             // Hovering text that was shortened with "…" shows all of it (buttons and text boxes have their own)
             String full = ArenaUi.cutAt(mx, my);
@@ -1649,7 +1652,17 @@ public class MobArenaScreen extends Screen {
             int remaining = byType.size() - shown;
             int reserve = remaining > 1 ? font.width("+" + (remaining - 1)) + 6 : 0;
             if (chipX + cw + reserve > chipEnd) {
-                g.text(font, "+" + remaining, chipX + 2, y + 8, t.subtext.getRGB(), false);
+                String more = "+" + remaining;
+                g.text(font, more, chipX + 2, y + 8, t.subtext.getRGB(), false);
+                // Hovering "+N" lists the mobs that didn't fit, one per line
+                if (!floating && mx >= chipX && mx < chipX + 4 + font.width(more) && my >= y + 3 && my < y + 21) {
+                    StringBuilder hidden = new StringBuilder(remaining + " more mob " + (remaining == 1 ? "type" : "types") + ":");
+                    int i = 0;
+                    for (Map.Entry<String, Integer> h : byType.entrySet()) {
+                        if (i++ >= shown) hidden.append('\n').append(mobName(h.getKey())).append(" ×").append(h.getValue());
+                    }
+                    tooltip = hidden.toString();
+                }
                 break;
             }
             int chipY = y + 3;
