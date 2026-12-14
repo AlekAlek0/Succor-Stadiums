@@ -62,8 +62,26 @@ public class ArenaFormScreen {
         void submit(String name, double x, double y, double z, int width, int length, int delay, String group);
     }
 
-    private static int sectionY(int guiTop, int i) { return guiTop + 36 + SECTION * i; }
+    // Everything between the header and the footer scrolls when the GUI is too short to show it all
+    // (small windows or big GUI scales), so the last row can never land on the Cancel / Create buttons.
+    private static final int CONTENT_H = 6 + SECTION * 3 + 12 + 16 + 6; // top gap, 3 sections, rewards row, bottom gap
+    private int scroll = 0;
+
+    private static int clipTop(int guiTop) { return guiTop + 30; }
+    private static int clipBottom(int guiTop, int guiHeight) { return footerY(guiTop, guiHeight) - 6; }
+    private static int maxScroll(int guiTop, int guiHeight) {
+        return Math.max(0, CONTENT_H - (clipBottom(guiTop, guiHeight) - clipTop(guiTop)));
+    }
+    private int sectionY(int guiTop, int i) { return clipTop(guiTop) + 6 - scroll + SECTION * i; }
     private static int footerY(int guiTop, int guiHeight) { return guiTop + guiHeight - 22; }
+
+    /** Adds the widget only if it is fully inside the scrolling area (widgets can't be clipped). */
+    private static <T extends AbstractWidget> T place(Consumer<AbstractWidget> add, T widget, int guiTop, int guiHeight) {
+        if (widget.getY() >= clipTop(guiTop) && widget.getY() + widget.getHeight() <= clipBottom(guiTop, guiHeight)) {
+            add.accept(widget);
+        }
+        return widget;
+    }
 
     /**
      * @param existing arena to pre-fill from, or null for a fresh New Arena form
@@ -76,7 +94,8 @@ public class ArenaFormScreen {
                              Submit onSubmit, Runnable onCancel,
                              Runnable onEditRewards, Runnable onEditParticipationRewards) {
         int left = dx + PAD;
-        int right = dx + dw - PAD;
+        scroll = Math.clamp(scroll, 0, maxScroll(guiTop, guiHeight)); // the GUI may have grown since
+        int right = dx + dw - PAD - (maxScroll(guiTop, guiHeight) > 0 ? 6 : 0); // room for the scrollbar
         int avail = right - left;
 
         // Pull values from the arena only the first time (nothing saved yet), so typing survives
@@ -96,12 +115,15 @@ public class ArenaFormScreen {
         add.accept(FlatButton.of(left, guiTop + 6, FlatButton.fitWidth(font, "Back", Icon.CHEVRON_LEFT), 16,
                 "Back", Icon.CHEVRON_LEFT, Style.NORMAL, onCancel).tooltip("Back without saving (Esc)"));
 
+        // The sections scroll: only widgets fully in view are added (the rest come back when scrolled to)
+        Consumer<AbstractWidget> body = w -> place(add, w, guiTop, guiHeight);
+
         // ── Name and group ──
         int y = sectionY(guiTop, 0) + 22;
         int nameW = (avail - 8) * 2 / 3;
-        ThemedField name = field(add, font, "arena.name", left, y, nameW, "Arena name", savedName, 32);
+        ThemedField name = field(body, font, "arena.name", left, y, nameW, "Arena name", savedName, 32);
         name.setResponder(text -> savedName = text);
-        ThemedField group = field(add, font, "arena.group", left + nameW + 8, y, avail - nameW - 8, "None", savedGroup, 32);
+        ThemedField group = field(body, font, "arena.group", left + nameW + 8, y, avail - nameW - 8, "None", savedGroup, 32);
         group.setResponder(text -> savedGroup = text);
 
         // ── Position ──
@@ -109,38 +131,39 @@ public class ArenaFormScreen {
         String hereLabel = "Use my position";
         int hereW = FlatButton.fitWidth(font, hereLabel, Icon.PLUS);
         int coordW = (avail - hereW - 8 - 16) / 3;
-        xField = field(add, font, "arena.x", left, y, coordW, "X", savedX, 12);
+        xField = field(body, font, "arena.x", left, y, coordW, "X", savedX, 12);
         xField.setResponder(text -> savedX = text);
-        yField = field(add, font, "arena.y", left + coordW + 8, y, coordW, "Y", savedY, 12);
+        yField = field(body, font, "arena.y", left + coordW + 8, y, coordW, "Y", savedY, 12);
         yField.setResponder(text -> savedY = text);
-        zField = field(add, font, "arena.z", left + (coordW + 8) * 2, y, coordW, "Z", savedZ, 12);
+        zField = field(body, font, "arena.z", left + (coordW + 8) * 2, y, coordW, "Z", savedZ, 12);
         zField.setResponder(text -> savedZ = text);
-        add.accept(FlatButton.of(right - hereW, y, hereW, 16, hereLabel, Icon.PLUS, Style.NORMAL, this::useMyPosition)
+        body.accept(FlatButton.of(right - hereW, y, hereW, 16, hereLabel, Icon.PLUS, Style.NORMAL, this::useMyPosition)
                 .tooltip("Center the arena on the block you're standing on"));
 
         // ── Size and timing ──
         y = sectionY(guiTop, 2) + 22;
         int thirdW = (avail - 16) / 3;
-        field(add, font, "arena.width", left, y, thirdW, "Width", savedWidth, 5).suffix("blocks")
+        field(body, font, "arena.width", left, y, thirdW, "Width", savedWidth, 5).suffix("blocks")
                 .setResponder(text -> savedWidth = text);
-        field(add, font, "arena.length", left + thirdW + 8, y, thirdW, "Length", savedLength, 5).suffix("blocks")
+        field(body, font, "arena.length", left + thirdW + 8, y, thirdW, "Length", savedLength, 5).suffix("blocks")
                 .setResponder(text -> savedLength = text);
-        field(add, font, "arena.delay", left + (thirdW + 8) * 2, y, thirdW, "Seconds", savedDelay, 5).suffix("sec")
+        field(body, font, "arena.delay", left + (thirdW + 8) * 2, y, thirdW, "Seconds", savedDelay, 5).suffix("sec")
                 .setResponder(text -> savedDelay = text);
 
         // ── Rewards ──
         y = sectionY(guiTop, 3) + 12;
         int halfW = (avail - 8) / 2;
-        add.accept(FlatButton.of(left, y, halfW, 16, "Rewards", Icon.GIFT, Style.ROW, onEditRewards)
+        body.accept(FlatButton.of(left, y, halfW, 16, "Rewards", Icon.GIFT, Style.ROW, onEditRewards)
                 .rightText(() -> rewardCount == 0 ? "None" : String.valueOf(rewardCount))
                 .tooltip("Given to every surviving player when the last wave is cleared"));
-        add.accept(FlatButton.of(left + halfW + 8, y, avail - halfW - 8, 16, "Participation reward", Icon.GIFT, Style.ROW,
+        body.accept(FlatButton.of(left + halfW + 8, y, avail - halfW - 8, 16, "Participation reward", Icon.GIFT, Style.ROW,
                         onEditParticipationRewards)
                 .rightText(() -> participationRewardCount == 0 ? "None" : String.valueOf(participationRewardCount))
                 .tooltip("Given to players who died, when the rest of the team wins"));
 
         // ── Footer ──
         int by = footerY(guiTop, guiHeight);
+        right = dx + dw - PAD; // the footer sits outside the scrolling area, so no scrollbar room
         String confirm = existing != null ? "Save Settings" : "Create Arena";
         int cw = FlatButton.fitWidth(font, confirm, Icon.CHECK);
         add.accept(FlatButton.of(right - cw, by, cw, 16, confirm, Icon.CHECK, Style.PRIMARY, () -> trySubmit(onSubmit)));
@@ -214,6 +237,7 @@ public class ArenaFormScreen {
         savedDelay = "";
         validationError = "";
         original = new String[0];
+        scroll = 0;
     }
 
     /**
@@ -225,8 +249,13 @@ public class ArenaFormScreen {
         int left = dx + PAD;
         int avail = dw - PAD * 2;
         ArenaUi.editorHeader(g, font, t, dx, dw, guiTop, left + FlatButton.fitWidth(font, "Back", Icon.CHEVRON_LEFT) + 10, crumb, title);
+        int clipTop = clipTop(guiTop), clipBottom = clipBottom(guiTop, guiHeight);
+        boolean scrolls = maxScroll(guiTop, guiHeight) > 0;
+        if (scrolls) avail -= 6; // room for the scrollbar, as in buildWidgets
 
-        // Section headings and labels
+        // Section headings and labels, clipped to the scrolling area
+        g.enableScissor(dx, clipTop, dx + dw, clipBottom);
+        ArenaUi.setHoverClip(clipTop, clipBottom);
         heading(g, font, t, "Name and group", left, sectionY(guiTop, 0));
         int nameW = (avail - 8) * 2 / 3;
         label(g, font, t, "Name", left, sectionY(guiTop, 0) + 12);
@@ -246,17 +275,23 @@ public class ArenaFormScreen {
         label(g, font, t, "Delay between waves", left + (thirdW + 8) * 2, sectionY(guiTop, 2) + 12, thirdW);
 
         heading(g, font, t, "Rewards", left, sectionY(guiTop, 3));
+        ArenaUi.clearHoverClip();
+        g.disableScissor();
+        if (scrolls) {
+            int visible = clipBottom - clipTop;
+            ArenaUi.scrollbar(g, t, dx + dw - PAD - 2, clipTop, visible, CONTENT_H, visible, scroll);
+        }
 
         // Footer
         int fy = footerY(guiTop, guiHeight);
         g.fill(dx, fy - 5, dx + dw, fy - 4, ArenaUi.divider(t));
         int textMax = dw - PAD * 2 - 150;
         if (!validationError.isEmpty()) {
-            g.text(font, ArenaUi.truncate(font, validationError, textMax), left, fy + 4, t.danger.getRGB(), false);
+            ArenaUi.text(g, font, validationError, textMax, left, fy + 4, t.danger.getRGB());
         } else if (hasUnsavedChanges()) {
             ArenaUi.unsavedNote(g, font, t, left, fy + 4);
         } else {
-            g.text(font, ArenaUi.truncate(font, "Tab moves between fields · Esc goes back", textMax), left, fy + 4, t.subtext.getRGB(), false);
+            ArenaUi.text(g, font, "Tab moves between fields · Esc goes back", textMax, left, fy + 4, t.subtext.getRGB());
         }
     }
 
@@ -269,6 +304,18 @@ public class ArenaFormScreen {
     }
 
     private static void label(GuiGraphicsExtractor g, Font font, Theme t, String text, int x, int y, int maxW) {
-        g.text(font, ArenaUi.truncate(font, text, maxW), x, y, t.subtext.getRGB(), false);
+        ArenaUi.text(g, font, text, maxW, x, y, t.subtext.getRGB());
+    }
+
+    /** Scrolls the form when the wheel turns over it. Returns true if it used the scroll. */
+    public boolean mouseScrolled(double mx, double my, double vertical, int dx, int dw, int guiTop, int guiHeight,
+                                 Runnable onScrollChanged) {
+        if (mx < dx || mx >= dx + dw || my < clipTop(guiTop) || my >= clipBottom(guiTop, guiHeight)) return false;
+        int next = (int) Math.clamp(scroll - vertical * 12, 0, maxScroll(guiTop, guiHeight));
+        if (next != scroll) {
+            scroll = next;
+            onScrollChanged.run(); // widgets are placed by scroll position, so lay them out again
+        }
+        return true;
     }
 }

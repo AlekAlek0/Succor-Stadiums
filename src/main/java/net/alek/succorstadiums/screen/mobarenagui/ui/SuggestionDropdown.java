@@ -42,6 +42,7 @@ public final class SuggestionDropdown {
     public static void render(GuiGraphicsExtractor g, Font font, List<SuggestionManager> managers, int bottomLimit) {
         SuggestionManager m = open(managers);
         if (m == null) return;
+        ArenaUi.clearCuts(); // the list covers the form: text under it shouldn't show tooltips
         Theme t = ArenaUi.theme();
         int[] r = rect(m, bottomLimit);
         int x = r[0], y = r[1], w = r[2], rows = r[3];
@@ -55,6 +56,7 @@ public final class SuggestionDropdown {
             if (selected) g.fill(x + 1, rowY, x + w - 1, rowY + ROW_H, ArenaUi.tint(t, t.accent.getRGB()));
 
             String s = ArenaUi.truncate(font, m.getSuggestion(i), w - 6);
+            ArenaUi.noteCut(font, m.getSuggestion(i), s, x + 3, rowY + 2);
             int base = selected ? t.header.getRGB() : t.subtext.getRGB();
             int at = typed.isEmpty() ? -1 : s.toLowerCase().indexOf(typed);
             if (at >= 0 && at + typed.length() <= s.length()) {

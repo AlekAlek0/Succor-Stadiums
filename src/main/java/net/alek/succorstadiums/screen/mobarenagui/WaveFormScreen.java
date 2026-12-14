@@ -352,11 +352,15 @@ public class WaveFormScreen {
         String pos = wave.waveNumber() + " / " + arena.waves().size();
         int posW = font.width(pos) + 8;
         int titleMax = right - 16 - posW - 16 - 8 - tx;
-        String crumb = ArenaUi.truncate(font, arena.name(), Math.max(30, titleMax / 3)) + " › ";
+        String crumbShown = ArenaUi.truncate(font, arena.name(), Math.max(30, titleMax / 3));
+        String crumb = crumbShown + " › ";
         g.text(font, crumb, tx, guiTop + 10, t.subtext.getRGB(), false);
+        ArenaUi.noteCut(font, arena.name(), crumbShown, tx, guiTop + 10);
         tx += font.width(crumb);
-        String title = ArenaUi.truncate(font, "Wave " + wave.waveNumber() + " · " + waveLabel(wave), right - 16 - posW - 16 - 8 - tx);
+        String fullTitle = "Wave " + wave.waveNumber() + " · " + waveLabel(wave);
+        String title = ArenaUi.truncate(font, fullTitle, right - 16 - posW - 16 - 8 - tx);
         g.text(font, Component.literal(title).withStyle(ChatFormatting.BOLD), tx, guiTop + 10, t.header.getRGB(), false);
+        ArenaUi.noteCut(font, fullTitle, title, tx, guiTop + 10);
         g.centeredText(font, pos, right - 16 - posW / 2, guiTop + 10, t.subtext.getRGB());
         g.fill(dx, guiTop + 28, dx + dw, guiTop + 29, ArenaUi.divider(t));
 
@@ -393,12 +397,11 @@ public class WaveFormScreen {
         g.fill(dx, fy - 5, dx + dw, fy - 4, ArenaUi.divider(t));
         int textMax = dw - PAD * 2 - 130;
         if (!message.isEmpty()) {
-            g.text(font, ArenaUi.truncate(font, message, textMax), left, fy + 4, t.danger.getRGB(), false);
+            ArenaUi.text(g, font, message, textMax, left, fy + 4, t.danger.getRGB());
         } else if (hasUnsavedChanges()) {
             ArenaUi.unsavedNote(g, font, t, left, fy + 4);
         } else {
-            g.text(font, ArenaUi.truncate(font, "Click a mob to edit it · Shift-click − / + to change by 5, Ctrl-click by 10 · Right-click a mob for more", textMax),
-                    left, fy + 4, t.subtext.getRGB(), false);
+            ArenaUi.text(g, font, "Click a mob to edit it · Shift-click − / + to change by 5, Ctrl-click by 10 · Right-click a mob for more", textMax, left, fy + 4, t.subtext.getRGB());
         }
     }
 
@@ -420,6 +423,7 @@ public class WaveFormScreen {
         // Name and variant
         String name = ArenaUi.truncate(font, ArenaUi.mobName(mob.mobType()), textEnd - textX - 40);
         g.text(font, Component.literal(name).withStyle(ChatFormatting.BOLD), textX, y + 5, t.header.getRGB(), false);
+        ArenaUi.noteCut(font, ArenaUi.mobName(mob.mobType()), name, textX, y + 5);
         String variant = ArenaUi.variantName(mob.mobType(), mob.size());
         if (!variant.isEmpty()) {
             int vx = textX + font.width(Component.literal(name).withStyle(ChatFormatting.BOLD)) + 5;

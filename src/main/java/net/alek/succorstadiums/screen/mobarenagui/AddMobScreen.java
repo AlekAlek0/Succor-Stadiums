@@ -335,8 +335,7 @@ public class AddMobScreen {
                              List<MobPresetsPayload.PresetEntry> presets, Runnable rebuildScreen) {
         if (presets.isEmpty()) {
             int ty = y;
-            draws.add((g, f, t) -> g.text(f, ArenaUi.truncate(f, "No presets yet. Fill in the gear below, then name and save it here.",
-                    avail - 4), formLeft + 4, ty + 2, t.subtext.getRGB(), false));
+            draws.add((g, f, t) -> ArenaUi.text(g, f, "No presets yet. Fill in the gear below, then name and save it here.", avail - 4, formLeft + 4, ty + 2, t.subtext.getRGB()));
             y += 14;
         }
 
@@ -356,8 +355,8 @@ public class AddMobScreen {
             String summary = presetSummary(p);
             draws.add((g, f, t) -> {
                 ArenaUi.box(g, formLeft, ry, avail, PRESET_ROW_H, ArenaUi.mix(t.panel.getRGB(), t.bg.getRGB(), 0.5f), ArenaUi.divider(t));
-                g.text(f, ArenaUi.truncate(f, p.name(), textMax), formLeft + 5, ry + 3, t.header.getRGB(), false);
-                g.text(f, ArenaUi.truncate(f, summary, textMax), formLeft + 5, ry + 13, t.subtext.getRGB(), false);
+                ArenaUi.text(g, f, p.name(), textMax, formLeft + 5, ry + 3, t.header.getRGB());
+                ArenaUi.text(g, f, summary, textMax, formLeft + 5, ry + 13, t.subtext.getRGB());
                 for (int i = 0; i < shownIcons; i++) g.item(icons.get(i), formLeft + 9 + textMax + i * 17, ry + 4);
             });
 
@@ -411,8 +410,7 @@ public class AddMobScreen {
             int ny = y;
             String text = presetNotice;
             boolean error = presetNoticeError;
-            draws.add((g, f, t) -> g.text(f, ArenaUi.truncate(f, text, avail - 4), formLeft + 2, ny,
-                    error ? t.danger.getRGB() : t.success.getRGB(), false));
+            draws.add((g, f, t) -> ArenaUi.text(g, f, text, avail - 4, formLeft + 2, ny, error ? t.danger.getRGB() : t.success.getRGB()));
             y += 12;
         }
         return y;
@@ -524,7 +522,7 @@ public class AddMobScreen {
             String[] e = potionEffectEntries.get(i);
             String text = WaveFormScreen.effectText(e[0], e[1], e[2]);
             int ty = y;
-            draws.add((g, f, t) -> g.text(f, ArenaUi.truncate(f, text, avail - 24), formLeft + 4, ty + 2, t.accent.getRGB(), false));
+            draws.add((g, f, t) -> ArenaUi.text(g, f, text, avail - 24, formLeft + 4, ty + 2, t.accent.getRGB()));
             place(add, FlatButton.of(formLeft + avail - 12, y, 12, 12, "", Icon.CROSS, Style.GHOST,
                     () -> { potionEffectEntries.remove(idx); rebuildScreen.run(); }).tooltip("Remove effect"));
             y += 13;
@@ -585,8 +583,7 @@ public class AddMobScreen {
             String[] en = enchantmentEntries.get(i);
             String text = WaveFormScreen.enchantText(en[0], en[1], en[2]);
             int ty = y;
-            draws.add((g, f, t) -> g.text(f, ArenaUi.truncate(f, text, avail - 24), formLeft + 4, ty + 2,
-                    new WaveFormScreen.Tag("", WaveFormScreen.TagKind.ENCHANT).color(t), false));
+            draws.add((g, f, t) -> ArenaUi.text(g, f, text, avail - 24, formLeft + 4, ty + 2, new WaveFormScreen.Tag("", WaveFormScreen.TagKind.ENCHANT).color(t)));
             place(add, FlatButton.of(formLeft + avail - 12, y, 12, 12, "", Icon.CROSS, Style.GHOST,
                     () -> { enchantmentEntries.remove(idx); rebuildScreen.run(); }).tooltip("Remove enchantment"));
             y += 13;
@@ -886,14 +883,19 @@ public class AddMobScreen {
         int tx = formLeft + backW + 10;
         String title = editMode ? "Edit Mob" : "Add Mob";
         int titleW = font.width(Component.literal(title).withStyle(ChatFormatting.BOLD));
-        String crumb = ArenaUi.truncate(font, arenaName + " › " + waveName, Math.max(0, right - tx - titleW - 12)) + " › ";
+        String fullCrumb = arenaName + " › " + waveName;
+        String crumbShown = ArenaUi.truncate(font, fullCrumb, Math.max(0, right - tx - titleW - 12));
+        String crumb = crumbShown + " › ";
         g.text(font, crumb, tx, guiTop + 10, t.subtext.getRGB(), false);
+        ArenaUi.noteCut(font, fullCrumb, crumbShown, tx, guiTop + 10);
         g.text(font, Component.literal(title).withStyle(ChatFormatting.BOLD), tx + font.width(crumb), guiTop + 10, t.header.getRGB(), false);
         g.fill(dx, guiTop + 28, dx + dw, guiTop + 29, ArenaUi.divider(t));
 
         // ── Form labels, clipped to the scrolling area ──
         g.enableScissor(dx, clipTop, formRight + 1, clipBottom);
+        ArenaUi.setHoverClip(clipTop, clipBottom); // text scrolled out of view can't be hovered
         for (Draw d : draws) d.draw(g, font, t);
+        ArenaUi.clearHoverClip();
         g.disableScissor();
         int visible = clipBottom - clipTop;
         if (contentHeight > visible) {
@@ -914,12 +916,11 @@ public class AddMobScreen {
         g.fill(dx, fy - 5, dx + dw, fy - 4, ArenaUi.divider(t));
         int textMax = dw - PAD * 2 - 140;
         if (previewW == 0 && problem != null && (blockingShown || !savedMobType.isBlank())) {
-            g.text(font, ArenaUi.truncate(font, problem, textMax), dx + PAD, fy + 4, t.danger.getRGB(), false);
+            ArenaUi.text(g, font, problem, textMax, dx + PAD, fy + 4, t.danger.getRGB());
         } else if (hasUnsavedChanges()) {
             ArenaUi.unsavedNote(g, font, t, dx + PAD, fy + 4);
         } else {
-            g.text(font, ArenaUi.truncate(font, "Tab completes an ID or moves to the next field · Enter adds · Esc goes back", textMax),
-                    dx + PAD, fy + 4, t.subtext.getRGB(), false);
+            ArenaUi.text(g, font, "Tab completes an ID or moves to the next field · Enter adds · Esc goes back", textMax, dx + PAD, fy + 4, t.subtext.getRGB());
         }
     }
 
@@ -941,13 +942,14 @@ public class AddMobScreen {
         if (!egg.isEmpty()) g.item(egg, px + 5, cy + 7);
         else g.centeredText(font, "?", px + 13, cy + 11, t.subtext.getRGB());
         String name = known ? count + " × " + ArenaUi.mobName(type) : "No mob yet";
-        g.text(font, Component.literal(ArenaUi.truncate(font, name, pw - 30)).withStyle(ChatFormatting.BOLD),
-                px + 25, cy + 6, t.header.getRGB(), false);
+        String nameShown = ArenaUi.truncate(font, name, pw - 30);
+        g.text(font, Component.literal(nameShown).withStyle(ChatFormatting.BOLD), px + 25, cy + 6, t.header.getRGB(), false);
+        ArenaUi.noteCut(font, name, nameShown, px + 25, cy + 6);
         List<String> sub = new ArrayList<>();
         if (!savedMobVariant.isEmpty()) sub.add(ArenaUi.prettyId(savedMobVariant));
         if (!savedRidingMob.isBlank() && ArenaUi.isKnownMob(savedRidingMob)) sub.add("riding " + ArenaUi.mobName(savedRidingMob.trim()));
         if (!sub.isEmpty()) {
-            g.text(font, ArenaUi.truncate(font, String.join(" · ", sub), pw - 30), px + 25, cy + 17, t.subtext.getRGB(), false);
+            ArenaUi.text(g, font, String.join(" · ", sub), pw - 30, px + 25, cy + 17, t.subtext.getRGB());
         }
         cy += 30 + 8;
 
@@ -977,7 +979,7 @@ public class AddMobScreen {
                 break;
             }
             WaveFormScreen.Tag tag = tags.get(i);
-            g.text(font, ArenaUi.truncate(font, tag.text(), pw), px, cy, tag.color(t), false);
+            ArenaUi.text(g, font, tag.text(), pw, px, cy, tag.color(t));
             cy += 11;
         }
         if (tags.isEmpty()) {
@@ -998,8 +1000,7 @@ public class AddMobScreen {
 
         // "Wave 2 will have 15 mobs after this."
         int after = waveTotalMobs - originalCount + (known ? count : 0);
-        g.text(font, ArenaUi.truncate(font, "Wave " + waveNumber + " will have " + ArenaUi.plural(after, "mob"), pw),
-                px, bottomLine, t.subtext.getRGB(), false);
+        ArenaUi.text(g, font, "Wave " + waveNumber + " will have " + ArenaUi.plural(after, "mob"), pw, px, bottomLine, t.subtext.getRGB());
     }
 
     // ── Suggestion dropdown and input (forwarded by MobArenaScreen) ─────────

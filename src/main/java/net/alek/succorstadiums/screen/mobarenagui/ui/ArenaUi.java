@@ -9,8 +9,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SpawnEggItem;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -173,8 +175,10 @@ public final class ArenaUi {
         int titleW = font.width(bold);
         int x = titleX;
         if (!crumb.isEmpty()) {
-            String c = truncate(font, crumb, Math.max(0, right - x - titleW - 16)) + " › ";
+            String shown = truncate(font, crumb, Math.max(0, right - x - titleW - 16));
+            String c = shown + " › ";
             g.text(font, c, x, top + 10, t.subtext.getRGB(), false);
+            noteCut(font, crumb, shown, x, top + 10);
             x += font.width(c);
         }
         g.text(font, bold, x, top + 10, t.header.getRGB(), false);
@@ -191,6 +195,65 @@ public final class ArenaUi {
         int budget = maxWidth - font.width(ellipsis);
         if (budget <= 0) return "";
         return font.plainSubstrByWidth(s, budget) + ellipsis;
+    }
+
+    // ── Full text on hover for shortened text ────────────────────────────────
+    //
+    // Text cut short with "…" is remembered here while the screen draws, with where it was drawn.
+    // At the end of the frame MobArenaScreen asks cutAt(mouse) and shows the full text as a tooltip.
+
+    private record Cut(int x, int y, int w, int h, String full) {}
+    private static final List<Cut> CUTS = new ArrayList<>();
+    private static int clipTop = Integer.MIN_VALUE, clipBottom = Integer.MAX_VALUE;
+
+    /** Call at the start of every frame: forgets last frame's shortened text. */
+    public static void beginFrame() {
+        CUTS.clear();
+        clearHoverClip();
+    }
+
+    /** Something is drawn on top (a dialog, a suggestion list): text under it shouldn't show tooltips. */
+    public static void clearCuts() {
+        CUTS.clear();
+    }
+
+    /** Only the part of shortened text between top and bottom is hoverable (for scrolling areas). */
+    public static void setHoverClip(int top, int bottom) {
+        clipTop = top;
+        clipBottom = bottom;
+    }
+
+    public static void clearHoverClip() {
+        clipTop = Integer.MIN_VALUE;
+        clipBottom = Integer.MAX_VALUE;
+    }
+
+    /**
+     * Draws text shortened with "…" to fit maxWidth, like g.text(font, truncate(...)), and if it was
+     * shortened, remembers it so hovering it shows the full text. Returns the width drawn.
+     */
+    public static int text(GuiGraphicsExtractor g, Font font, String s, int maxWidth, int x, int y, int color) {
+        String shown = truncate(font, s, maxWidth);
+        g.text(font, shown, x, y, color, false);
+        noteCut(font, s, shown, x, y);
+        return font.width(shown);
+    }
+
+    /** For text drawn some other way (bold, part of a longer line): remembers it if it was shortened. */
+    public static void noteCut(Font font, @Nullable String full, String shown, int x, int y) {
+        if (full == null || full.equals(shown)) return;
+        int top = Math.max(y - 1, clipTop), bottom = Math.min(y + 9, clipBottom);
+        if (bottom <= top) return;
+        CUTS.add(new Cut(x, top, Math.max(font.width(shown), 6), bottom - top, full));
+    }
+
+    /** The full text of the shortened text under the mouse, or null. */
+    public static @Nullable String cutAt(double mx, double my) {
+        for (int i = CUTS.size() - 1; i >= 0; i--) { // drawn last = on top
+            Cut c = CUTS.get(i);
+            if (mx >= c.x() && mx < c.x() + c.w() && my >= c.y() && my < c.y() + c.h()) return c.full();
+        }
+        return null;
     }
 
     /** Turns "minecraft:cave_spider" into "Cave Spider". */

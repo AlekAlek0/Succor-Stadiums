@@ -113,7 +113,7 @@ public class PlayerPickerScreen {
 
         List<String> online = onlinePlayers();
         String info = "Pick the players who will fight · " + selectedPlayers.size() + " of " + online.size() + " picked";
-        g.text(font, ArenaUi.truncate(font, info, dw - PAD * 2 - 80), left, guiTop + 35, t.subtext.getRGB(), false);
+        ArenaUi.text(g, font, info, dw - PAD * 2 - 80, left, guiTop + 35, t.subtext.getRGB());
         if (online.isEmpty()) {
             g.text(font, "Nobody is online.", left + 2, listTop(guiTop) + 4, t.text.getRGB(), false);
         }

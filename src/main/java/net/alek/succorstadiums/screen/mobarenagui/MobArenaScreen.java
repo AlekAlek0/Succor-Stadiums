@@ -632,43 +632,78 @@ public class MobArenaScreen extends Screen {
                 () -> { ArenaRadiusRenderer.toggle(a); rebuildWidgets(); })
                 .tooltip(areaLabel + ": outline the arena in the world"));
 
-        // ── Tabs ──
+        // ── Tabs, and the buttons at the right end of their line ──
+        // On a narrow panel (small window or big GUI scale) they wouldn't all fit, so step by step:
+        // the buttons become icons (their names move to tooltips), then "Participation" is shortened,
+        // and last the tabs share the room that's left (cut with "…", full name on hover).
         int ty = tabsY(a);
+        String[] fullTabs = {"Waves (" + a.waves().size() + ")", "Rewards (" + a.rewards().size() + ")",
+                "Participation (" + a.participationRewards().size() + ")"};
+        String[] shortTabs = {fullTabs[0], fullTabs[1], "Particip. (" + a.participationRewards().size() + ")"};
+        String pasteLabel = copiedWave == null ? "Paste"
+                : "Paste \"" + ArenaUi.truncate(font, waveLabel(copiedWave), 70) + "\"";
+        int addW = FlatButton.fitWidth(font, "Add Wave", Icon.PLUS);
+        int pasteW = FlatButton.fitWidth(font, pasteLabel, Icon.COPY);
+        int editW = FlatButton.fitWidth(font, "Edit Rewards", Icon.PENCIL);
+        int fullButtonsW = tab == Tab.WAVES ? addW + 4 + pasteW : editW;
+        int iconButtonsW = tab == Tab.WAVES ? 16 + 4 + 16 : 16;
+
+        int tabsRoom = right - fullButtonsW - 8 - rowX();
+        boolean iconButtons = tabsWidth(fullTabs) > tabsRoom;
+        if (iconButtons) tabsRoom = right - iconButtonsW - 8 - rowX();
+        String[] labels = tabsWidth(fullTabs) > tabsRoom ? shortTabs : fullTabs;
+        int maxTabW = tabsWidth(labels) > tabsRoom ? Math.max(24, (tabsRoom - 4) / 3) : Integer.MAX_VALUE;
+
         int tx = rowX();
-        tx = addTab(tx, ty, Tab.WAVES, "Waves (" + a.waves().size() + ")");
-        tx = addTab(tx, ty, Tab.REWARDS, "Rewards (" + a.rewards().size() + ")");
-        addTab(tx, ty, Tab.PARTICIPATION, "Participation (" + a.participationRewards().size() + ")");
+        tx = addTab(tx, ty, Tab.WAVES, labels[0], fullTabs[0], maxTabW);
+        tx = addTab(tx, ty, Tab.REWARDS, labels[1], fullTabs[1], maxTabW);
+        addTab(tx, ty, Tab.PARTICIPATION, labels[2], fullTabs[2], maxTabW);
 
         int tbRight = right;
         int tbY = ty + 1;
         if (tab == Tab.WAVES) {
-            int addW = FlatButton.fitWidth(font, "Add Wave", Icon.PLUS);
-            addRenderableWidget(FlatButton.of(tbRight - addW, tbY, addW, 14, "Add Wave", Icon.PLUS, Style.PRIMARY,
-                    this::openNewWaveDialog));
+            if (iconButtons) { addW = 16; pasteW = 16; }
+            FlatButton add = FlatButton.of(tbRight - addW, tbY, addW, 14, iconButtons ? "" : "Add Wave", Icon.PLUS,
+                    Style.PRIMARY, this::openNewWaveDialog);
+            if (iconButtons) add.tooltip("Add Wave");
+            addRenderableWidget(add);
 
-            String pasteLabel = copiedWave == null ? "Paste"
-                    : "Paste \"" + ArenaUi.truncate(font, waveLabel(copiedWave), 70) + "\"";
-            int pasteW = FlatButton.fitWidth(font, pasteLabel, Icon.COPY);
-            FlatButton paste = FlatButton.of(tbRight - addW - 4 - pasteW, tbY, pasteW, 14, pasteLabel, Icon.COPY, Style.DASHED,
-                    () -> pasteWave(a));
+            FlatButton paste = FlatButton.of(tbRight - addW - 4 - pasteW, tbY, pasteW, 14, iconButtons ? "" : pasteLabel,
+                    Icon.COPY, Style.DASHED, () -> pasteWave(a));
             paste.active = copiedWave != null;
-            paste.tooltip(copiedWave == null ? "Copy a wave first (the copy icon on a wave, or Ctrl+C)"
-                    : "Add a copy of \"" + waveLabel(copiedWave) + "\" to the end of this arena");
+            String pasteTip = copiedWave == null ? "Copy a wave first (the copy icon on a wave, or Ctrl+C)"
+                    : "Add a copy of \"" + waveLabel(copiedWave) + "\" to the end of this arena";
+            paste.tooltip(iconButtons ? "Paste wave: " + pasteTip : pasteTip);
             addRenderableWidget(paste);
 
             buildWaveRowButtons(a);
         } else {
             boolean participation = tab == Tab.PARTICIPATION;
-            int w = FlatButton.fitWidth(font, "Edit Rewards", Icon.PENCIL);
-            addRenderableWidget(FlatButton.of(tbRight - w, tbY, w, 14, "Edit Rewards", Icon.PENCIL, Style.NORMAL,
-                    () -> openArenaRewardEditor(a, participation)));
+            if (iconButtons) editW = 16;
+            FlatButton edit = FlatButton.of(tbRight - editW, tbY, editW, 14, iconButtons ? "" : "Edit Rewards", Icon.PENCIL,
+                    Style.NORMAL, () -> openArenaRewardEditor(a, participation));
+            if (iconButtons) edit.tooltip("Edit Rewards");
+            addRenderableWidget(edit);
         }
     }
 
-    private int addTab(int x, int y, Tab which, String label) {
-        int w = font.width(label) + 14;
-        addRenderableWidget(FlatButton.of(x, y, w, 16, label, null, tab == which ? Style.TAB_SELECTED : Style.TAB,
-                () -> { tab = which; rebuildWidgets(); }));
+    /** How wide the three tabs are with these labels, gaps included. */
+    private int tabsWidth(String[] labels) {
+        int w = 4; // two 2px gaps
+        for (String l : labels) w += font.width(l) + 14;
+        return w;
+    }
+
+    /**
+     * @param fullLabel shown as a tooltip when label is a shortened version of it
+     * @param maxW      the most the tab may take; a longer label is cut with "…" (full text on hover)
+     */
+    private int addTab(int x, int y, Tab which, String label, String fullLabel, int maxW) {
+        int w = Math.min(font.width(label) + 14, maxW);
+        FlatButton b = FlatButton.of(x, y, w, 16, label, null, tab == which ? Style.TAB_SELECTED : Style.TAB,
+                () -> { tab = which; rebuildWidgets(); });
+        if (!label.equals(fullLabel)) b.tooltip(fullLabel);
+        addRenderableWidget(b);
         return x + w + 2;
     }
 
@@ -1251,6 +1286,7 @@ public class MobArenaScreen extends Screen {
         // no hover highlights or tooltips peeking out from behind the menu
         int menuMx = mx, menuMy = my;
         if (contextMenu != null) { mx = -10000; my = -10000; }
+        ArenaUi.beginFrame(); // forget last frame's shortened text (see the tooltip at the end)
 
         Theme t = theme();
         int gl = guiLeft(), gt = guiTop(), gw = guiWidth(), gh = guiHeight();
@@ -1275,7 +1311,10 @@ public class MobArenaScreen extends Screen {
             renderEditor(g, t, mx, my);
         }
 
-        if (dialog != Dialog.NONE) renderDialog(g, t);
+        if (dialog != Dialog.NONE) {
+            ArenaUi.clearCuts(); // the dialog covers the panel: text under it shouldn't show tooltips
+            renderDialog(g, t);
+        }
         renderStyledFields(g, t);
 
         super.extractRenderState(g, mx, my, delta);
@@ -1295,11 +1334,23 @@ public class MobArenaScreen extends Screen {
         }
         if (chipTooltip != null && dialog == Dialog.NONE && dragWave < 0) {
             g.setTooltipForNextFrame(font, Component.literal(chipTooltip), mx, my);
+        } else if (dragWave < 0 && !sideDragging && !overWidget(mx, my)) {
+            // Hovering text that was shortened with "…" shows all of it (buttons and text boxes have their own)
+            String full = ArenaUi.cutAt(mx, my);
+            if (full != null) g.setTooltipForNextFrame(font, Component.literal(full), mx, my);
         }
 
         g.outline(gl, gt, gw, gh, t.border.getRGB());
 
         if (contextMenu != null) contextMenu.render(g, font, menuMx, menuMy);
+    }
+
+    /** True if the mouse is over a visible button or text box (they show their own tooltips). */
+    private boolean overWidget(int mx, int my) {
+        for (var child : children()) {
+            if (child instanceof AbstractWidget w && w.visible && w.isMouseOver(mx, my)) return true;
+        }
+        return false;
     }
 
     private void renderStyledFields(GuiGraphicsExtractor g, Theme t) {
@@ -1323,7 +1374,7 @@ public class MobArenaScreen extends Screen {
             // The search field isn't added as a widget while a dialog is open; draw its box anyway
             ArenaUi.box(g, sx + 6, gt + 22, sw - 12, 14, ArenaUi.field(t), t.border.getRGB());
             Icon.SEARCH.draw(g, sx + 10, gt + 26, t.subtext.getRGB());
-            if (!search.isEmpty()) g.text(font, ArenaUi.truncate(font, search, sw - 32), sx + 20, gt + 25, t.text.getRGB(), false);
+            if (!search.isEmpty()) ArenaUi.text(g, font, search, sw - 32, sx + 20, gt + 25, t.text.getRGB());
         }
 
         List<SideRow> rows = sidebarRows();
@@ -1360,6 +1411,8 @@ public class MobArenaScreen extends Screen {
                         .drawCentered(g, rx + 2, ry, 7, SIDE_ROW_H - 1, col);
                 String label = ArenaUi.truncate(font, row.group().toUpperCase(Locale.ROOT), rw - 30);
                 g.text(font, label, rx + 12, ry + 3, col, false);
+                // Shown in capitals, so only a shortened label counts; the tooltip gives the name as typed
+                if (!label.equals(row.group().toUpperCase(Locale.ROOT))) ArenaUi.noteCut(font, row.group(), label, rx + 12, ry + 3);
                 String n = String.valueOf(row.count());
                 g.text(font, n, rx + rw - 3 - font.width(n), ry + 3, t.subtext.getRGB(), false);
             } else {
@@ -1376,6 +1429,7 @@ public class MobArenaScreen extends Screen {
                 int wavesW = font.width(waves);
                 String name = ArenaUi.truncate(font, a.name(), rw - 18 - wavesW - 6);
                 g.text(font, name, rx + 14, ry + 3, selected ? t.header.getRGB() : t.text.getRGB(), false);
+                ArenaUi.noteCut(font, a.name(), name, rx + 14, ry + 3);
                 g.text(font, waves, rx + rw - 3 - wavesW, ry + 3, t.subtext.getRGB(), false);
             }
         }
@@ -1411,6 +1465,7 @@ public class MobArenaScreen extends Screen {
         String shown = ArenaUi.truncate(font, a.name(), Math.max(20, nameMax));
         Component nameShown = shown.equals(a.name()) ? name : Component.literal(shown).withStyle(ChatFormatting.BOLD);
         g.text(font, nameShown, dx + 10, gt + 10, t.header.getRGB(), false);
+        ArenaUi.noteCut(font, a.name(), shown, dx + 10, gt + 10);
         int pillX = dx + 10 + font.width(nameShown) + 8;
         if (a.running()) {
             ArenaUi.statusPill(g, font, pillX, gt + 9, status, t.success.getRGB(), ArenaUi.tint(t, t.success.getRGB()), t.success.getRGB());
@@ -1429,7 +1484,9 @@ public class MobArenaScreen extends Screen {
                 cx = dx + 10;
                 cy += 15;
             }
-            cx += ArenaUi.chip(g, font, t, cx, cy, ArenaUi.truncate(font, c, maxX - cx - 8)) + 4;
+            String chipShown = ArenaUi.truncate(font, c, maxX - cx - 8);
+            ArenaUi.noteCut(font, c, chipShown, cx + 4, cy + 2);
+            cx += ArenaUi.chip(g, font, t, cx, cy, chipShown) + 4;
         }
         g.fill(dx, headerBottom(a), dx + dw, headerBottom(a) + 1, ArenaUi.divider(t));
 
@@ -1451,7 +1508,7 @@ public class MobArenaScreen extends Screen {
                 ? "Click a wave to edit it · Drag the grip to reorder · Right-click for more"
                 : "Click a reward or Edit Rewards to change them · Right-click to copy or paste";
         String esc = "Esc to close";
-        g.text(font, ArenaUi.truncate(font, hint, dw - 30 - font.width(esc)), dx + 10, fy + 1, t.subtext.getRGB(), false);
+        ArenaUi.text(g, font, hint, dw - 30 - font.width(esc), dx + 10, fy + 1, t.subtext.getRGB());
         g.text(font, esc, dx + dw - 10 - font.width(esc), fy + 1, t.subtext.getRGB(), false);
         return tooltip;
     }
@@ -1575,8 +1632,8 @@ public class MobArenaScreen extends Screen {
         int delay = wave.delaySeconds() != null ? wave.delaySeconds() : a.delaySeconds();
         String summary = ArenaUi.plural(totalMobs, "mob") + " · " + delay + "s"
                 + (wave.rewards().isEmpty() ? "" : " · " + ArenaUi.plural(wave.rewards().size(), "reward"));
-        g.text(font, ArenaUi.truncate(font, waveLabel(wave), nameColW), textX, y + 3, t.header.getRGB(), false);
-        g.text(font, ArenaUi.truncate(font, summary, nameColW), textX, y + 13, t.subtext.getRGB(), false);
+        ArenaUi.text(g, font, waveLabel(wave), nameColW, textX, y + 3, t.header.getRGB());
+        ArenaUi.text(g, font, summary, nameColW, textX, y + 13, t.subtext.getRGB());
 
         // Mob chips: spawn egg + count, one per mob type
         Map<String, Integer> byType = new LinkedHashMap<>();
@@ -1622,7 +1679,7 @@ public class MobArenaScreen extends Screen {
         String about = participation
                 ? "Given to players who died, when the rest of the team wins the arena."
                 : "Given to every surviving player when the last wave is cleared.";
-        g.text(font, ArenaUi.truncate(font, about, rowW()), x, y, t.subtext.getRGB(), false);
+        ArenaUi.text(g, font, about, rowW(), x, y, t.subtext.getRGB());
         y += 16;
 
         if (rewards.isEmpty()) {
@@ -1660,8 +1717,8 @@ public class MobArenaScreen extends Screen {
                 g.fill(rowX(), y, rowX() + rowW(), y + REWARD_ROW_H, ArenaUi.mix(t.panel.getRGB(), t.bg.getRGB(), 0.5f));
             }
             if (!icon.isEmpty()) g.item(icon, x + 2, y + 2);
-            g.text(font, ArenaUi.truncate(font, title, rowW() - 30), x + 24, y + 2, t.text.getRGB(), false);
-            g.text(font, ArenaUi.truncate(font, sub, rowW() - 30), x + 24, y + 11, t.subtext.getRGB(), false);
+            ArenaUi.text(g, font, title, rowW() - 30, x + 24, y + 2, t.text.getRGB());
+            ArenaUi.text(g, font, sub, rowW() - 30, x + 24, y + 11, t.subtext.getRGB());
             y += REWARD_ROW_H;
         }
     }
@@ -2010,6 +2067,11 @@ public class MobArenaScreen extends Screen {
             return true;
         }
         if (detailView == DetailView.ADD_MOB && addMobScreen.mouseScrolled(mx, my, vertical, this::rebuildWidgets)) {
+            return true;
+        }
+        if ((detailView == DetailView.ADD_ARENA || detailView == DetailView.EDIT_ARENA)
+                && arenaFormScreen.mouseScrolled(mx, my, vertical, detailX(), detailW(), guiTop(), guiHeight(),
+                this::rebuildWidgets)) {
             return true;
         }
         if (detailView == DetailView.EDIT_WAVE

@@ -74,9 +74,13 @@ public class FlatButton extends AbstractButton {
         return w;
     }
 
+    // Set by tooltip(). Without one, a label shortened with "…" shows the full label on hover instead.
+    private boolean hasTooltip = false;
+
     /** Adds a hover tooltip and returns this, so it can be chained after construction. */
     public FlatButton tooltip(String text) {
         setTooltip(Tooltip.create(Component.literal(text)));
+        hasTooltip = true;
         return this;
     }
 
@@ -173,7 +177,9 @@ public class FlatButton extends AbstractButton {
             }
             String right = rightText != null ? rightText.get() : "";
             int rightW = right.isEmpty() ? 0 : font.width(right) + 12;
-            g.text(font, ArenaUi.truncate(font, label, x + w - rightW - cx - 4), cx, y + (h - 8) / 2, content, false);
+            String shown = ArenaUi.truncate(font, label, x + w - rightW - cx - 4);
+            g.text(font, shown, cx, y + (h - 8) / 2, content, false);
+            fullLabelTooltip(g, label, shown, mouseX, mouseY);
             if (!right.isEmpty()) {
                 g.text(font, right, x + w - 6 - font.width(right), y + (h - 8) / 2, t.subtext.getRGB(), false);
             }
@@ -183,7 +189,9 @@ public class FlatButton extends AbstractButton {
         // Icon and label, centered together; the label is shortened if the button is too narrow
         int iconW = icon != null ? icon.width : 0;
         int gap = icon != null && !label.isEmpty() ? 4 : 0;
+        String full = label;
         label = ArenaUi.truncate(font, label, w - 8 - iconW - gap);
+        fullLabelTooltip(g, full, label, mouseX, mouseY);
         int contentW = iconW + gap + font.width(label);
         int cx = x + (w - contentW) / 2;
         if (icon != null) {
@@ -192,6 +200,13 @@ public class FlatButton extends AbstractButton {
         }
         if (!label.isEmpty()) {
             g.text(font, label, cx, y + (h - 8) / 2, content, false);
+        }
+    }
+
+    /** Hovering a button whose label had to be shortened (and that has no tooltip of its own) shows all of it. */
+    private void fullLabelTooltip(GuiGraphicsExtractor g, String full, String shown, int mouseX, int mouseY) {
+        if (!hasTooltip && !full.equals(shown) && isHovered()) {
+            g.setTooltipForNextFrame(Minecraft.getInstance().font, Component.literal(full), mouseX, mouseY);
         }
     }
 

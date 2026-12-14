@@ -423,7 +423,7 @@ public class RewardScreen {
         int avail = dw - PAD * 2 - 4;
         int backW = FlatButton.fitWidth(font, "Back", Icon.CHEVRON_LEFT);
         ArenaUi.editorHeader(g, font, t, dx, dw, guiTop, left + backW + 10, crumb, title);
-        g.text(font, ArenaUi.truncate(font, about, avail), left, guiTop + 35, t.subtext.getRGB(), false);
+        ArenaUi.text(g, font, about, avail, left, guiTop + 35, t.subtext.getRGB());
 
         // ── Rewards already set ──
         int top = listTop(guiTop);
@@ -439,8 +439,8 @@ public class RewardScreen {
             RewardView v = view(e[0], e[1], Boolean.parseBoolean(e[2]), Boolean.parseBoolean(e[3]), e[4]);
             if (!v.icon().isEmpty()) g.item(v.icon(), left + 3, y + 3);
             int textW = avail - 24 - 24;
-            g.text(font, ArenaUi.truncate(font, v.title(), textW), left + 24, y + 3, t.header.getRGB(), false);
-            g.text(font, ArenaUi.truncate(font, v.sub(), textW), left + 24, y + 12, t.subtext.getRGB(), false);
+            ArenaUi.text(g, font, v.title(), textW, left + 24, y + 3, t.header.getRGB());
+            ArenaUi.text(g, font, v.sub(), textW, left + 24, y + 12, t.subtext.getRGB());
         }
         ArenaUi.scrollbar(g, t, left + avail + 2, top, visible * PITCH - ROW_GAP, entries.size(), visible, listScroll);
 
@@ -465,14 +465,12 @@ public class RewardScreen {
         g.fill(dx, fy - 5, dx + dw, fy - 4, ArenaUi.divider(t));
         int textMax = dw - PAD * 2 - 150;
         if (!validationError.isEmpty()) {
-            g.text(font, ArenaUi.truncate(font, validationError, textMax), left, fy + 4, t.danger.getRGB(), false);
+            ArenaUi.text(g, font, validationError, textMax, left, fy + 4, t.danger.getRGB());
         } else if (hasUnsavedChanges()) {
             int after = ArenaUi.unsavedNote(g, font, t, left, fy + 4);
-            g.text(font, ArenaUi.truncate(font, " · " + ArenaUi.plural(entries.size(), "reward"), Math.max(0, left + textMax - after)),
-                    after, fy + 4, t.subtext.getRGB(), false);
+            ArenaUi.text(g, font, " · " + ArenaUi.plural(entries.size(), "reward"), Math.max(0, left + textMax - after), after, fy + 4, t.subtext.getRGB());
         } else {
-            g.text(font, ArenaUi.truncate(font, ArenaUi.plural(entries.size(), "reward") + " · saved when you press Save Rewards", textMax),
-                    left, fy + 4, t.subtext.getRGB(), false);
+            ArenaUi.text(g, font, ArenaUi.plural(entries.size(), "reward") + " · saved when you press Save Rewards", textMax, left, fy + 4, t.subtext.getRGB());
         }
     }
 
