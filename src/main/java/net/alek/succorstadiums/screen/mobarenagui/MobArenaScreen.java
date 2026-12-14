@@ -1502,7 +1502,7 @@ public class MobArenaScreen extends Screen {
 
         String tooltip = null;
         if (tab == Tab.WAVES) tooltip = renderWaveList(g, t, a, mx, my);
-        else renderRewardList(g, t, tab == Tab.PARTICIPATION ? a.participationRewards() : a.rewards(), tab == Tab.PARTICIPATION, a, mx, my);
+        else tooltip = renderRewardList(g, t, tab == Tab.PARTICIPATION ? a.participationRewards() : a.rewards(), tab == Tab.PARTICIPATION, a, mx, my);
 
         // ── Footer hints ──
         int fy = footerY();
@@ -1684,7 +1684,8 @@ public class MobArenaScreen extends Screen {
         return tooltip;
     }
 
-    private void renderRewardList(GuiGraphicsExtractor g, Theme t, List<ArenaDataPayload.RewardEntry> rewards,
+    /** Draws a reward tab's list. Returns the tooltip for the hovered "+N more" line, if any. */
+    private @Nullable String renderRewardList(GuiGraphicsExtractor g, Theme t, List<ArenaDataPayload.RewardEntry> rewards,
                                   boolean participation, ArenaDataPayload.ArenaEntry a, int mx, int my) {
         // The row under the mouse lights up: clicking it opens the reward editor
         int hot = dialog == Dialog.NONE && !showPlayerPicker ? rewardAt(a, rewards, mx, my) : -1;
@@ -1697,12 +1698,19 @@ public class MobArenaScreen extends Screen {
 
         if (rewards.isEmpty()) {
             g.text(font, participation ? "No participation reward yet." : "No rewards yet.", x, y + 4, t.text.getRGB(), false);
-            return;
+            return null;
         }
         int fit = visibleRewardRows(a);
         for (int i = 0; i < rewards.size(); i++) {
             if (i >= fit) {
-                g.text(font, "+" + (rewards.size() - i) + " more", x, y + 4, t.subtext.getRGB(), false);
+                String more = "+" + (rewards.size() - i) + " more";
+                g.text(font, more, x, y + 4, t.subtext.getRGB(), false);
+                // Hovering "+N more" lists the rewards that didn't fit, one per line
+                if (mx >= x && mx < x + font.width(more) && my >= y + 2 && my < y + 14) {
+                    StringBuilder hidden = new StringBuilder(ArenaUi.plural(rewards.size() - i, "more reward") + ":");
+                    for (int j = i; j < rewards.size(); j++) hidden.append('\n').append(rewardTitle(rewards.get(j)));
+                    return hidden.toString();
+                }
                 break;
             }
             ArenaDataPayload.RewardEntry r = rewards.get(i);
@@ -1710,15 +1718,15 @@ public class MobArenaScreen extends Screen {
             String title, sub;
             if (r.isAdvancement()) {
                 icon = new ItemStack(Items.KNOWLEDGE_BOOK);
-                title = "Advancement: " + ArenaUi.prettyId(r.advancementId());
+                title = rewardTitle(r);
                 sub = r.advancementId();
             } else if (r.xp()) {
                 icon = new ItemStack(Items.EXPERIENCE_BOTTLE);
-                title = r.count() + (r.levels() ? (r.count() == 1 ? " XP level" : " XP levels") : " XP points");
+                title = rewardTitle(r);
                 sub = "Experience";
             } else {
                 icon = itemFor(r.itemId());
-                title = ArenaUi.prettyId(r.itemId()) + " ×" + r.count();
+                title = rewardTitle(r);
                 sub = r.itemId();
             }
             if (i == menuReward && contextMenu != null) {
@@ -1734,6 +1742,14 @@ public class MobArenaScreen extends Screen {
             ArenaUi.text(g, font, sub, rowW() - 30, x + 24, y + 11, t.subtext.getRGB());
             y += REWARD_ROW_H;
         }
+        return null;
+    }
+
+    /** A reward's one-line name, as shown in bold on its row: "Diamond ×3", "5 XP levels", "Advancement: …". */
+    private static String rewardTitle(ArenaDataPayload.RewardEntry r) {
+        if (r.isAdvancement()) return "Advancement: " + ArenaUi.prettyId(r.advancementId());
+        if (r.xp()) return r.count() + (r.levels() ? (r.count() == 1 ? " XP level" : " XP levels") : " XP points");
+        return ArenaUi.prettyId(r.itemId()) + " ×" + r.count();
     }
 
     private void renderDialog(GuiGraphicsExtractor g, Theme t) {
