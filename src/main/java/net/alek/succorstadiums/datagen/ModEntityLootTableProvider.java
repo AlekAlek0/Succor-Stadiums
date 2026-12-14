@@ -76,14 +76,14 @@ public class ModEntityLootTableProvider extends SimpleFabricLootTableSubProvider
                                                                 UniformGenerator.between(0, 2)))
                                         )
                         )
-                        // 12.5% chance to drop 1-3 red cloth
+                        // 12.5% chance to drop 0-3 red cloth
                         .withPool(
                                 LootPool.lootPool()
                                         .when(LootItemRandomChanceCondition.randomChance(0.125f))
                                         .add(
                                                 LootItem.lootTableItem(ModItems.RED_CLOTH_SCRAP)
                                                         .apply(SetItemCountFunction.setCount(
-                                                                UniformGenerator.between(1, 3)))
+                                                                UniformGenerator.between(0, 3)))
                                         )
                         )
         );
