@@ -36,19 +36,24 @@ final class ArenaEditors {
 
     private final MobArenaScreen screen;
 
+    /*
+     * One of each editor, made once and reused. They keep what was typed in their own fields,
+     * so it survives the screen rebuilding its widgets.
+     */
     final ArenaForm arenaForm = new ArenaForm();
     final WaveEditor waveEditor = new WaveEditor();
     final PlayerPicker playerPicker = new PlayerPicker();
     final RewardEditor rewardEditor = new RewardEditor();
     final MobEditor mobEditor = new MobEditor();
 
-    // The mob being edited in the mob editor, or null when it's adding a new one
+    /** The mob being edited in the mob editor, or null when it's adding a new one. */
     private ArenaDataPayload.@Nullable MobEntry editingMobOriginal = null;
 
-    // Rewards picked in the New Arena form, sent once the arena is created
+    /** Rewards picked in the New Arena form, sent once the arena is created. */
     private List<ArenaDataPayload.RewardEntry> pendingArenaRewards = new ArrayList<>();
+    /** Same for the participation rewards. */
     private List<ArenaDataPayload.RewardEntry> pendingParticipationRewards = new ArrayList<>();
-    // Where the reward editor's Save / Back return to
+    /** Where the reward editor's Save / Back return to. */
     private DetailView rewardReturnView = DetailView.OVERVIEW;
 
     ArenaEditors(MobArenaScreen screen) {
@@ -61,6 +66,7 @@ final class ArenaEditors {
     private int gt() { return screen.guiTop(); }
     private int gh() { return screen.guiHeight(); }
 
+    /** Adds a widget to the screen; passed to the editors as {@code this::add}. */
     private void add(AbstractWidget widget) {
         screen.add(widget);
     }
@@ -69,14 +75,17 @@ final class ArenaEditors {
     ArenaDataPayload.@Nullable WaveEntry selectedWave() {
         ArenaDataPayload.ArenaEntry a = screen.arena();
         if (a == null) return null;
+        // Looked up by number each time, so it's always the newest copy the server sent
         return a.waves().stream().filter(w -> w.waveNumber() == screen.selectedWave).findFirst().orElse(null);
     }
 
+    /** The selected wave's name for headers ("Wave 3" if it has gone). */
     private String selectedWaveLabel() {
         ArenaDataPayload.WaveEntry wave = selectedWave();
         return wave != null ? ArenaOverview.waveLabel(wave) : "Wave " + screen.selectedWave;
     }
 
+    /** True while the reward editor is showing (arena, participation or wave rewards). */
     private boolean isRewardView() {
         return screen.detailView == DetailView.REWARD_ARENA
                 || screen.detailView == DetailView.REWARD_ARENA_PARTICIPATION
@@ -90,9 +99,11 @@ final class ArenaEditors {
 
     // ── Opening an editor ────────────────────────────────────────────────────
 
+    /** The New Arena form, empty. */
     void openNewArena() {
         screen.detailView = DetailView.ADD_ARENA;
         screen.showPlayerPicker = false;
+        // Start clean: no rewards or typing left over from a New Arena form that was cancelled
         pendingArenaRewards = new ArrayList<>();
         pendingParticipationRewards = new ArrayList<>();
         arenaForm.reset();
@@ -101,25 +112,28 @@ final class ArenaEditors {
 
     /** The selected arena's Settings (name, group, position, size, delay). */
     void openSettings() {
-        arenaForm.reset();
+        arenaForm.reset(); // emptied, so buildWidgets fills it from the arena
         screen.detailView = DetailView.EDIT_ARENA;
         screen.rebuildWidgets();
     }
 
+    /** The wave editor for one wave of the selected arena, starting a fresh draft of it. */
     void openWave(int waveNumber) {
         ArenaDataPayload.ArenaEntry a = screen.arena();
         if (a == null) return;
         screen.selectedWave = waveNumber;
         ArenaDataPayload.WaveEntry wave = selectedWave();
         if (wave == null) return;
+        // open() copies the wave into the editor's draft; edits change the copy until Save Wave
         waveEditor.open(wave, a.delaySeconds());
         screen.detailView = DetailView.EDIT_WAVE;
-        screen.setFocused(null);
+        screen.setFocused(null); // drop focus from whatever box was focused before
         screen.rebuildWidgets();
     }
 
     /** Opens a wave's rewards, with the wave editor behind it (Back returns there). */
     void openWaveRewards(int waveNumber) {
+        // Open the wave first, so Back from the rewards lands in its editor
         openWave(waveNumber);
         ArenaDataPayload.WaveEntry wave = selectedWave();
         if (wave == null) return;
@@ -140,6 +154,7 @@ final class ArenaEditors {
     /** The reward editor, opened from the New Arena or Settings form's reward buttons. */
     private void openRewardsFromForm(DetailView from, boolean participation) {
         ArenaDataPayload.ArenaEntry a = screen.arena();
+        // A new arena has no rewards on the server yet, so the editor starts from the ones picked in the form
         if (from == DetailView.ADD_ARENA) {
             rewardEditor.prefill(participation ? pendingParticipationRewards : pendingArenaRewards);
         } else if (a != null) {
@@ -150,6 +165,7 @@ final class ArenaEditors {
         screen.rebuildWidgets();
     }
 
+    /** Switches to the mob editor (the caller has already filled it in for adding or editing). */
     private void openMobEditor() {
         screen.detailView = DetailView.ADD_MOB;
         screen.setFocused(null);
@@ -181,10 +197,15 @@ final class ArenaEditors {
         }
     }
 
+    /**
+     * The New Arena form. Create sends the new arena, then its group and any rewards picked in the
+     * form, each as its own packet.
+     */
     private void buildAddArena() {
         arenaForm.buildWidgets(this::add, screen.font(), dx(), dw(), gt(), gh(), null,
                 pendingArenaRewards.size(), pendingParticipationRewards.size(),
                 (name, x, y, z, width, length, delay, group) -> {
+                    // Packets arrive in the order they're sent, so the arena exists before its group and rewards
                     ClientPlayNetworking.send(ArenaActionPayload.createArena(name, x, y, z, width, length, delay));
                     if (!group.isEmpty()) ClientPlayNetworking.send(ArenaActionPayload.setArenaGroup(name, group));
                     if (!pendingArenaRewards.isEmpty())
@@ -204,6 +225,7 @@ final class ArenaEditors {
                 () -> openRewardsFromForm(DetailView.ADD_ARENA, true));
     }
 
+    /** Settings: the same form, filled from the selected arena. Save sends the changes and the group. */
     private void buildEditArena() {
         ArenaDataPayload.ArenaEntry a = screen.arena();
         if (a == null) return;
@@ -211,6 +233,7 @@ final class ArenaEditors {
                 a.rewards().size(), a.participationRewards().size(),
                 (newName, x, y, z, width, length, delay, group) -> {
                     ClientPlayNetworking.send(ArenaActionPayload.editArena(a.name(), newName, x, y, z, width, length, delay));
+                    // The group is set on the arena's new name, since the rename above happens first
                     String targetName = newName.isEmpty() ? a.name() : newName;
                     ClientPlayNetworking.send(ArenaActionPayload.setArenaGroup(targetName, group));
                     screen.selectedArenaName = targetName; // keep it selected after a rename
@@ -223,11 +246,16 @@ final class ArenaEditors {
                 () -> openRewardsFromForm(DetailView.EDIT_ARENA, true));
     }
 
+    /**
+     * An arena's Rewards or Participation reward list. Save sends it straight away for an existing
+     * arena; for the New Arena form it's kept until Create.
+     */
     private void buildRewardEditor(boolean participation) {
         boolean existing = rewardsForExistingArena();
         ArenaDataPayload.ArenaEntry a = screen.arena();
         rewardEditor.buildWidgets(this::add, screen.font(), dx(), dw(), gt(), gh(),
                 rewards -> {
+                    // Wave number 0 means "the arena's own list", not a wave's
                     if (existing && a != null) {
                         ClientPlayNetworking.send(new ArenaSetRewardsPayload(a.name(), 0, participation, rewards));
                     } else if (participation) {
@@ -235,13 +263,14 @@ final class ArenaEditors {
                     } else {
                         pendingArenaRewards = rewards;
                     }
-                    screen.detailView = rewardReturnView;
+                    screen.detailView = rewardReturnView; // back to wherever it was opened from
                     screen.rebuildWidgets();
                 },
                 screen::goBack, // asks first if there are unsaved changes
                 screen::rebuildWidgets);
     }
 
+    /** A wave's rewards, opened from the wave editor. */
     private void buildWaveRewardEditor() {
         if (screen.arena() == null) { screen.detailView = DetailView.OVERVIEW; screen.rebuildWidgets(); return; }
         rewardEditor.buildWidgets(this::add, screen.font(), dx(), dw(), gt(), gh(),
@@ -255,6 +284,7 @@ final class ArenaEditors {
                 screen::rebuildWidgets);
     }
 
+    /** The wave editor; goes back to the overview if the wave or arena has gone. */
     private void buildEditWave() {
         ArenaDataPayload.ArenaEntry a = screen.arena();
         ArenaDataPayload.WaveEntry wave = selectedWave();
@@ -263,7 +293,10 @@ final class ArenaEditors {
         waveEditor.buildWidgets(this::add, screen.font(), dx(), dw(), gt(), gh(), a, wave, waveEditorActions(a));
     }
 
-    /** What the wave editor's buttons (and its right-click menu) do. */
+    /**
+     * What the wave editor's buttons (and its right-click menu) do. "new WaveEditor.Actions() { ... }"
+     * is an anonymous class: an unnamed class made on the spot that fills in each method of the interface.
+     */
     WaveEditor.Actions waveEditorActions(ArenaDataPayload.ArenaEntry a) {
         return new WaveEditor.Actions() {
             @Override public void save(String name, @Nullable Integer delay,
@@ -285,8 +318,9 @@ final class ArenaEditors {
                 waveEditor.removeMob(mob);
                 screen.rebuildWidgets();
             }
+            // The three ways into the mob editor differ only in how it's filled and whether a mob gets replaced
             @Override public void editMob(ArenaDataPayload.MobEntry mob) {
-                editingMobOriginal = mob;
+                editingMobOriginal = mob; // remembered, so Save replaces this mob instead of adding another
                 mobEditor.prefill(mob);
                 openMobEditor();
             }
@@ -309,11 +343,12 @@ final class ArenaEditors {
         };
     }
 
+    /** Start Arena's player picker. Start Arena sends the picked players to the server. */
     private void buildPlayerPicker() {
         playerPicker.buildWidgets(this::add, dx(), dw(), gt(), gh(),
                 screen::rebuildWidgets,
-                () -> { screen.showPlayerPicker = false; playerPicker.clearSelection(); screen.rebuildWidgets(); },
-                () -> {
+                () -> { screen.showPlayerPicker = false; playerPicker.clearSelection(); screen.rebuildWidgets(); }, // Back / Cancel
+                () -> { // Start Arena
                     List<String> selected = playerPicker.getSelectedPlayers();
                     ArenaDataPayload.ArenaEntry a = screen.arena();
                     if (!selected.isEmpty() && a != null) {
@@ -324,6 +359,7 @@ final class ArenaEditors {
                 });
     }
 
+    /** The mob editor. Save puts the mob into the wave editor's draft (replacing the one being edited). */
     private void buildMobEditor() {
         if (screen.arena() == null) return;
         mobEditor.buildWidgets(this::add, screen.font(), dx(), dw(), gt(), gh(), screen.selectedWave,
@@ -333,6 +369,7 @@ final class ArenaEditors {
                             blankToNull(ridingMob), blankToNull(mainHandItem), blankToNull(offHandItem),
                             armorItems == null ? List.of() : armorItems,
                             blankToNull(potionEffects), blankToNull(enchantments));
+                    // Editing: swap the old mob for the new one in place; adding: put it in the list
                     if (editingMobOriginal != null) waveEditor.replaceMob(editingMobOriginal, mob);
                     else waveEditor.addMob(mob);
                     editingMobOriginal = null;
@@ -353,6 +390,7 @@ final class ArenaEditors {
     /** True when the editor on screen shows "Unsaved changes". */
     boolean hasUnsavedChanges() {
         if (screen.showPlayerPicker) return false;
+        // Ask whichever editor is showing; the New Arena form isn't listed, since it has nothing saved to differ from
         return switch (screen.detailView) {
             case EDIT_WAVE -> waveEditor.hasUnsavedChanges();
             case EDIT_ARENA -> arenaForm.hasUnsavedChanges();
@@ -373,9 +411,11 @@ final class ArenaEditors {
             screen.rebuildWidgets();
             return true;
         }
+        // Each editor goes back one level: a mob or wave's rewards to the wave editor, everything else to the overview
         switch (screen.detailView) {
             case OVERVIEW -> { return false; }
             case ADD_ARENA, EDIT_ARENA -> {
+                // A cancelled New Arena also forgets the rewards picked for it
                 if (screen.detailView == DetailView.ADD_ARENA) {
                     pendingArenaRewards = new ArrayList<>();
                     pendingParticipationRewards = new ArrayList<>();
@@ -412,6 +452,7 @@ final class ArenaEditors {
                 if (a != null) arenaForm.render(g, font, t, dx(), dw(), gt(), gh(), a.name(), "Settings");
             }
             case REWARD_ARENA, REWARD_ARENA_PARTICIPATION -> {
+                // One editor for both lists: the title and the explanation under it say which
                 boolean participation = screen.detailView == DetailView.REWARD_ARENA_PARTICIPATION;
                 String who = rewardsForExistingArena() && a != null ? a.name() : "New Arena";
                 rewardEditor.render(g, font, t, dx(), dw(), gt(), gh(), who,
@@ -472,6 +513,7 @@ final class ArenaEditors {
         }
         int idx = waveEditor.mobAt(mx, my, dx(), dw(), gt(), gh());
         if (idx < 0) return false;
+        // The card isn't a button, so play the click sound ourselves to make it feel like one
         AbstractWidget.playButtonClickSound(Minecraft.getInstance().getSoundManager());
         waveEditorActions(a).editMob(waveEditor.mobs().get(idx));
         return true;
@@ -479,6 +521,7 @@ final class ArenaEditors {
 
     /** Scrolls the player picker or the open editor's list, if the mouse is over it. */
     boolean mouseScrolled(double mx, double my, double vertical) {
+        // The picker and reward editor sit on top of another view, so they get the wheel first
         if (screen.showPlayerPicker) {
             if (playerPicker.mouseScrolled(mx, my, vertical, dx(), dw(), gt(), gh(), screen::rebuildWidgets)) return true;
         } else if (isRewardView()) {

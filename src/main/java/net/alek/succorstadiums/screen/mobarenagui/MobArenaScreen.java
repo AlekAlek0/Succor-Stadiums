@@ -45,10 +45,15 @@ public class MobArenaScreen extends Screen {
 
     // ── Layout constants (GUI pixels) ────────────────────────────────────────
 
-    static final int PAD = 8;
-    static final int BTN_H = 16;
+    static final int PAD = 8;     // gap between a panel's edge and its contents
+    static final int BTN_H = 16;  // height of a normal button
 
     // ── The parts of the GUI ─────────────────────────────────────────────────
+
+    /*
+     * Each part gets "this" so it can reach the shared state and helpers below. The fields have no
+     * public / private keyword, so only classes in this package (folder) can use them.
+     */
 
     final ArenaSidebar sidebar = new ArenaSidebar(this);
     final ArenaOverview overview = new ArenaOverview(this);
@@ -79,12 +84,18 @@ public class MobArenaScreen extends Screen {
      */
     private boolean enterHeld = false;
 
+    /** Counts ticks up to 20 (1 second) between arena list refreshes, see tick(). */
     private int tickCounter = 0;
 
     /** Text boxes drawn with our own field background: the EditBox draws only the text. */
     record StyledField(EditBox box, int x, int y, int w, int h) {}
+    /** This build's styled text boxes, whose backgrounds renderStyledFields() draws. */
     final List<StyledField> styledFields = new ArrayList<>();
 
+    /**
+     * Made when the server sends OpenMobArenaPayload (see SuccorStadiumsClient). The title isn't
+     * drawn; it's what the narrator (screen reader) announces.
+     */
     public MobArenaScreen(Component title) {
         super(title);
     }
@@ -96,10 +107,12 @@ public class MobArenaScreen extends Screen {
      * The parts aren't subclasses, so they go through these.
      */
 
+    /** The game's text font, for measuring and drawing text. */
     Font font() {
         return font;
     }
 
+    /** The GUI's colors. */
     Theme theme() {
         return ArenaUi.theme();
     }
@@ -111,8 +124,9 @@ public class MobArenaScreen extends Screen {
 
     /** Adds an EditBox that we draw a themed background for, instead of vanilla's black box. */
     EditBox addStyledField(int x, int y, int w, int h, String hint) {
+        // The real box sits 4 px in from the painted frame's left edge, with the text centered up and down
         EditBox box = new EditBox(font, x + 4, y + (h - 8) / 2, w - 8, h - (h - 8) / 2, Component.literal(hint));
-        box.setBordered(false);
+        box.setBordered(false); // no vanilla black box; renderStyledFields paints ours
         box.setHint(Component.literal(hint).withStyle(ChatFormatting.DARK_GRAY));
         box.setTextColor(theme().text.getRGB());
         addStyledField(box, x, y, w, h);
@@ -127,13 +141,19 @@ public class MobArenaScreen extends Screen {
 
     // ── Lifecycle ────────────────────────────────────────────────────────────
 
+    /**
+     * Minecraft calls this when the screen opens and again whenever the window is resized. Asks the
+     * server for the arena list and lays out the widgets.
+     */
     @Override
     protected void init() {
         enterHeld = false; // an Enter released while the screen was closed never reached keyReleased
+        // Ask for fresh data; until it arrives (receiveData) the GUI shows whatever it last had
         ClientPlayNetworking.send(ArenaActionPayload.requestData());
         rebuildWidgets();
     }
 
+    /** Called 20 times a second (once per game tick) while the screen is open. */
     @Override
     public void tick() {
         super.tick();
@@ -142,6 +162,7 @@ public class MobArenaScreen extends Screen {
          * Editors aren't refreshed: a rebuild there would overwrite what you're typing.
          */
         if (detailView != DetailView.OVERVIEW) return;
+        // ++ before the variable adds 1 first, then compares: every 20th tick asks again
         if (++tickCounter >= 20) {
             tickCounter = 0;
             ClientPlayNetworking.send(ArenaActionPayload.requestData());
@@ -155,8 +176,8 @@ public class MobArenaScreen extends Screen {
 
     /** The server sent the arena list (on opening, once a second, and after every change). */
     public void receiveData(ArenaDataPayload payload) {
-        this.arenas = new ArrayList<>(payload.arenas());
-        ArenaRadiusRenderer.onArenaData(payload);
+        this.arenas = new ArrayList<>(payload.arenas()); // a copy we're allowed to change
+        ArenaRadiusRenderer.onArenaData(payload); // keeps any "Show Area" outlines in the world up to date
 
         // Find the selected arena again by name (its index may have changed)
         selectedArena = -1;
@@ -164,6 +185,7 @@ public class MobArenaScreen extends Screen {
             for (int i = 0; i < arenas.size(); i++) {
                 if (arenas.get(i).name().equals(selectedArenaName)) { selectedArena = i; break; }
             }
+            // (Not in the New Arena form: there, the arena it names doesn't exist yet on purpose)
             if (selectedArena < 0 && detailView != DetailView.ADD_ARENA) {
                 // The arena was deleted (or renamed by someone else): go back to the empty overview
                 selectedArenaName = null;
@@ -173,7 +195,7 @@ public class MobArenaScreen extends Screen {
                 menus.dismiss(); // its actions were for the arena that's gone
             }
         }
-        if (selectedArena >= 0) overview.clampScroll(arenas.get(selectedArena));
+        if (selectedArena >= 0) overview.clampScroll(arenas.get(selectedArena)); // it may have fewer waves now
 
         // Don't rebuild under the user's hands: it would reset the New Wave fields or cancel a drag
         if (dialogs.dialog == ArenaDialogs.Dialog.NEW_WAVE) return;
@@ -186,12 +208,15 @@ public class MobArenaScreen extends Screen {
         return selectedArena >= 0 && selectedArena < arenas.size() ? arenas.get(selectedArena) : null;
     }
 
+    /** The arena with this name, or null if there's none. */
     ArenaDataPayload.@Nullable ArenaEntry arenaNamed(String name) {
         for (ArenaDataPayload.ArenaEntry a : arenas) if (a.name().equals(name)) return a;
         return null;
     }
 
+    /** Selects the arena at index idx and shows its overview from the top. */
     private void selectArena(int idx) {
+        // The name is kept too, so the selection can be found again after the list refreshes
         selectedArena = idx;
         selectedArenaName = arenas.get(idx).name();
         selectedWave = -1;
@@ -205,6 +230,7 @@ public class MobArenaScreen extends Screen {
     boolean selectArenaNamed(String name) {
         for (int i = 0; i < arenas.size(); i++) {
             if (arenas.get(i).name().equals(name)) {
+                // Only reselect (and rebuild) if this arena's overview isn't already what's showing
                 if (i != selectedArena || detailView != DetailView.OVERVIEW || showPlayerPicker) selectArena(i);
                 return true;
             }
@@ -216,6 +242,8 @@ public class MobArenaScreen extends Screen {
 
     /*
      * Worked out from the window size each time, so the GUI fits small windows and big GUI scales.
+     * width and height are the window's size in GUI pixels, kept up to date by Screen. The GUI is
+     * centered, at most 900 × 560, with the sidebar on the left and the detail panel on the right.
      */
 
     int guiWidth()  { return Math.min(width - 20, 900); }
@@ -242,7 +270,7 @@ public class MobArenaScreen extends Screen {
             confirmLeave(editors::leave);
             return true;
         }
-        return editors.leave();
+        return editors.leave(); // false when there was nothing to leave (already on the overview)
     }
 
     /**
@@ -256,21 +284,28 @@ public class MobArenaScreen extends Screen {
 
     // ── Widgets ──────────────────────────────────────────────────────────────
 
+    /**
+     * Throws away every widget and makes them again for the current state: a dialog's buttons only,
+     * or the sidebar's plus the overview's or the open editor's.
+     */
     @Override
     protected void rebuildWidgets() {
         // Rebuilding makes new text boxes; remember which one had focus so typing isn't interrupted
         String focusedKey = getFocused() instanceof ThemedField f && f.isFocused() ? f.key : null;
 
+        // Remove every widget from the screen (and our list of painted text box frames)
         clearWidgets();
         styledFields.clear();
 
         // A dialog takes over: only its own buttons are clickable while it's open
         if (dialogs.build()) return;
 
+        // The sidebar is always there; the detail panel shows an editor or the overview
         sidebar.build();
         if (showPlayerPicker || detailView != DetailView.OVERVIEW) editors.build();
         else overview.build();
 
+        // Give focus back to the new box with the same key, so the cursor stays where you were typing
         if (focusedKey != null) {
             for (var child : children()) {
                 if (child instanceof ThemedField f && f.key.equals(focusedKey)) { setFocused(f); break; }
@@ -280,6 +315,11 @@ public class MobArenaScreen extends Screen {
 
     // ── Drawing ──────────────────────────────────────────────────────────────
 
+    /**
+     * Draws one frame, back to front: the frame, the sidebar, the overview or editor, a dialog, the
+     * widgets, then whatever must be on top (a dragged wave, suggestion lists, tooltips, the menu).
+     * mx and my are the mouse position.
+     */
     @Override
     public void extractRenderState(@NonNull GuiGraphicsExtractor g, int mx, int my, float delta) {
         /*
@@ -299,6 +339,7 @@ public class MobArenaScreen extends Screen {
         g.fill(sidebarX() + sidebarW(), gt, sidebarX() + sidebarW() + 1, gt + gh, t.border.getRGB());
         g.fill(detailX(), gt, detailX() + detailW(), gt + gh, t.panel.getRGB());
 
+        // Worked out again while drawing: which wave row is hovered, and any tooltip the overview wants
         overview.hoveredWave = -1;
         String chipTooltip = null;
 
@@ -329,8 +370,9 @@ public class MobArenaScreen extends Screen {
             if (full != null) g.setTooltipForNextFrame(font, Component.literal(full), mx, my);
         }
 
-        g.outline(gl, gt, gw, gh, t.border.getRGB());
+        g.outline(gl, gt, gw, gh, t.border.getRGB()); // the GUI's outer border, over everything inside it
 
+        // The menu gets the real mouse position (saved above), so its own rows can still light up
         menus.render(g, menuMx, menuMy);
     }
 
@@ -342,22 +384,32 @@ public class MobArenaScreen extends Screen {
         return false;
     }
 
+    /** Draws the background box of each styled text box (accent border when focused). */
     private void renderStyledFields(GuiGraphicsExtractor g, Theme t) {
         for (StyledField f : styledFields) {
             boolean focused = f.box().isFocused();
             ArenaUi.box(g, f.x(), f.y(), f.w(), f.h(), ArenaUi.field(t), focused ? t.accent.getRGB() : t.border.getRGB());
+            // The search box gets a magnifying glass in the room left of its text
             if (f.box() == sidebar.searchBox) Icon.SEARCH.draw(g, f.x() + 4, f.y() + 4, t.subtext.getRGB());
         }
     }
 
     // ── Keys ─────────────────────────────────────────────────────────────────
 
+    /*
+     * Input methods return true when they used the event ("handled"), which stops it there. Each
+     * one offers the event to the parts in order, top layer first, and passes it to super (vanilla:
+     * widgets, Tab focus, Escape) when none of them wanted it.
+     */
+
+    /** A key was let go. Only Enter matters here (see enterHeld). */
     @Override
     public boolean keyReleased(@NonNull KeyEvent event) {
         if (event.isConfirmation()) enterHeld = false;
         return super.keyReleased(event);
     }
 
+    /** A key was pressed: the open menu first, then Escape, dialogs, search Tab, the GUI key, overview and editors. */
     @Override
     public boolean keyPressed(@NonNull KeyEvent event) {
         // A fresh Enter press, not a repeat from holding it down (see enterHeld)
@@ -366,6 +418,7 @@ public class MobArenaScreen extends Screen {
 
         if (menus.keyPressed(event)) return true;
 
+        // While typing in a box, letters must go into the box instead of triggering shortcuts
         boolean typing = getFocused() instanceof EditBox box && box.isFocused();
         EditBox search = sidebar.searchBox;
 
@@ -373,7 +426,7 @@ public class MobArenaScreen extends Screen {
             // A focused search box gives up focus first, then Escape steps back one level
             if (typing && getFocused() == search) { setFocused(null); return true; }
             if (goBack()) return true;
-            return super.keyPressed(event);
+            return super.keyPressed(event); // nothing to go back from: vanilla closes the screen
         }
 
         if (dialogs.keyPressed(event, freshEnter)) return true;
@@ -393,6 +446,7 @@ public class MobArenaScreen extends Screen {
             return true;
         }
 
+        // Overview shortcuts (Ctrl+C on a wave, arrows, ...) only when not typing; editors check that themselves
         if (!typing && overview.keyPressed(event)) return true;
         if (editors.keyPressed(event)) return true;
         return super.keyPressed(event);
@@ -400,6 +454,10 @@ public class MobArenaScreen extends Screen {
 
     // ── Mouse ────────────────────────────────────────────────────────────────
 
+    /**
+     * A mouse button went down: the open menu first, then suggestion lists, widgets, and last the
+     * rows the parts draw themselves (sidebar, waves, mob cards).
+     */
     @Override
     public boolean mouseClicked(@NonNull MouseButtonEvent event, boolean doubleClick) {
         double mx = event.x(), my = event.y();
@@ -416,16 +474,19 @@ public class MobArenaScreen extends Screen {
         }
 
         if (super.mouseClicked(event, doubleClick)) return true; // buttons and text boxes
+        // The rows below are left-click only, and covered while a dialog is open
         if (dialogs.isOpen() || event.button() != 0) return false;
 
         // Nothing took the click: let go of the search box so keyboard shortcuts work again
         if (getFocused() == sidebar.searchBox) setFocused(null);
 
+        // || stops at the first part that says it used the click
         return sidebar.mousePressed(mx, my)
                 || overview.mousePressed(mx, my)
                 || editors.mousePressed(mx, my);
     }
 
+    /** The mouse moved with a button held: moves a dragged wave or sidebar row. */
     @Override
     public boolean mouseDragged(@NonNull MouseButtonEvent event, double dx, double dy) {
         if (overview.mouseDragged(event.y())) return true;
@@ -433,6 +494,7 @@ public class MobArenaScreen extends Screen {
         return super.mouseDragged(event, dx, dy);
     }
 
+    /** The button was let go: drops a drag, or finishes a sidebar click. */
     @Override
     public boolean mouseReleased(@NonNull MouseButtonEvent event) {
         if (sidebar.mouseReleased()) return true;
@@ -440,18 +502,21 @@ public class MobArenaScreen extends Screen {
         return super.mouseReleased(event);
     }
 
+    /** The wheel turned (vertical: positive = up): scrolls whichever list is under the mouse. */
     @Override
     public boolean mouseScrolled(double mx, double my, double horizontal, double vertical) {
         // Scrolling would move the rows out from under an open menu, so it closes the menu instead
         if (menus.isOpen()) { menus.close(); return true; }
-        if (dialogs.isOpen()) return true;
+        if (dialogs.isOpen()) return true; // nothing behind a dialog scrolls
 
+        // Each part checks whether the mouse is over its own list: the open editor, the sidebar, the overview's waves
         if (editors.mouseScrolled(mx, my, vertical)) return true;
         if (sidebar.mouseScrolled(mx, my, vertical)) return true;
         if (overview.mouseScrolled(mx, vertical)) return true;
         return super.mouseScrolled(mx, my, horizontal, vertical);
     }
 
+    /** False: in singleplayer the game keeps running while the GUI is open, so a running arena carries on. */
     @Override
     public boolean isPauseScreen() {
         return false;

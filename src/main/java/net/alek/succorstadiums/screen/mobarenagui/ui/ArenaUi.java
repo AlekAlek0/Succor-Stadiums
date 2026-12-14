@@ -24,8 +24,13 @@ import static net.alek.succorstadiums.SuccorStadiums.MOD_ID;
  */
 public final class ArenaUi {
 
+    /** Private: this class is never created, it only has static helpers. */
     private ArenaUi() {}
 
+    /*
+     * Colors are ints written as 0xAARRGGBB: two hex digits each for alpha (opacity, FF = solid),
+     * red, green and blue. 0 (fully transparent) is used as "don't draw" in a few places.
+     */
     public static final int WHITE = 0xFFFFFFFF;
     public static final int BLACK = 0xFF000000;
 
@@ -38,8 +43,11 @@ public final class ArenaUi {
 
     /** Blends color a toward color b; t = 0 gives a, t = 1 gives b. Colors are 0xAARRGGBB. */
     public static int mix(int a, int b, float t) {
+        /* Pull each color apart into its 4 channels: shift the channel down to the lowest 8 bits,
+           then & 0xFF keeps only those 8 bits (0-255). >>> for alpha so the top bit isn't read as a minus sign. */
         int aa = a >>> 24, ar = (a >> 16) & 0xFF, ag = (a >> 8) & 0xFF, ab = a & 0xFF;
         int ba = b >>> 24, br = (b >> 16) & 0xFF, bg = (b >> 8) & 0xFF, bb = b & 0xFF;
+        // Move each channel t of the way from a to b, then shift them back into place and join them with |
         return (Math.round(aa + (ba - aa) * t) << 24)
                 | (Math.round(ar + (br - ar) * t) << 16)
                 | (Math.round(ag + (bg - ag) * t) << 8)
@@ -48,12 +56,13 @@ public final class ArenaUi {
 
     /** Same color with a new alpha (0-255). */
     public static int alpha(int color, int alpha) {
-        return (color & 0x00FFFFFF) | (alpha << 24);
+        return (color & 0x00FFFFFF) | (alpha << 24); // clear the old alpha byte, then put the new one in
     }
 
     /** Text color that stays readable on top of the given fill (dark text on bright fills). */
     public static int onColor(int fill) {
         int r = (fill >> 16) & 0xFF, gr = (fill >> 8) & 0xFF, b = fill & 0xFF;
+        // How bright it looks to the eye (green counts most, blue least), from 0 to 1
         double luminance = (0.299 * r + 0.587 * gr + 0.114 * b) / 255.0;
         return luminance > 0.55 ? 0xFF11111B : WHITE;
     }
@@ -88,8 +97,9 @@ public final class ArenaUi {
 
     /** A dashed 1px outline, for "drop something here" style buttons. */
     public static void dashedOutline(GuiGraphicsExtractor g, int x, int y, int w, int h, int color) {
+        // Every 4 px: 2 px drawn, 2 px gap. Top and bottom edges first, then left and right.
         for (int i = 0; i < w; i += 4) {
-            int end = Math.min(x + i + 2, x + w);
+            int end = Math.min(x + i + 2, x + w); // the last dash stops at the corner
             g.fill(x + i, y, end, y + 1, color);
             g.fill(x + i, y + h - 1, end, y + h, color);
         }
@@ -103,9 +113,11 @@ public final class ArenaUi {
     /** A small rounded-looking label with a colored dot, e.g. "● Running". Returns its width. */
     public static int statusPill(GuiGraphicsExtractor g, Font font, int x, int y, String label, int dotColor, int fill, int textColor) {
         int w = font.width(label) + 14;
+        /* Two overlapping fills, one 1 px shorter at the sides and one 1 px shorter at the top and
+           bottom, leave the four corner pixels empty, which reads as rounded at this size. */
         g.fill(x + 1, y, x + w - 1, y + 11, fill);
         g.fill(x, y + 1, x + w, y + 10, fill);
-        g.fill(x + 4, y + 4, x + 7, y + 7, dotColor);
+        g.fill(x + 4, y + 4, x + 7, y + 7, dotColor); // a 3 × 3 "dot"
         g.text(font, label, x + 10, y + 2, textColor, false);
         return w;
     }
@@ -121,6 +133,7 @@ public final class ArenaUi {
     /** A horizontal progress bar; progress is 0..1. */
     public static void progressBar(GuiGraphicsExtractor g, int x, int y, int w, int h, float progress, int track, int fillColor) {
         g.fill(x, y, x + w, y + h, track);
+        // The filled part is that share of the width (clamped, so a bad value can't overflow the bar)
         int filled = Math.round(w * Math.clamp(progress, 0f, 1f));
         if (filled > 0) g.fill(x, y, x + filled, y + h, fillColor);
     }
@@ -134,8 +147,11 @@ public final class ArenaUi {
      */
     public static void scrollbar(GuiGraphicsExtractor g, Theme t, int x, int y, int h, int total, int visible, int offset) {
         if (total <= visible || h <= 0) return;
-        g.fill(x, y, x + 2, y + h, alpha(t.border.getRGB(), 0x60));
+        g.fill(x, y, x + 2, y + h, alpha(t.border.getRGB(), 0x60)); // faint track, 2 px wide
+        // The thumb's height is the share of the list in view (but at least 8 px, so it stays easy to see on long lists)
         int thumbH = Math.max(8, h * visible / total);
+        /* Its position: how far scrolled (offset out of maxOffset) times the room the thumb can move in.
+           At the top it sits at y; scrolled to the end, its bottom touches the track's bottom. */
         int maxOffset = total - visible;
         int thumbY = y + (h - thumbH) * offset / Math.max(1, maxOffset);
         g.fill(x, thumbY, x + 2, thumbY + thumbH, t.subtext.getRGB());
@@ -145,7 +161,7 @@ public final class ArenaUi {
     public static void dialog(GuiGraphicsExtractor g, Font font, Theme t,
                               int areaX, int areaY, int areaW, int areaH,
                               int x, int y, int w, int h, String title) {
-        g.fill(areaX, areaY, areaX + areaW, areaY + areaH, 0x99000000);
+        g.fill(areaX, areaY, areaX + areaW, areaY + areaH, 0x99000000); // 60% see-through black over the GUI
         box(g, x, y, w, h, t.panel.getRGB(), t.border.getRGB());
         g.text(font, title, x + 10, y + 9, t.header.getRGB(), false);
         g.fill(x + 1, y + 23, x + w - 1, y + 24, divider(t));
@@ -175,6 +191,7 @@ public final class ArenaUi {
         int titleW = font.width(bold);
         int x = titleX;
         if (!crumb.isEmpty()) {
+            // The title is measured first, so only the breadcrumb gets cut when space runs out
             String shown = truncate(font, crumb, Math.max(0, right - x - titleW - 16));
             String c = shown + " › ";
             g.text(font, c, x, top + 10, t.subtext.getRGB(), false);
@@ -190,7 +207,8 @@ public final class ArenaUi {
     /** Shortens text with "…" so it fits in maxWidth pixels. */
     public static String truncate(Font font, String s, int maxWidth) {
         if (s == null) return "";
-        if (font.width(s) <= maxWidth) return s;
+        if (font.width(s) <= maxWidth) return s; // fits already
+        // Leave room for the "…", then keep as many characters as fit in what's left
         String ellipsis = "…";
         int budget = maxWidth - font.width(ellipsis);
         if (budget <= 0) return "";
@@ -198,12 +216,17 @@ public final class ArenaUi {
     }
 
     // ── Full text on hover for shortened text ────────────────────────────────
-    //
-    // Text cut short with "…" is remembered here while the screen draws, with where it was drawn.
-    // At the end of the frame MobArenaScreen asks cutAt(mouse) and shows the full text as a tooltip.
 
+    /*
+     * Text cut short with "…" is remembered here while the screen draws, with where it was drawn.
+     * At the end of the frame MobArenaScreen asks cutAt(mouse) and shows the full text as a tooltip.
+     */
+
+    /** One piece of shortened text: the box it was drawn in, and the full text. */
     private record Cut(int x, int y, int w, int h, String full) {}
+    /** This frame's shortened text, in drawing order. */
     private static final List<Cut> CUTS = new ArrayList<>();
+    /** The hoverable band set by setHoverClip; the defaults mean "no limit". */
     private static int clipTop = Integer.MIN_VALUE, clipBottom = Integer.MAX_VALUE;
 
     /** Call at the start of every frame: forgets last frame's shortened text. */
@@ -223,6 +246,7 @@ public final class ArenaUi {
         clipBottom = bottom;
     }
 
+    /** Undoes setHoverClip: shortened text is hoverable anywhere again. */
     public static void clearHoverClip() {
         clipTop = Integer.MIN_VALUE;
         clipBottom = Integer.MAX_VALUE;
@@ -241,9 +265,12 @@ public final class ArenaUi {
 
     /** For text drawn some other way (bold, part of a longer line): remembers it if it was shortened. */
     public static void noteCut(Font font, @Nullable String full, String shown, int x, int y) {
-        if (full == null || full.equals(shown)) return;
+        if (full == null || full.equals(shown)) return; // not shortened: nothing to show on hover
+        /* The text's line, trimmed to the hover band, so a half-scrolled-away line is only
+           hoverable where it can be seen. Nothing left of it means it's fully out of view. */
         int top = Math.max(y - 1, clipTop), bottom = Math.min(y + 9, clipBottom);
         if (bottom <= top) return;
+        // At least 6 px wide, so even text cut down to just "…" can be hovered
         CUTS.add(new Cut(x, top, Math.max(font.width(shown), 6), bottom - top, full));
     }
 
@@ -259,6 +286,7 @@ public final class ArenaUi {
     /** Turns "minecraft:cave_spider" into "Cave Spider". */
     public static String prettyId(String identifier) {
         if (identifier == null || identifier.isEmpty()) return "";
+        // Drop the "minecraft:" part, split on _ and /, then capitalize each word and join with spaces
         String path = identifier.contains(":") ? identifier.substring(identifier.indexOf(':') + 1) : identifier;
         return Arrays.stream(path.split("[_/]"))
                 .filter(s -> !s.isEmpty())
@@ -268,12 +296,12 @@ public final class ArenaUi {
 
     /** 83.0 shows as "83", 83.5 stays "83.5". */
     public static String coord(double v) {
-        return v == Math.rint(v) ? String.valueOf((long) v) : String.valueOf(v);
+        return v == Math.rint(v) ? String.valueOf((long) v) : String.valueOf(v); // rint rounds to a whole number: equal means it already was one
     }
 
     /** Seconds as "m:ss". */
     public static String clock(int seconds) {
-        return (seconds / 60) + ":" + String.format("%02d", seconds % 60);
+        return (seconds / 60) + ":" + String.format("%02d", seconds % 60); // %02d pads to 2 digits: 5 → "05"
     }
 
     /** "1 mob" / "3 mobs". */
@@ -289,15 +317,18 @@ public final class ArenaUi {
 
     // ── Registry look-ups (items, mobs) ──────────────────────────────────────
 
-    // Spawn eggs and items are looked up once and reused every frame
+    /** Spawn eggs and items, looked up once and reused every frame. Keys are "egg:" or "item:" + the ID. */
     private static final Map<String, ItemStack> ICON_CACHE = new HashMap<>();
+    /** Answers from closestItemId, by what was typed. */
     private static final Map<String, String> CLOSEST_CACHE = new HashMap<>();
 
     /** The spawn egg for a mob ID like "minecraft:zombie", or an empty stack if it has none. */
     public static ItemStack spawnEggFor(String mobId) {
         if (mobId == null || mobId.isBlank()) return ItemStack.EMPTY;
+        // computeIfAbsent: return the saved answer, or work it out with the lambda and save it
         return ICON_CACHE.computeIfAbsent("egg:" + mobId, k -> {
             try {
+                // ID → entity type → that type's spawn egg item (if it has one) → a stack of it to draw
                 var type = BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.parse(mobId));
                 if (type.isPresent()) {
                     var egg = SpawnEggItem.byId(type.get());
@@ -318,15 +349,17 @@ public final class ArenaUi {
                 return BuiltInRegistries.ITEM.getOptional(Identifier.parse(itemId))
                         .map(ItemStack::new).orElse(ItemStack.EMPTY);
             } catch (Exception e) {
-                return ItemStack.EMPTY;
+                return ItemStack.EMPTY; // Identifier.parse throws on text that can't be an ID ("Iron Sword")
             }
         });
     }
 
+    /** True if the ID names a real item (used to turn a field's border red when it doesn't). */
     public static boolean isKnownItem(String itemId) {
         return !itemFor(itemId.trim()).isEmpty();
     }
 
+    /** True if the ID names a real mob (entity type), including this mod's own mobs. */
     public static boolean isKnownMob(String mobId) {
         try {
             return BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.parse(mobId.trim())).isPresent();
@@ -358,6 +391,7 @@ public final class ArenaUi {
     /** The mob's in-game name ("Cave Spider"), falling back to a tidied-up ID. */
     public static String mobName(String mobId) {
         try {
+            // getDescription is the translated name, so it follows the player's language
             return BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.parse(mobId))
                     .map(type -> type.getDescription().getString())
                     .orElse(prettyId(mobId));
@@ -378,30 +412,35 @@ public final class ArenaUi {
      */
     public static String closestItemId(String typed) {
         return CLOSEST_CACHE.computeIfAbsent(typed, k -> {
+            // Compare only the part after the ":" so "minecraft:" doesn't count as a difference
             String path = k.contains(":") ? k.substring(k.indexOf(':') + 1) : k;
+            // Try every item and keep the one needing the fewest letter changes
             String best = "";
             int bestDistance = Integer.MAX_VALUE;
             for (Identifier id : BuiltInRegistries.ITEM.keySet()) {
                 int d = editDistance(path, id.getPath());
                 if (d < bestDistance) { bestDistance = d; best = id.toString(); }
             }
-            // Only suggest something reasonably close
+            // Only suggest something reasonably close: up to 2 changes, or a third of the word if longer
             return bestDistance <= Math.max(2, path.length() / 3) ? best : "";
         });
     }
 
     /** Number of single-letter edits to turn a into b (Levenshtein distance). */
     private static int editDistance(String a, String b) {
+        /* prev[j] = edits to turn the first i-1 letters of a into the first j letters of b;
+           cur is the row being worked out for i letters. Only two rows are kept, not a full grid. */
         int[] prev = new int[b.length() + 1];
         int[] cur = new int[b.length() + 1];
-        for (int j = 0; j <= b.length(); j++) prev[j] = j;
+        for (int j = 0; j <= b.length(); j++) prev[j] = j; // from "" to j letters: j insertions
         for (int i = 1; i <= a.length(); i++) {
-            cur[0] = i;
+            cur[0] = i; // from i letters to "": i deletions
             for (int j = 1; j <= b.length(); j++) {
-                int cost = a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1;
+                int cost = a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1; // same letter is free
+                // Cheapest of: insert a letter, delete a letter, or swap / keep this letter
                 cur[j] = Math.min(Math.min(cur[j - 1] + 1, prev[j] + 1), prev[j - 1] + cost);
             }
-            int[] tmp = prev; prev = cur; cur = tmp;
+            int[] tmp = prev; prev = cur; cur = tmp; // this row becomes "prev" for the next letter
         }
         return prev[b.length()];
     }

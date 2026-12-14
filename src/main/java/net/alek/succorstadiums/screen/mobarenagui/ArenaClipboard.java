@@ -17,11 +17,16 @@ import java.util.List;
  */
 final class ArenaClipboard {
 
+    /** The copied wave, or null when none has been copied. */
     static ArenaDataPayload.@Nullable WaveEntry wave = null;
-    static @Nullable String waveFromArena = null; // the arena the wave was copied from (its row gets an outline)
+    /** The arena the wave was copied from (its row gets an outline). */
+    static @Nullable String waveFromArena = null;
+    /** The copied mob, or null. */
     static ArenaDataPayload.@Nullable MobEntry mob = null;
+    /** The copied reward list, or null. */
     static @Nullable List<ArenaDataPayload.RewardEntry> rewards = null;
 
+    /** Private: this class is never created, it only holds static fields and methods. */
     private ArenaClipboard() {}
 
     /** The system clipboard's text (what Ctrl+V would paste). */
@@ -29,6 +34,7 @@ final class ArenaClipboard {
         return Minecraft.getInstance().keyboardHandler.getClipboard();
     }
 
+    /** Puts text on the system clipboard, so it can be pasted anywhere (even outside the game). */
     static void setText(String text) {
         Minecraft.getInstance().keyboardHandler.setClipboard(text);
     }

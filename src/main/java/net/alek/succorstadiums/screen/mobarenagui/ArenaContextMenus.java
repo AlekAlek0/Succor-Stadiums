@@ -32,20 +32,25 @@ final class ArenaContextMenus {
 
     private final MobArenaScreen screen;
 
-    // The open menu, or null. It lives outside the widget list, so rebuilds don't close it.
+    /** The open menu, or null. It lives outside the widget list, so rebuilds don't close it. */
     private @Nullable ContextMenu menu = null;
-    int menuWave = -1;   // wave the menu was opened on, kept highlighted while the menu is open
-    int menuReward = -1; // same for a reward row on the Rewards / Participation tabs
-    int menuMob = -1;    // same for a mob card in the wave editor
+    /** Wave row the menu was opened on, kept highlighted while the menu is open (-1 = none). */
+    int menuWave = -1;
+    /** Same for a reward row on the Rewards / Participation tabs. */
+    int menuReward = -1;
+    /** Same for a mob card in the wave editor. */
+    int menuMob = -1;
 
     ArenaContextMenus(MobArenaScreen screen) {
         this.screen = screen;
     }
 
+    /** True while a menu is open. */
     boolean isOpen() {
         return menu != null;
     }
 
+    /** Closes the menu and stops highlighting the row it was opened on. */
     void close() {
         menu = null;
         menuWave = -1;
@@ -59,6 +64,7 @@ final class ArenaContextMenus {
         menu = null;
     }
 
+    /** Draws the open menu. MobArenaScreen calls this last, so the menu is on top of everything. */
     void render(GuiGraphicsExtractor g, int mx, int my) {
         if (menu != null) menu.render(g, screen.font(), mx, my);
     }
@@ -69,6 +75,7 @@ final class ArenaContextMenus {
     boolean keyPressed(KeyEvent event) {
         if (menu == null) return false;
         ContextMenu open = menu;
+        // "menu == open": the action may have opened a new menu, which shouldn't be closed
         if (open.keyPressed(event) && menu == open) close();
         return true;
     }
@@ -80,24 +87,27 @@ final class ArenaContextMenus {
     boolean mouseClicked(MouseButtonEvent event) {
         double mx = event.x(), my = event.y();
         if (menu != null) {
+            // Checked before the click is handled, since handling it may close the menu
             ContextMenu open = menu;
             boolean outside = !open.isMouseOver(mx, my);
             if (open.mouseClicked(mx, my) && menu == open) close();
             // Right-clicking somewhere else moves the menu there, as on a desktop
             if (!(outside && event.button() == 1)) return true;
         }
+        // Button 1 is the right mouse button (0 is left). No menu while a wave is being dragged.
         return event.button() == 1 && screen.overview.dragWave < 0 && open(mx, my);
     }
 
     /** Opens the right menu for the spot that was right-clicked. Returns false if there's none. */
     private boolean open(double mx, double my) {
         close();
+        // Which menu, checked from the most specific spot outward: a text box, then the sidebar, then the detail panel
         ContextMenu.Builder b;
         EditBox field = textFieldAt(mx, my);
         if (field != null) {
             b = textFieldMenu(field);                       // works inside dialogs and editors too
         } else if (screen.dialogs.isOpen()) {
-            return false;
+            return false; // behind a dialog, nothing else gets a menu
         } else if (mx >= screen.sidebarX() && mx < screen.sidebarX() + screen.sidebarW()) {
             b = sidebarMenu(mx, my);
         } else if (mx >= screen.detailX() && mx < screen.detailX() + screen.detailW()
@@ -106,7 +116,9 @@ final class ArenaContextMenus {
         } else {
             return false;
         }
+        // No actions here: don't open an empty menu, and drop any row highlight the builder set
         if (b == null || b.isEmpty()) { menuWave = -1; menuReward = -1; return false; }
+        // Place it at the mouse, kept inside the GUI
         menu = b.openAt(screen.font(), mx, my, screen.guiLeft(), screen.guiTop(),
                 screen.guiLeft() + screen.guiWidth(), screen.guiTop() + screen.guiHeight());
         return true;
@@ -114,9 +126,11 @@ final class ArenaContextMenus {
 
     /** The text box under the mouse, counting the themed padding around it, or null. */
     private @Nullable EditBox textFieldAt(double mx, double my) {
+        // First the screen's own widgets (ThemedFields count their whole painted box)
         for (var child : screen.children()) {
             if (child instanceof EditBox box && box.isVisible() && box.isMouseOver(mx, my)) return box;
         }
+        // Then plain EditBoxes in a painted frame (the dialogs' boxes), using the frame's size
         for (MobArenaScreen.StyledField f : screen.styledFields) {
             if (mx >= f.x() && mx < f.x() + f.w() && my >= f.y() && my < f.y() + f.h()) return f.box();
         }
@@ -128,9 +142,12 @@ final class ArenaContextMenus {
     /** Cut / Copy / Paste for any text box. Uses the real system clipboard, like Ctrl+C / Ctrl+V do. */
     private ContextMenu.Builder textFieldMenu(EditBox box) {
         screen.setFocused(box); // so the text cursor shows where Paste will go
+        // Read now, while the menu is built, so items can be greyed out when they'd do nothing
         String selected = box.getHighlighted();
         String clip = ArenaClipboard.text();
         boolean hasText = !box.getValue().isEmpty();
+        /* insertText replaces the selection, so Cut is "copy, then insert nothing". Select all moves
+           the cursor to the end and the selection's other end to the start. */
         return ContextMenu.builder()
                 .item("Cut", Icon.CUT, shortcut("X"), !selected.isEmpty(), () -> { ArenaClipboard.setText(selected); box.insertText(""); })
                 .item("Copy", Icon.COPY, shortcut("C"), !selected.isEmpty(), () -> ArenaClipboard.setText(selected))
@@ -140,16 +157,22 @@ final class ArenaContextMenus {
                 .item("Clear", Icon.CROSS, "", hasText, () -> box.setValue(""));
     }
 
+    /**
+     * The sidebar: an arena row gets the arena menu; a group header or empty space gets the group
+     * actions (expand / collapse, move) and New Arena.
+     */
     private ContextMenu.@Nullable Builder sidebarMenu(double mx, double my) {
         ArenaSidebar sidebar = screen.sidebar;
         SideRow row = sidebar.rowAt(mx, my);
         if (row != null && !row.header()) return arenaMenu(screen.arenas.get(row.arenaIdx()));
 
         ContextMenu.Builder b = ContextMenu.builder();
+        // On a group header: actions for that one group
         if (row != null) {
             boolean collapsed = sidebar.isCollapsed(row.group());
             b.item(collapsed ? "Expand group" : "Collapse group", collapsed ? Icon.CHEVRON_DOWN : Icon.CHEVRON_RIGHT,
                     () -> sidebar.toggleGroup(row.group()));
+            // Its place among the groups decides whether it can move up (not first) or down (not last)
             List<String> order = sidebar.groupOrder();
             int pos = order.indexOf(row.group());
             b.item("Move group up", Icon.ARROW_UP, "", pos > 0, () -> sidebar.moveGroup(row.group(), pos - 1));
@@ -157,9 +180,10 @@ final class ArenaContextMenus {
                     () -> sidebar.moveGroup(row.group(), pos + 1));
         }
         // Expand / collapse every group at once, only offered when there are groups
+        // Every group header shown in the sidebar, by name
         List<String> groups = sidebar.rows().stream().filter(SideRow::header).map(SideRow::group).toList();
         if (!groups.isEmpty()) {
-            // Only groups shown here count: the saved list can also hold groups from other servers
+            // Only groups shown here count (the saved list may still name a group that's been removed)
             b.item("Expand all groups", Icon.CHEVRON_DOWN, "", groups.stream().anyMatch(sidebar::isCollapsed),
                     () -> sidebar.expandAll(groups));
             b.item("Collapse all groups", Icon.CHEVRON_RIGHT, () -> sidebar.collapseAll(groups));
@@ -173,13 +197,17 @@ final class ArenaContextMenus {
      * changes (open next to the sidebar) asks before it's left.
      */
     private ContextMenu.Builder arenaMenu(ArenaDataPayload.ArenaEntry a) {
+        /* The actions run later, after the list may have been refreshed, so they find the arena
+           again by name (selectArenaNamed) instead of keeping this ArenaEntry. */
         String name = a.name();
         ArenaDataPayload.ArenaEntry current = screen.arena();
+        // "Open" is pointless when this arena's overview is already what's showing
         boolean selected = current != null && current.name().equals(name)
                 && screen.detailView == DetailView.OVERVIEW && !screen.showPlayerPicker;
         ContextMenu.Builder b = ContextMenu.builder();
         if (!selected) b.item("Open", Icon.CHEVRON_RIGHT, () -> screen.confirmLeave(() -> screen.selectArenaNamed(name))).separator();
 
+        // Stop while running, otherwise Start (greyed out, with a reason, when there are no waves)
         if (a.running()) {
             b.item("Stop Arena", Icon.STOP, () -> ClientPlayNetworking.send(ArenaActionPayload.stopArena(name)));
         } else {
@@ -213,6 +241,7 @@ final class ArenaContextMenus {
         return b;
     }
 
+    /** "Paste wave", or "Paste "Wave 3"" naming the copied wave. */
     private String pasteWaveLabel() {
         ArenaDataPayload.WaveEntry copied = ArenaClipboard.wave;
         return copied == null ? "Paste wave"
@@ -225,21 +254,25 @@ final class ArenaContextMenus {
         ArenaDataPayload.ArenaEntry a = screen.arena();
         ArenaEditors editors = screen.editors;
 
+        // Which view is showing decides the menu; the arena form and mob editor have none
         if (screen.detailView == DetailView.EDIT_WAVE) return waveEditorMenu(a, mx, my);
         if (screen.detailView == DetailView.REWARD_ARENA || screen.detailView == DetailView.REWARD_ARENA_PARTICIPATION
                 || screen.detailView == DetailView.REWARD_WAVE) {
             // The reward editor (arena, participation and wave rewards): only its list of rewards has a menu
             int dx = screen.detailX(), dw = screen.detailW(), gt = screen.guiTop(), gh = screen.guiHeight();
             if (!editors.rewardEditor.isOverList(mx, my, dx, dw, gt, gh)) return null;
+            // The editor builds its own menu; it's given the clipboard and lambdas to copy into it
             return editors.rewardEditor.contextMenu(mx, my, dx, dw, gt, gh,
                     ArenaClipboard.rewards, rewards -> ArenaClipboard.rewards = List.copyOf(rewards), ArenaClipboard::setText);
         }
         if (screen.detailView != DetailView.OVERVIEW) return null;
-        if (a == null) return ContextMenu.builder().item("New Arena", Icon.PLUS, editors::openNewArena);
+        if (a == null) return ContextMenu.builder().item("New Arena", Icon.PLUS, editors::openNewArena); // no arenas yet
 
+        // In the overview: above the tabs is the header; below them, the open tab's list
         ArenaOverview overview = screen.overview;
         if (my < overview.tabsY(a)) return arenaMenu(a);            // the header: name, chips, live progress
         if (overview.tab != Tab.WAVES) {
+            // A reward row gets its own menu; empty space on the tab gets the whole-list menu
             boolean participation = overview.tab == Tab.PARTICIPATION;
             int idx = overview.rewardAt(a, participation ? a.participationRewards() : a.rewards(), mx, my);
             return idx >= 0 ? rewardMenu(a, participation, idx) : rewardsMenu(a, participation);
@@ -258,8 +291,8 @@ final class ArenaContextMenus {
         ArenaOverview overview = screen.overview;
         ArenaDataPayload.WaveEntry wave = a.waves().get(idx);
         int last = a.waves().size() - 1;
-        int number = wave.waveNumber();
-        menuWave = idx;
+        int number = wave.waveNumber(); // the wave's number (1, 2, ...), which the server uses; idx is its place in the list
+        menuWave = idx; // keep the row lit while the menu is open
         return ContextMenu.builder()
                 .item("Edit wave", Icon.PENCIL, "Click", () -> screen.editors.openWave(number))
                 .item("Wave rewards", Icon.GIFT, () -> screen.editors.openWaveRewards(number))
@@ -299,7 +332,7 @@ final class ArenaContextMenus {
         ArenaDataPayload.RewardEntry r = rewards.get(idx);
         List<ArenaDataPayload.RewardEntry> clip = ArenaClipboard.rewards;
         int last = rewards.size() - 1;
-        menuReward = idx;
+        menuReward = idx; // keep the row lit while the menu is open
 
         ContextMenu.Builder b = ContextMenu.builder()
                 .item("Edit Rewards", Icon.PENCIL, () -> screen.editors.openArenaRewards(a, participation))
@@ -321,12 +354,14 @@ final class ArenaContextMenus {
                     .separator();
         }
 
+        // Moving only makes sense with at least two rewards
         if (last > 0) {
             b.item("Move up", Icon.ARROW_UP, "", idx > 0, () -> overview.moveReward(a, participation, idx, idx - 1))
                     .item("Move down", Icon.ARROW_DOWN, "", idx < last, () -> overview.moveReward(a, participation, idx, idx + 1))
                     .separator();
         }
 
+        // The ID worth copying: the advancement's or the item's; XP has none
         String id = r.isAdvancement() ? r.advancementId() : r.xp() ? null : r.itemId();
         if (id != null && !id.isEmpty()) {
             b.item(r.isAdvancement() ? "Copy advancement ID" : "Copy item ID", Icon.COPY, () -> ArenaClipboard.setText(id)).separator();
@@ -342,11 +377,14 @@ final class ArenaContextMenus {
         int dx = screen.detailX(), dw = screen.detailW(), gt = screen.guiTop(), gh = screen.guiHeight();
         if (a == null || editors.selectedWave() == null) return null;
         if (!waveEditor.isOverMobList(mx, my, dx, dw, gt, gh)) return null;
+        // The same actions the wave editor's buttons use, so the menu does exactly what they do
         WaveEditor.Actions actions = editors.waveEditorActions(a);
+        // Paste names what it would paste ("Paste Zombie ×3")
         ArenaDataPayload.MobEntry copied = ArenaClipboard.mob;
         String pasteLabel = copied == null ? "Paste mob"
                 : "Paste " + ArenaUi.mobName(copied.mobType()) + " ×" + copied.count();
 
+        // -1 = empty space in the list rather than a mob card
         int idx = waveEditor.mobAt(mx, my, dx, dw, gt, gh);
         if (idx < 0) {
             return ContextMenu.builder()

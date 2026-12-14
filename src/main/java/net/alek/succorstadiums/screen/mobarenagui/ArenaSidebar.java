@@ -41,27 +41,43 @@ import java.util.Set;
  */
 final class ArenaSidebar {
 
+    /** Height of one sidebar row, in GUI pixels. */
     static final int ROW_H = 13;
 
     private final MobArenaScreen screen;
 
-    // Groups folded shut in this world. Starts from the client config and is saved back on every
-    // change, so a group stays folded after closing the GUI or the game. Each world has its own list,
-    // so same-named groups in two worlds don't share it. Only change it through the methods below.
+    /** Which world's collapsed groups to load and save (see worldKey()). */
     private final String worldKey = worldKey();
+    /**
+     * Groups folded shut in this world. Starts from the client config and is saved back on every
+     * change, so a group stays folded after closing the GUI or the game. Each world has its own list,
+     * so same-named groups in two worlds don't share it. Only change it through the methods below.
+     */
     private final Set<String> collapsedGroups = new HashSet<>(
             SuccorStadiumsConfigScreen.getConfig().mobArenaCollapsedGroupsByWorld.getOrDefault(worldKey, List.of()));
-    @Nullable EditBox searchBox;   // kept between rebuilds so typing isn't interrupted
+    /** The search box; kept between rebuilds so typing isn't interrupted. */
+    @Nullable EditBox searchBox;
+    /** What's typed in the search box ("" shows every arena). */
     String search = "";
+    /** How many rows are scrolled past at the top. */
     private int scroll = 0;
 
-    // A pressed row is a click on release, or a drag once the mouse moves a few pixels
+    /*
+     * Pressing a row and moving the mouse. A pressed row is a click on release, or a drag once the
+     * mouse moves a few pixels.
+     */
+    /** The row the left button went down on, or null when it's up. */
     private @Nullable SideRow press = null;
+    /** Mouse y when the button went down, to measure how far it has moved. */
     private double pressY = 0;
+    /** True once the press has turned into a drag. */
     boolean dragging = false;
+    /** Mouse y now, while dragging. */
     private double dragY = 0;
-    private @Nullable String dragArena = null; // the arena being dragged, or null
-    private @Nullable String dragGroup = null; // the group being dragged, or null
+    /** The arena being dragged, or null. */
+    private @Nullable String dragArena = null;
+    /** The group being dragged, or null. */
+    private @Nullable String dragGroup = null;
 
     ArenaSidebar(MobArenaScreen screen) {
         this.screen = screen;
@@ -71,12 +87,14 @@ final class ArenaSidebar {
         return screen.font();
     }
 
+    /** The arena list as the server last sent it. */
     private List<ArenaDataPayload.ArenaEntry> arenas() {
         return screen.arenas;
     }
 
     // ── Layout ───────────────────────────────────────────────────────────────
 
+    // Where the arena list starts and ends, and how many rows fit in it
     private int listTop()     { return screen.guiTop() + 42; }
     private int listBottom()  { return screen.guiTop() + screen.guiHeight() - 28; }
     private int visibleRows() { return Math.max(1, (listBottom() - listTop()) / ROW_H); }
@@ -97,24 +115,34 @@ final class ArenaSidebar {
      */
     @Nullable String searchCompletion(String typed) {
         if (typed.isEmpty()) return null;
+        // Locale.ROOT: lowercase the same way on every computer (some languages change letters like "I")
         String lower = typed.toLowerCase(Locale.ROOT);
+        // Every arena name and group name, A to Z
         List<String> names = new ArrayList<>();
         for (ArenaDataPayload.ArenaEntry a : arenas()) {
             names.add(a.name());
             if (a.group() != null && !a.group().isBlank()) names.add(a.group());
         }
         names.sort(String.CASE_INSENSITIVE_ORDER);
+        // The first one that starts with the typed text and is longer (so there's something to complete)
         for (String n : names) {
             if (n.length() > typed.length() && n.toLowerCase(Locale.ROOT).startsWith(lower)) return n;
         }
         return null;
     }
 
+    /**
+     * Every row the sidebar shows now, top to bottom: loose arenas (no group) first, then each group's
+     * header followed by its arenas unless it's collapsed. While searching, only matching arenas are
+     * listed (an arena matches if its name or its group's name contains the search).
+     */
     List<SideRow> rows() {
         String q = search.trim().toLowerCase(Locale.ROOT);
+        // Group name → its arenas' indexes. LinkedHashMap keeps groups in the order they're first seen.
         Map<String, List<Integer>> byGroup = new LinkedHashMap<>();
         List<Integer> ungrouped = new ArrayList<>();
 
+        // Sort every arena that matches the search into its group (or the loose list)
         List<ArenaDataPayload.ArenaEntry> arenas = arenas();
         for (int i = 0; i < arenas.size(); i++) {
             ArenaDataPayload.ArenaEntry a = arenas.get(i);
@@ -124,19 +152,21 @@ final class ArenaSidebar {
                     || (g != null && g.toLowerCase(Locale.ROOT).contains(q));
             if (!match) continue;
             if (g == null || g.isBlank()) ungrouped.add(i);
-            else byGroup.computeIfAbsent(g, k -> new ArrayList<>()).add(i);
+            else byGroup.computeIfAbsent(g, k -> new ArrayList<>()).add(i); // makes the group's list the first time it's seen
         }
 
         // Groups in the order their first arena appears (the saved order you can drag), not A to Z
         List<String> groups = new ArrayList<>(byGroup.keySet());
 
         List<SideRow> rows = new ArrayList<>();
-        // Arenas with no group come first, loose, with no header: above every group they can't be
-        // mistaken for part of one (at the bottom they'd look like members of the last group)
+        /*
+         * Arenas with no group come first, loose, with no header: above every group they can't be
+         * mistaken for part of one (at the bottom they'd look like members of the last group).
+         */
         for (int i : ungrouped) rows.add(new SideRow("", i, 0));
         for (String g : groups) {
             List<Integer> members = byGroup.get(g);
-            rows.add(new SideRow(g, -1, members.size()));
+            rows.add(new SideRow(g, -1, members.size())); // the header, showing how many arenas it holds
             // While searching, every group is open so matches are never hidden
             if (!q.isEmpty() || !collapsedGroups.contains(g)) {
                 for (int i : members) rows.add(new SideRow(g, i, 0));
@@ -151,6 +181,7 @@ final class ArenaSidebar {
         int top = listTop();
         if (mx < rx || mx >= rx + rw || my < top || my >= top + visibleRows() * ROW_H) return null;
         List<SideRow> rows = rows();
+        // Which row on screen (pixels down ÷ row height), plus the rows scrolled past
         int i = scroll + (int) ((my - top) / ROW_H);
         return i < rows.size() ? rows.get(i) : null;
     }
@@ -161,7 +192,9 @@ final class ArenaSidebar {
         return collapsedGroups.contains(group);
     }
 
+    /** Opens a collapsed group, or collapses an open one (clicking its header). */
     void toggleGroup(String group) {
+        // remove() returns false if it wasn't collapsed, so then collapse it
         if (!collapsedGroups.remove(group)) collapsedGroups.add(group);
         saveCollapsed();
         screen.rebuildWidgets();
@@ -186,6 +219,7 @@ final class ArenaSidebar {
      * doesn't reshuffle). A world with nothing collapsed is removed so the file doesn't fill up.
      */
     private void saveCollapsed() {
+        // The one shared config object: change it, then write the whole thing to the file
         SuccorStadiumsConfig config = SuccorStadiumsConfigScreen.getConfig();
         if (collapsedGroups.isEmpty()) config.mobArenaCollapsedGroupsByWorld.remove(worldKey);
         else config.mobArenaCollapsedGroupsByWorld.put(worldKey, collapsedGroups.stream().sorted().toList());
@@ -199,19 +233,24 @@ final class ArenaSidebar {
      */
     private static String worldKey() {
         Minecraft mc = Minecraft.getInstance();
+        // In singleplayer the game runs its own server inside the client; it knows the save folder
         IntegratedServer local = mc.getSingleplayerServer();
         if (local != null) {
+            // The world's root path, tidied up, and just its last part: the folder's name
             Path folder = local.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize().getFileName();
             if (folder != null) return "singleplayer:" + folder;
         }
+        // Multiplayer: the server entry you joined; lowercased so "Play.Example.com" and "play.example.com" match
         ServerData server = mc.getCurrentServer();
         return server != null ? "server:" + server.ip.toLowerCase(Locale.ROOT) : "unknown";
     }
 
     // ── Order: dragging arenas and groups ────────────────────────────────────
-    //
-    // The server keeps one ordered list of arenas. A group's place is where its first arena is,
-    // so moving a group moves all its arenas as a block. Every move sends the whole new list.
+
+    /*
+     * The server keeps one ordered list of arenas. A group's place is where its first arena is,
+     * so moving a group moves all its arenas as a block. Every move sends the whole new list.
+     */
 
     /** An arena's group, or null when it has none (shown loose at the top of the sidebar). */
     static @Nullable String groupKey(ArenaDataPayload.ArenaEntry a) {
@@ -220,6 +259,7 @@ final class ArenaSidebar {
 
     /** The groups in sidebar order. */
     List<String> groupOrder() {
+        // A LinkedHashSet ignores repeats and keeps first-seen order: each group once, where its first arena is
         Set<String> groups = new LinkedHashSet<>();
         for (ArenaDataPayload.ArenaEntry a : arenas()) if (groupKey(a) != null) groups.add(groupKey(a));
         return new ArrayList<>(groups);
@@ -238,6 +278,7 @@ final class ArenaSidebar {
         List<String> keys = new ArrayList<>();
         keys.add(null); // the arenas with no group come first, like in the sidebar
         keys.addAll(groups);
+        // Each group's arenas in turn; the group being changed uses its new list instead of the current one
         for (String g : keys) {
             order.addAll(changedMembers != null && Objects.equals(g, changedGroup) ? changedMembers : membersOf(g));
         }
@@ -251,7 +292,8 @@ final class ArenaSidebar {
         List<String> members = membersOf(groupKey(a));
         int from = members.indexOf(name);
         to = Math.clamp(to, 0, members.size() - 1);
-        if (from < 0 || from == to) return;
+        if (from < 0 || from == to) return; // not found, or already there: nothing to send
+        // Take it out and put it back at its new place
         members.remove(from);
         members.add(to, name);
         sendArenaOrder(groupOrder(), groupKey(a), members);
@@ -284,18 +326,21 @@ final class ArenaSidebar {
      */
     private SideDrop drop(List<SideRow> rows) {
         if (dragArena != null) {
+            // List every place the arena could land, then pick the one closest to the mouse
             List<SideDrop> spots = new ArrayList<>();
             for (int i = 0; i < rows.size(); i++) {
                 SideRow r = rows.get(i);
                 if (r.header()) {
                     // Above the first group when no arena is loose yet: drop here to take it out of its group
                     if (i == 0) spots.add(new SideDrop(0, rowTop(i), null));
-                    spots.add(new SideDrop(0, rowTop(i) + ROW_H, r.group()));
+                    spots.add(new SideDrop(0, rowTop(i) + ROW_H, r.group())); // just under the header: first in the group
                 } else {
+                    // Just above this arena: takes its place in its group
                     ArenaDataPayload.ArenaEntry a = arenas().get(r.arenaIdx());
                     String key = groupKey(a);
                     int pos = membersOf(key).indexOf(a.name());
                     spots.add(new SideDrop(pos, rowTop(i), key));
+                    // After a group's last arena there's one more spot: the end of that group
                     boolean lastInGroup = i + 1 >= rows.size() || rows.get(i + 1).header();
                     if (lastInGroup) spots.add(new SideDrop(pos + 1, rowTop(i) + ROW_H, key));
                 }
@@ -309,6 +354,7 @@ final class ArenaSidebar {
 
         List<Integer> headers = new ArrayList<>(); // group headers a dragged group can land between
         for (int i = 0; i < rows.size(); i++) if (rows.get(i).header()) headers.add(i);
+        // A group lands before the first header whose middle is below the mouse, or at the very end
         for (int k = 0; k < headers.size(); k++) {
             int top = rowTop(headers.get(k));
             if (dragY < top + ROW_H / 2.0) return new SideDrop(k, top, null);
@@ -322,6 +368,7 @@ final class ArenaSidebar {
         if (dragArena != null) {
             moveArenaTo(dragArena, drop.group(), drop.index());
         } else if (dragGroup != null) {
+            // The drop index counts the group itself; moving it down, its old spot frees up, so one less
             int from = groupOrder().indexOf(dragGroup);
             moveGroup(dragGroup, drop.index() > from ? drop.index() - 1 : drop.index());
         }
@@ -336,6 +383,7 @@ final class ArenaSidebar {
         if (a == null) return;
         String from = groupKey(a);
 
+        // Every group's arena list, in sidebar order, so the arena can be moved from one to another
         List<String> groups = groupOrder();
         Map<String, List<String>> lists = new LinkedHashMap<>();
         lists.put(null, membersOf(null)); // the arenas with no group come first, like in the sidebar
@@ -352,8 +400,10 @@ final class ArenaSidebar {
         source.remove(name);
         target.add(Math.clamp(at, 0, target.size()), name);
 
+        // Join all the lists back into one order for the server
         List<String> order = new ArrayList<>();
         for (List<String> list : lists.values()) order.addAll(list);
+        // Same group: only the order changes. Another group: the packet also names the arena's new group ("" = none)
         if (Objects.equals(from, group)) {
             ClientPlayNetworking.send(ArenaActionPayload.reorderArenas(order));
         } else {
@@ -364,6 +414,10 @@ final class ArenaSidebar {
 
     // ── Widgets ──────────────────────────────────────────────────────────────
 
+    /**
+     * Adds the sidebar's widgets: the search box and New Arena. The arena rows aren't widgets; they're
+     * drawn in render() and clicked through mousePressed / mouseReleased.
+     */
     void build() {
         int x = screen.sidebarX() + 6;
         int w = screen.sidebarW() - 12;
@@ -384,6 +438,7 @@ final class ArenaSidebar {
             });
             searchBox = box;
         }
+        // Placed every build (the window may have resized); 14 px in from the left leaves room for the magnifying glass
         int sy = screen.guiTop() + 22;
         searchBox.setRectangle(w - 18, 9, x + 14, sy + 3);
         searchBox.setTextColor(screen.theme().text.getRGB());
@@ -395,6 +450,10 @@ final class ArenaSidebar {
 
     // ── Drawing ──────────────────────────────────────────────────────────────
 
+    /**
+     * Draws the title, the arena rows (selected, hovered, dragged and running states), the drop line
+     * while dragging, and the scrollbar.
+     */
     void render(GuiGraphicsExtractor g, Theme t, int mx, int my) {
         Font font = font();
         List<ArenaDataPayload.ArenaEntry> arenas = arenas();
@@ -403,6 +462,7 @@ final class ArenaSidebar {
         int gt = screen.guiTop();
         boolean dialogOpen = screen.dialogs.isOpen();
 
+        // Title on the left, the number of arenas right-aligned
         g.text(font, Component.literal("Mob Arenas").withStyle(ChatFormatting.BOLD), sx + 7, gt + 9, t.header.getRGB(), false);
         String count = String.valueOf(arenas.size());
         g.text(font, count, sx + sw - 7 - font.width(count), gt + 9, t.subtext.getRGB(), false);
@@ -417,7 +477,7 @@ final class ArenaSidebar {
         List<SideRow> rows = rows();
         int top = listTop();
         int visible = visibleRows();
-        scroll = Math.clamp(scroll, 0, Math.max(0, rows.size() - visible));
+        scroll = Math.clamp(scroll, 0, Math.max(0, rows.size() - visible)); // the list may have shrunk (search, collapse)
 
         if (rows.isEmpty()) {
             String msg = arenas.isEmpty() ? "No arenas yet" : "No matches";
@@ -429,6 +489,7 @@ final class ArenaSidebar {
         for (int i = scroll; i < Math.min(rows.size(), scroll + visible); i++) {
             SideRow row = rows.get(i);
             int ry = top + (i - scroll) * ROW_H;
+            // Hover only counts when nothing else is going on (no dialog, no drag); ROW_H - 1 leaves a 1 px gap
             boolean hot = !dialogOpen && !dragging && mx >= rx && mx < rx + rw && my >= ry && my < ry + ROW_H - 1;
             // The row being dragged stays tinted where it was, so you can see what you picked up
             boolean dragged = dragging && (row.header()
@@ -442,6 +503,7 @@ final class ArenaSidebar {
             }
 
             if (row.header()) {
+                // Header: ▸ or ▾, the group name in capitals, and its arena count on the right
                 boolean collapsed = search.isBlank() && collapsedGroups.contains(row.group());
                 int col = hot ? t.text.getRGB() : t.subtext.getRGB();
                 (collapsed ? Icon.CHEVRON_RIGHT : Icon.CHEVRON_DOWN)
@@ -453,13 +515,15 @@ final class ArenaSidebar {
                 String n = String.valueOf(row.count());
                 g.text(font, n, rx + rw - 3 - font.width(n), ry + 3, t.subtext.getRGB(), false);
             } else {
+                // Arena row: a status dot, the name, and its wave count on the right
                 ArenaDataPayload.ArenaEntry a = arenas.get(row.arenaIdx());
+                // Not shown as selected while the New Arena form is open (it isn't about this arena)
                 boolean selected = row.arenaIdx() == screen.selectedArena
                         && screen.detailView != DetailView.ADD_ARENA;
                 if (selected) g.fill(rx, ry, rx + rw, ry + ROW_H - 1, ArenaUi.tint(t, t.accent.getRGB()));
                 else if (hot) g.fill(rx, ry, rx + rw, ry + ROW_H - 1, ArenaUi.hover(t, t.sidebar.getRGB()));
 
-                int dot = a.running() ? t.success.getRGB() : ArenaUi.mix(t.subtext.getRGB(), t.sidebar.getRGB(), 0.4f);
+                int dot = a.running() ? t.success.getRGB() : ArenaUi.mix(t.subtext.getRGB(), t.sidebar.getRGB(), 0.4f); // green while running
                 g.fill(rx + 6, ry + 4, rx + 10, ry + 8, dot);
 
                 String waves = String.valueOf(a.waves().size());
@@ -476,6 +540,7 @@ final class ArenaSidebar {
             g.fill(rx, lineY - 1, rx + rw, lineY + 1, t.accent.getRGB());
         }
         ArenaUi.scrollbar(g, t, sx + sw - 4, top, visible * ROW_H, rows.size(), visible, scroll);
+        // A divider line between the list and the New Arena button
         g.fill(sx + 1, listBottom() + 1, sx + sw, listBottom() + 2, ArenaUi.divider(t));
     }
 
@@ -485,6 +550,7 @@ final class ArenaSidebar {
     boolean mousePressed(double mx, double my) {
         SideRow pressed = rowAt(mx, my);
         if (pressed == null) return false;
+        // Remember what was pressed and where; mouseDragged / mouseReleased decide what it was
         press = pressed;
         pressY = my;
         dragY = my;
@@ -495,6 +561,7 @@ final class ArenaSidebar {
         return true;
     }
 
+    /** The mouse moved with the button down. Returns true while a sidebar row is pressed. */
     boolean mouseDragged(double my) {
         if (press == null) return false;
         dragY = my;
@@ -503,12 +570,14 @@ final class ArenaSidebar {
         return true;
     }
 
+    /** Button released: drops a dragged row, or clicks the row if it never moved far. */
     boolean mouseReleased() {
         if (press == null) return false;
         SideRow row = press;
         String arenaName = dragArena;
         if (dragging) dropDragged();
         else clickRow(row, arenaName);
+        // Forget the press either way, ready for the next one
         press = null;
         dragging = false;
         dragArena = null;
@@ -517,11 +586,13 @@ final class ArenaSidebar {
         return true;
     }
 
+    /** Scrolls the arena list when the mouse is over the sidebar. */
     boolean mouseScrolled(double mx, double my, double vertical) {
         if (mx < screen.sidebarX() || mx >= screen.sidebarX() + screen.sidebarW()
                 || my < screen.guiTop() || my >= screen.guiTop() + screen.guiHeight()) {
             return false;
         }
+        // One row per wheel notch, stopping when the last row is at the bottom
         int max = Math.max(0, rows().size() - visibleRows());
         scroll = (int) Math.clamp(scroll - vertical, 0, max);
         screen.rebuildWidgets();
@@ -545,7 +616,7 @@ final class ArenaSidebar {
      */
     private boolean canDrag() {
         if (!search.isBlank() || screen.dialogs.isOpen()) return false;
-        if (dragGroup != null) return groupOrder().size() > 1;
+        if (dragGroup != null) return groupOrder().size() > 1; // a group needs another group to swap with
         if (dragArena == null) return false;
         ArenaDataPayload.ArenaEntry a = screen.arenaNamed(dragArena);
         // Alone in its group, it can still go into another group (or out of every group)
