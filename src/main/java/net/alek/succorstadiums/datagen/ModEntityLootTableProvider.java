@@ -218,14 +218,14 @@ public class ModEntityLootTableProvider extends SimpleFabricLootTableSubProvider
                                                                 UniformGenerator.between(1, 3)))
                                         )
                         )
-                        // 15% chance to drop 1-4 spider carapace
+                        // 15% chance to drop 0-4 spider carapace
                         .withPool(
                                 LootPool.lootPool()
                                         .when(LootItemRandomChanceCondition.randomChance(0.15f))
                                         .add(
                                                 LootItem.lootTableItem(ModItems.SPIDER_CARAPACE)
                                                         .apply(SetItemCountFunction.setCount(
-                                                                UniformGenerator.between(1, 4)))
+                                                                UniformGenerator.between(0, 4)))
                                         )
                         )
         );
