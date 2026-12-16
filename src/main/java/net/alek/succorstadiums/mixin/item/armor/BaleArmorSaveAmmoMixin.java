@@ -21,7 +21,7 @@ import net.alek.succorstadiums.item.ModItems;
 public abstract class BaleArmorSaveAmmoMixin {
 
     @Unique
-    private static final float BALE_SET_SAVE_CHANCE = 0.03F;
+    private static final float BALE_SET_SAVE_CHANCE = 0.05F;
 
     @Inject(method = "useAmmo", at = @At("HEAD"), cancellable = true)
     private static void succorstadiums$baleSetSaveArrow(ItemStack weapon, ItemStack projectile, LivingEntity holder, boolean forceInfinite, CallbackInfoReturnable<ItemStack> cir

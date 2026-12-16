@@ -62,7 +62,7 @@ public final class ItemTextTranslations {
         lore(b, "bale_chestplate", "Aim for the target.");
         lore(b, "bale_leggings", "All sneaky beaky like.");
         lore(b, "bale_boots", "Good for a short fall.");
-        tooltip(b, BALE_ARMOR, SP, "§5Full Set Bonus:", "§6 3% Bale Arrows not consumed on use", SP);
+        tooltip(b, BALE_ARMOR, SP, "§5Full Set Bonus:", "§6 5% Bale Arrows not consumed on use", SP);
 
         lore(b, "arachno_carapace_helmet", "These Eyes have seen a lot.");
         lore(b, "arachno_carapace_chestplate", "Made of 100% unethically sourced Spider Carapace.");
