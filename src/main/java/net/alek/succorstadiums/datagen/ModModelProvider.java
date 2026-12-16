@@ -129,6 +129,14 @@ public class ModModelProvider extends FabricModelProvider {
         itemModelGenerators.generateFlatItem(ModItems.SUMMONERS_CANE, ModelTemplates.FLAT_HANDHELD_ITEM);
         itemModelGenerators.generateFlatItem(ModItems.DOG_WHISTLE, ModelTemplates.FLAT_ITEM);
 
+        // Spawn Egg datagen
+        itemModelGenerators.generateFlatItem(ModItems.FARMBIE_SPAWN_EGG, ModelTemplates.FLAT_ITEM);
+        itemModelGenerators.generateFlatItem(ModItems.FARMBIE_BLUE_SPAWN_EGG, ModelTemplates.FLAT_ITEM);
+        itemModelGenerators.generateFlatItem(ModItems.GRASS_CREEPER_SPAWN_EGG, ModelTemplates.FLAT_ITEM);
+        itemModelGenerators.generateFlatItem(ModItems.SKELCROW_SPAWN_EGG, ModelTemplates.FLAT_ITEM);
+        itemModelGenerators.generateFlatItem(ModItems.GRAY_SPIDER_SPAWN_EGG, ModelTemplates.FLAT_ITEM);
+
+
         // Equipment datagen
         itemModelGenerators.generateFlatItem(ModItems.PLAINS_COIN_POUCH, ModelTemplates.FLAT_ITEM);
 

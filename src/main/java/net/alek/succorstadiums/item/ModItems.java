@@ -1,6 +1,8 @@
 package net.alek.succorstadiums.item;
 
+import net.alek.succorstadiums.entity.ModEntityTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -261,6 +263,12 @@ public class ModItems {
     public static final Item DOG_WHISTLE = registerItem("dog_whistle", properties -> new DogWhistleItem(properties
             .durability(48)
             .stacksTo(1)));
+
+    public static final Item FARMBIE_SPAWN_EGG = registerItem("farmbie_spawn_egg", properties -> new SpawnEggItem(properties.spawnEgg(ModEntityTypes.FARMBIE)));
+    public static final Item FARMBIE_BLUE_SPAWN_EGG = registerItem("farmbie_blue_spawn_egg", properties -> new SpawnEggItem(properties.spawnEgg(ModEntityTypes.FARMBIE_BLUE)));
+    public static final Item GRASS_CREEPER_SPAWN_EGG = registerItem("grass_creeper_spawn_egg", properties -> new SpawnEggItem(properties.spawnEgg(ModEntityTypes.GRASS_CREEPER)));
+    public static final Item SKELCROW_SPAWN_EGG = registerItem("skelcrow_spawn_egg", properties -> new SpawnEggItem(properties.spawnEgg(ModEntityTypes.SKELCROW)));
+    public static final Item GRAY_SPIDER_SPAWN_EGG = registerItem("gray_spider_spawn_egg", properties -> new SpawnEggItem(properties.spawnEgg(ModEntityTypes.GRAY_SPIDER)));
 
     // Equipment Items
     public static final Item PLAINS_COIN_POUCH = registerItem("plains_coin_pouch", properties -> new PlainsCoinPouchItem(properties

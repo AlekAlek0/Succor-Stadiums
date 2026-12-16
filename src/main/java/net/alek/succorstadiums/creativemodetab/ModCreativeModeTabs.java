@@ -201,6 +201,23 @@ public class ModCreativeModeTabs {
 
                     }).build());
 
+    // Create a new creative mode tab for succor stadium spawn eggs with the given namespace identifier
+    public static final CreativeModeTab SUCCOR_STADIUM_SPAWN_EGG_TAB = Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB,
+            Identifier.fromNamespaceAndPath(SuccorStadiums.MOD_ID, "succor_stadium_spawn_eggs"),
+
+            // Set the icon, title, and items for the creative tab menu
+            FabricCreativeModeTab.builder().icon(() -> new ItemStack(ModItems.FARMBIE_SPAWN_EGG))
+                    .title(Component.translatable("creativemodetab.succorstadiums.succor_stadium_spawn_eggs"))
+                    .displayItems((parameters, output) -> {
+                        output.accept(ModItems.FARMBIE_SPAWN_EGG);
+                        output.accept(ModItems.FARMBIE_BLUE_SPAWN_EGG);
+                        output.accept(ModItems.GRASS_CREEPER_SPAWN_EGG);
+                        output.accept(ModItems.SKELCROW_SPAWN_EGG);
+                        output.accept(ModItems.GRAY_SPIDER_SPAWN_EGG);
+
+
+                    }).build());
+
     // Create a new creative mode tab for succor stadium equipment with the given namespace identifier
     public static final CreativeModeTab SUCCOR_STADIUM_EQUIPMENT_TAB = Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB,
             Identifier.fromNamespaceAndPath(SuccorStadiums.MOD_ID, "succor_stadium_equipment"),

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "succorstadiums:item/grass_creeper_spawn_egg"
+  }
+}

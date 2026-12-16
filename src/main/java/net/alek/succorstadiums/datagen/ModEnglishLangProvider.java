@@ -34,6 +34,7 @@ public class ModEnglishLangProvider extends FabricLanguageProvider {
         translationBuilder.add("creativemodetab.succorstadiums.succor_stadium_foods", "Succor Stadium Food");
         translationBuilder.add("creativemodetab.succorstadiums.succor_stadium_equipment", "Succor Stadium Equipment");
         translationBuilder.add("creativemodetab.succorstadiums.succor_stadium_summons", "Succor Stadium Summons");
+        translationBuilder.add("creativemodetab.succorstadiums.succor_stadium_spawn_eggs", "Succor Stadium Spawn Eggs");
 
         // Block translations
         translationBuilder.add(ModBlocks.ENHANCEMENT_ANVIL, "Enhancement Anvil");
@@ -122,6 +123,15 @@ public class ModEnglishLangProvider extends FabricLanguageProvider {
         // Summons translations
         translationBuilder.add(ModItems.SUMMONERS_CANE, "Summoners Cane");
         translationBuilder.add(ModItems.DOG_WHISTLE, "Dog Whistle");
+
+        // Spawn Egg translations
+        translationBuilder.add(ModItems.FARMBIE_SPAWN_EGG, "Farmbie Spawn Egg");
+        translationBuilder.add(ModItems.FARMBIE_BLUE_SPAWN_EGG, "Farmbie Blue Spawn Egg");
+        translationBuilder.add(ModItems.GRASS_CREEPER_SPAWN_EGG, "Grass Creeper Spawn Egg");
+        translationBuilder.add(ModItems.SKELCROW_SPAWN_EGG, "Skelcrow Spawn Egg");
+        translationBuilder.add(ModItems.GRAY_SPIDER_SPAWN_EGG, "Gray Spider Spawn Egg");
+
+
 
         // Equipment translations
         translationBuilder.add(ModItems.PLAINS_COIN_POUCH, "Plains Coin Pouch");
