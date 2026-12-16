@@ -30,6 +30,7 @@ import java.util.UUID;
 import java.util.Map;
 
 import net.alek.succorstadiums.item.weapons.magic.MagicIndicator;
+import net.alek.succorstadiums.effect.ModEffects;
 import net.alek.succorstadiums.mana.ManaHelper;
 
 // DogWhistleItem class
@@ -41,6 +42,7 @@ public class DogWhistleItem extends Item implements MagicIndicator {
     // Ticks for cooldown and despawn timers
     private static final int COOLDOWN_TICKS = 20 * 35; // 35 seconds
     private static final int DESPAWN_TICKS = 20 * 45; // 45 seconds
+    private static final int MANA_SICKNESS_TICKS = 20 * 15; // 15 seconds
     private static final int MANA_COST = 8; // 4 Stars
 
     private static final Component NOT_ENOUGH_MANA_MESSAGE =
@@ -75,6 +77,9 @@ public class DogWhistleItem extends Item implements MagicIndicator {
                 player.sendOverlayMessage(NOT_ENOUGH_MANA_MESSAGE);
                 return InteractionResult.FAIL;
             }
+
+            // Give the player mana sickness, which slows their mana regen
+            player.addEffect(new MobEffectInstance(ModEffects.MANA_SICKNESS, MANA_SICKNESS_TICKS, 0));
 
             int WOLF_COUNT = 3;
             for (int i = 0; i < WOLF_COUNT; i++) {
