@@ -27,6 +27,7 @@ import java.util.Iterator;
 import java.util.List;
 
 import net.alek.succorstadiums.item.armor.RedClothArmorItem;
+import net.alek.succorstadiums.effect.ModEffects;
 import net.alek.succorstadiums.sound.ModSounds;
 import net.alek.succorstadiums.mana.ManaHelper;
 
@@ -40,6 +41,7 @@ public class RoseboundTomeItem extends Item {
     // Constants for rosebound tome
     private static final int COOLDOWN_TICKS = 20 * 90; // 90 seconds
     private static final int COOLDOWN_TICKS_WITH_ARMOR = 20 * 70; // 70 seconds with red cloth armor set
+    private static final int MANA_SICKNESS_TICKS = 20 * 35; // 35 seconds
     private static final int MANA_COST = 10; // 5 Stars
     private static final int RING_DURATION_TICKS = 20 * 20; // 20 seconds
     private static final int PARTICLE_COUNT = 72;
@@ -93,6 +95,9 @@ public class RoseboundTomeItem extends Item {
             player.sendOverlayMessage(NOT_ENOUGH_MANA_MESSAGE);
             return InteractionResult.FAIL;
         }
+
+        // Give the caster mana sickness, which slows their mana regen
+        player.addEffect(new MobEffectInstance(ModEffects.MANA_SICKNESS, MANA_SICKNESS_TICKS, 0));
 
         // Get the item in user hand as itemStack
         ItemStack itemStack = player.getItemInHand(hand);
