@@ -7,6 +7,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.util.Util;
 
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -37,6 +38,12 @@ public abstract class PouchScrollMixin {
     private static final Component NO_COINS_TO_DEPOSIT_MESSAGE = Component.translatable("message.succorstadiums.no_coins_to_deposit");
     @Unique
     private static final Component NO_COINS_TO_WITHDRAW_MESSAGE = Component.translatable("message.succorstadiums.no_coins_to_withdraw");
+
+    // Cooldown so fast scrolling does not spam the failed transfer sound
+    @Unique
+    private static final long FAIL_SOUND_COOLDOWN_MS = 500; // 0.5 seconds
+    @Unique
+    private long succorstadiums$lastFailSoundTime = 0;
 
     @Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
     private void succorstadiums$pouchScroll(long handle, double xoffset, double yoffset, CallbackInfo ci) {
@@ -72,7 +79,12 @@ public abstract class PouchScrollMixin {
 
         // If player cant transfer then send the corresponding message depending on the deposit boolean
         if (!succorstadiums$canTransfer(player, pouchStack, deposit)) {
-            this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASS.value(), 1.0F, 1.0F));
+            // Only play the fail sound if 0.5 seconds have passed since it last played
+            long now = Util.getMillis();
+            if (now - this.succorstadiums$lastFailSoundTime >= FAIL_SOUND_COOLDOWN_MS) {
+                this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASS.value(), 1.0F, 1.0F));
+                this.succorstadiums$lastFailSoundTime = now;
+            }
             player.sendOverlayMessage(deposit ? NO_COINS_TO_DEPOSIT_MESSAGE : NO_COINS_TO_WITHDRAW_MESSAGE);
             ci.cancel();
             return;
