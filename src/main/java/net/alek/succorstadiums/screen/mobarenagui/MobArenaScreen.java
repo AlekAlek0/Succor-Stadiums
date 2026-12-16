@@ -142,8 +142,8 @@ public class MobArenaScreen extends Screen {
     // ── Lifecycle ────────────────────────────────────────────────────────────
 
     /**
-     * Minecraft calls this when the screen opens and again whenever the window is resized. Asks the
-     * server for the arena list and lays out the widgets.
+     * Minecraft calls this the first time the screen is shown. Asks the server for the arena list and
+     * lays out the widgets. Resizing the window calls only {@link #rebuildWidgets()}, not this.
      */
     @Override
     protected void init() {
