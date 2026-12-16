@@ -108,8 +108,8 @@ public class CustomVillagerSpawner {
         offers.clear();
 
         // Add new offers to villager
-        addOffer(offers, Items.BONE, 4,
-                ModItems.EMERALD_COIN, 2,
+        addOffer(offers, ModItems.SKELCROW_BONE, 2,
+                ModItems.EMERALD_COIN, 3,
                 9999999, 0, 0.0F);
 
         addOffer(offers, ModItems.SUNBURNT_FLESH, 10,
@@ -120,9 +120,9 @@ public class CustomVillagerSpawner {
                 ModItems.EMERALD_COIN, 3,
                 9999999, 0, 0.0F);
 
-        addOffer(offers, ModItems.SUNBURNT_FLESH, 20,
-                Items.BONE, 4,
-                ModItems.EMERALD_COIN, 10,
+        addOffer(offers, ModItems.SUNBURNT_FLESH, 15,
+                ModItems.SKELCROW_BONE, 4,
+                ModItems.EMERALD_COIN, 9,
                 9999999, 0, 0.0F);
 
         addOffer(offers, ModItems.GRAY_SPIDER_EYE, 8,
@@ -288,7 +288,7 @@ public class CustomVillagerSpawner {
                 ModItems.GHRAMBLE_BAPPLE, 3,
                 9999999, 0, 0.0F);
 
-        addOffer(offers, ModItems.SPIDER_CARAPACE, 6,
+        addOffer(offers, ModItems.SPIDER_CARAPACE, 5,
                 ModItems.PLANT_POWDER, 3,
                 ModItems.GHRAMBLE_BAPPLE, 3,
                 9999999, 0, 0.0F);
