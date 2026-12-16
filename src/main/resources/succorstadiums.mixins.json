@@ -9,6 +9,7 @@
     "MobHealthMixin",
     "MobXpMixin",
     "PlayerAttributesMixin",
+    "PlayerCritMixin",
     "item.armor.BaleArmorSaveAmmoMixin",
     "item.armor.NannerWaterWadersMixin",
     "item.equipment.ItemEntityPouchPickupMixin",
