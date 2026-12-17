@@ -22,9 +22,9 @@ public class ModEntityAttributes {
                         .add(Attributes.ATTACK_DAMAGE, 0D)
         );
 
-        // Register farmbie entity attributes
+        // Register farmbie red entity attributes
         FabricDefaultAttributeRegistry.register(
-                ModEntityTypes.FARMBIE,
+                ModEntityTypes.FARMBIE_RED,
                 Zombie.createAttributes()
                         .add(Attributes.MOVEMENT_SPEED, 0.24D)
                         .add(Attributes.ATTACK_DAMAGE, 1.0D)

@@ -15,8 +15,8 @@ import org.jspecify.annotations.Nullable;
 import net.alek.succorstadiums.item.ModItems;
 
 
-public class Farmbie extends Zombie {
-    public Farmbie(EntityType<? extends Zombie> type, Level level) {
+public class FarmbieRed extends Zombie {
+    public FarmbieRed(EntityType<? extends Zombie> type, Level level) {
         super(type, level);
     }
 

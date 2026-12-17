@@ -206,10 +206,10 @@ public class ModCreativeModeTabs {
             Identifier.fromNamespaceAndPath(SuccorStadiums.MOD_ID, "succor_stadium_spawn_eggs"),
 
             // Set the icon, title, and items for the creative tab menu
-            FabricCreativeModeTab.builder().icon(() -> new ItemStack(ModItems.FARMBIE_SPAWN_EGG))
+            FabricCreativeModeTab.builder().icon(() -> new ItemStack(ModItems.FARMBIE_RED_SPAWN_EGG))
                     .title(Component.translatable("creativemodetab.succorstadiums.succor_stadium_spawn_eggs"))
                     .displayItems((parameters, output) -> {
-                        output.accept(ModItems.FARMBIE_SPAWN_EGG);
+                        output.accept(ModItems.FARMBIE_RED_SPAWN_EGG);
                         output.accept(ModItems.FARMBIE_BLUE_SPAWN_EGG);
                         output.accept(ModItems.GRASS_CREEPER_SPAWN_EGG);
                         output.accept(ModItems.SKELCROW_SPAWN_EGG);

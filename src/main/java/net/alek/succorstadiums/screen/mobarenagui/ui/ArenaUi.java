@@ -376,7 +376,7 @@ public final class ArenaUi {
         if (size == null) return "";
         boolean isSlime = mobType.equals("minecraft:slime") || mobType.equals(MOD_ID + ":banana_slime");
         boolean isZombieLike = mobType.equals("minecraft:zombie") || mobType.equals("minecraft:zombie_villager")
-                || mobType.equals(MOD_ID + ":farmbie") || mobType.equals(MOD_ID + ":farmbie_blue");
+                || mobType.equals(MOD_ID + ":farmbie_red") || mobType.equals(MOD_ID + ":farmbie_blue");
         if (isSlime) {
             if (size == 1) return "Small";
             if (size == 2) return "Medium";

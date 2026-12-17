@@ -9,7 +9,7 @@ import org.jspecify.annotations.NonNull;
 import net.alek.succorstadiums.SuccorStadiums;
 
 // FarmbieBlueRenderer class
-public class FarmbieBlueRenderer extends FarmbieRenderer {
+public class FarmbieBlueRenderer extends FarmbieRedRenderer {
     public FarmbieBlueRenderer(EntityRendererProvider.Context context) {
         super(context);
     }

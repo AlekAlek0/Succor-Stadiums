@@ -12,16 +12,16 @@ import net.minecraft.resources.Identifier;
 
 import org.jspecify.annotations.NonNull;
 
-import net.alek.succorstadiums.entity.monsters.Farmbie;
+import net.alek.succorstadiums.entity.monsters.FarmbieRed;
 import net.alek.succorstadiums.SuccorStadiums;
 
-// FarmbieRenderer class
-public class FarmbieRenderer extends AbstractZombieRenderer<Farmbie, ZombieRenderState, ZombieModel<ZombieRenderState>> {
-    public FarmbieRenderer(final EntityRendererProvider.Context context) {
+// FarmbieRedRenderer class
+public class FarmbieRedRenderer extends AbstractZombieRenderer<FarmbieRed, ZombieRenderState, ZombieModel<ZombieRenderState>> {
+    public FarmbieRedRenderer(final EntityRendererProvider.Context context) {
         this(context, ModelLayers.ZOMBIE, ModelLayers.ZOMBIE_BABY, ModelLayers.ZOMBIE_ARMOR, ModelLayers.ZOMBIE_BABY_ARMOR);
     }
 
-    private FarmbieRenderer(final EntityRendererProvider.Context context,
+    private FarmbieRedRenderer(final EntityRendererProvider.Context context,
                                  final ModelLayerLocation body,
                                  final ModelLayerLocation babyBody,
                                  final ArmorModelSet<ModelLayerLocation> armorSet,
@@ -33,9 +33,9 @@ public class FarmbieRenderer extends AbstractZombieRenderer<Farmbie, ZombieRende
                 ArmorModelSet.bake(babyArmorSet, context.getModelSet(), BabyZombieModel::new));
     }
 
-    // Initialize our farmbie texture
+    // Initialize our farmbie red texture
     private static final Identifier TEXTURE =
-            Identifier.fromNamespaceAndPath(SuccorStadiums.MOD_ID, "textures/entity/monsters/farmbie/farmbie.png");
+            Identifier.fromNamespaceAndPath(SuccorStadiums.MOD_ID, "textures/entity/monsters/farmbie/farmbie_red.png");
 
     // Override getTextureLocation method with our custom texture
     @Override

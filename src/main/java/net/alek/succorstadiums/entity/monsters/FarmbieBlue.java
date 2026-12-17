@@ -13,7 +13,7 @@ import net.minecraft.world.item.Item;
 import net.alek.succorstadiums.item.ModItems;
 import org.jspecify.annotations.Nullable;
 
-public class FarmbieBlue extends Farmbie {
+public class FarmbieBlue extends FarmbieRed {
     public FarmbieBlue(EntityType<? extends Zombie> type, Level level) {
         super(type, level);
     }

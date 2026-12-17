@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "succorstadiums:item/farmbie_spawn_egg"
+    "layer0": "succorstadiums:item/farmbie_red_spawn_egg"
   }
 }

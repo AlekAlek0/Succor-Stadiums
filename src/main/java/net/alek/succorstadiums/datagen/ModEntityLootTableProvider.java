@@ -3,7 +3,6 @@ package net.alek.succorstadiums.datagen;
 import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition;
 import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
-import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -44,7 +43,7 @@ public class ModEntityLootTableProvider extends SimpleFabricLootTableSubProvider
                         )
         );
 
-        exporter.accept(ModLootTables.FARMBIE_LOOT,
+        exporter.accept(ModLootTables.FARMBIE_RED_LOOT,
                 LootTable.lootTable()
                         // 75% chance to drop 0-4 sunburnt flesh
                         .withPool(

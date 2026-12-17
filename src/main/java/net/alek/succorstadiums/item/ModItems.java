@@ -264,7 +264,7 @@ public class ModItems {
             .durability(48)
             .stacksTo(1)));
 
-    public static final Item FARMBIE_SPAWN_EGG = registerItem("farmbie_spawn_egg", properties -> new SpawnEggItem(properties.spawnEgg(ModEntityTypes.FARMBIE)));
+    public static final Item FARMBIE_RED_SPAWN_EGG = registerItem("farmbie_red_spawn_egg", properties -> new SpawnEggItem(properties.spawnEgg(ModEntityTypes.FARMBIE_RED)));
     public static final Item FARMBIE_BLUE_SPAWN_EGG = registerItem("farmbie_blue_spawn_egg", properties -> new SpawnEggItem(properties.spawnEgg(ModEntityTypes.FARMBIE_BLUE)));
     public static final Item GRASS_CREEPER_SPAWN_EGG = registerItem("grass_creeper_spawn_egg", properties -> new SpawnEggItem(properties.spawnEgg(ModEntityTypes.GRASS_CREEPER)));
     public static final Item SKELCROW_SPAWN_EGG = registerItem("skelcrow_spawn_egg", properties -> new SpawnEggItem(properties.spawnEgg(ModEntityTypes.SKELCROW)));

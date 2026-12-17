@@ -46,9 +46,9 @@ public class ModEntityTypes {
                 "banana_slime", EntityType.Builder.of(BananaSlime::new,
                     MobCategory.MONSTER).sized(0.75f, 0.75f));
 
-    // Register farmbie
-    public static final EntityType<Farmbie> FARMBIE = registerMob(
-                "farmbie", EntityType.Builder.of(Farmbie::new,
+    // Register farmbie red
+    public static final EntityType<FarmbieRed> FARMBIE_RED = registerMob(
+                "farmbie_red", EntityType.Builder.of(FarmbieRed::new,
                     MobCategory.MONSTER).sized(0.6f, 1.95f));
 
     // Register farmbie blue

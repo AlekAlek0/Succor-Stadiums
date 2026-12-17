@@ -148,7 +148,7 @@ public class MobEditor {
     /** Zombie-like mobs can be a baby or an adult. */
     private static boolean isZombieLike(String type) {
         return type.equals("minecraft:zombie") || type.equals("minecraft:zombie_villager")
-                || type.equals(MOD_ID + ":farmbie") || type.equals(MOD_ID + ":farmbie_blue");
+                || type.equals(MOD_ID + ":farmbie_red") || type.equals(MOD_ID + ":farmbie_blue");
     }
 
     /** Variant buttons for a mob type: {label, key} pairs, or none. */

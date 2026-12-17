@@ -125,7 +125,7 @@ public class ModEnglishLangProvider extends FabricLanguageProvider {
         translationBuilder.add(ModItems.DOG_WHISTLE, "Dog Whistle");
 
         // Spawn Egg translations
-        translationBuilder.add(ModItems.FARMBIE_SPAWN_EGG, "Farmbie Spawn Egg");
+        translationBuilder.add(ModItems.FARMBIE_RED_SPAWN_EGG, "Farmbie Red Spawn Egg");
         translationBuilder.add(ModItems.FARMBIE_BLUE_SPAWN_EGG, "Farmbie Blue Spawn Egg");
         translationBuilder.add(ModItems.GRASS_CREEPER_SPAWN_EGG, "Grass Creeper Spawn Egg");
         translationBuilder.add(ModItems.SKELCROW_SPAWN_EGG, "Skelcrow Spawn Egg");
@@ -169,7 +169,7 @@ public class ModEnglishLangProvider extends FabricLanguageProvider {
 
         // Entity translations
         translationBuilder.add("entity.succorstadiums.banana_slime", "Banana Slime");
-        translationBuilder.add("entity.succorstadiums.farmbie", "Farmbie");
+        translationBuilder.add("entity.succorstadiums.farmbie_red", "Farmbie Red");
         translationBuilder.add("entity.succorstadiums.farmbie_blue", "Farmbie Blue");
         translationBuilder.add("entity.succorstadiums.grass_creeper", "Grass Creeper");
         translationBuilder.add("entity.succorstadiums.skelcrow", "Skelcrow");
