@@ -10,25 +10,28 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.ItemLike;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.Holder;
 
 import java.util.Optional;
+import java.util.List;
 
-import net.alek.succorstadiums.item.ModItems;
+import net.alek.succorstadiums.villager.CustomVillagerTrades.VillagerDef;
+import net.alek.succorstadiums.villager.CustomVillagerTrades.TradeOffer;
+import net.alek.succorstadiums.villager.CustomVillagerTrades;
 
 // CustomVillagerSpawner class
+// The trades themselves live in CustomVillagerTrades; this class only spawns them.
 public class CustomVillagerSpawner {
 
-    // Helper method to create a base villager
-    private static Villager createVillager(
-            ServerLevel level, Vec3 pos, float yaw,
-            ResourceKey<VillagerProfession> villagerProfession, int villagerLevel,
-            ResourceKey<VillagerType> villagerType, String villagerName) {
+    // Every custom trade has unlimited uses, no xp, and no price change
+    private static final int MAX_USES = 9999999;
+    private static final int XP = 0;
+    private static final float PRICE_MULTIPLIER = 0.0F;
+
+    // Helper method to create a base villager from a villager definition
+    private static Villager createVillager(ServerLevel level, Vec3 pos, float yaw, VillagerDef def) {
 
         // Create a new villager object
         Villager villager = new Villager(EntityTypes.VILLAGER, level);
@@ -45,19 +48,19 @@ public class CustomVillagerSpawner {
         Holder<VillagerProfession> professionHolder =
                 level.registryAccess()
                         .lookupOrThrow(Registries.VILLAGER_PROFESSION)
-                        .getOrThrow(villagerProfession);
+                        .getOrThrow(def.profession());
 
         // Resolve villagerType
         Holder<VillagerType> typeHolder =
                 level.registryAccess()
                         .lookupOrThrow(Registries.VILLAGER_TYPE)
-                        .getOrThrow(villagerType);
+                        .getOrThrow(VillagerType.PLAINS);
 
         // Set villager data to given villagerProfession, villagerLevel, and villagerType
         villager.setVillagerData(
                 villager.getVillagerData()
                         .withProfession(professionHolder)
-                        .withLevel(villagerLevel)
+                        .withLevel(def.level())
                         .withType(typeHolder)
         );
 
@@ -66,294 +69,70 @@ public class CustomVillagerSpawner {
         villager.setPersistenceRequired();
         villager.setSilent(true);
         villager.setNoAi(true);
-        villager.setCustomName(Component.literal(villagerName));
+        villager.setCustomName(Component.literal(def.name()));
 
         return villager;
     }
 
-    // Helper method to add an offer to a villager
-    private static void addOffer(MerchantOffers existingOffers, ItemLike buyItem, int buyItemCount,
-                                 ItemLike sellItem, int sellItemCount,
-                                 int maxUses, int xp, float priceMultiplier) {
+    // Helper method to add every trade in a list to a villager
+    private static void addOffers(MerchantOffers existingOffers, List<TradeOffer> trades) {
+        for (TradeOffer trade : trades) {
+            ItemCost buyCost = new ItemCost(trade.buy(), trade.buyCount());
+            ItemStack sellStack = new ItemStack(trade.sell(), trade.sellCount());
 
-        existingOffers.add(new MerchantOffer(
-                new ItemCost(buyItem, buyItemCount),
-                new ItemStack(sellItem, sellItemCount),
-                maxUses, xp, priceMultiplier
-        ));
+            if (trade.secondBuy() == null) {
+                existingOffers.add(new MerchantOffer(buyCost, sellStack, MAX_USES, XP, PRICE_MULTIPLIER));
+            } else {
+                ItemCost secondCost = new ItemCost(trade.secondBuy(), trade.secondBuyCount());
+                existingOffers.add(new MerchantOffer(buyCost, Optional.of(secondCost), sellStack,
+                        MAX_USES, XP, PRICE_MULTIPLIER));
+            }
+        }
     }
 
-    // Helper method to add an offer to a villager with a 2nd buy item
-    private static void addOffer(MerchantOffers existingOffers,
-                                 ItemLike buyItem, int buyItemCount,
-                                 ItemLike secondBuyItem, int secondBuyItemCount,
-                                 ItemLike sellItem, int sellItemCount,
-                                 int maxUses, int xp, float priceMultiplier) {
+    // Spawn a custom villager with its trades into the level
+    private static void spawn(ServerLevel level, Vec3 pos, float yaw, VillagerDef def) {
 
-        existingOffers.add(new MerchantOffer(
-                new ItemCost(buyItem, buyItemCount),
-                Optional.of(new ItemCost(secondBuyItem, secondBuyItemCount)),
-                new ItemStack(sellItem, sellItemCount),
-                maxUses, xp, priceMultiplier
-        ));
+        // Create a new villager object
+        Villager villager = createVillager(level, pos, yaw, def);
+
+        // Get default vanilla offers and clear them
+        MerchantOffers offers = villager.getOffers();
+        offers.clear();
+
+        // Add the villager's trades
+        addOffers(offers, def.trades());
+
+        // Add villager to the level
+        level.addFreshEntity(villager);
     }
 
     public static void spawnYeBuy(ServerLevel level, Vec3 pos, float yaw) {
-
-        // Create a new villager object
-        Villager villager = createVillager(level, pos, yaw, VillagerProfession.NITWIT, 2, VillagerType.PLAINS, "Ye Buy");
-
-        // Get default vanilla offers and clear them
-        MerchantOffers offers = villager.getOffers();
-        offers.clear();
-
-        // Add new offers to villager
-        addOffer(offers, ModItems.SKELCROW_BONE, 2,
-                ModItems.EMERALD_COIN, 3,
-                9999999, 0, 0.0F);
-
-        addOffer(offers, ModItems.SUNBURNT_FLESH, 10,
-                ModItems.EMERALD_COIN, 3,
-                9999999, 0, 0.0F);
-
-        addOffer(offers, ModItems.PLANT_POWDER, 2,
-                ModItems.EMERALD_COIN, 3,
-                9999999, 0, 0.0F);
-
-        addOffer(offers, ModItems.SUNBURNT_FLESH, 15,
-                ModItems.SKELCROW_BONE, 4,
-                ModItems.EMERALD_COIN, 9,
-                9999999, 0, 0.0F);
-
-        addOffer(offers, ModItems.GRAY_SPIDER_EYE, 8,
-                ModItems.EMERALD_COIN, 3,
-                9999999, 0, 0.0F);
-
-        // Add villager to the level
-        level.addFreshEntity(villager);
+        spawn(level, pos, yaw, CustomVillagerTrades.yeBuy());
     }
 
     public static void spawnOlSell(ServerLevel level, Vec3 pos, float yaw) {
-
-        // Create a new villager object
-        Villager villager = createVillager(level, pos, yaw, VillagerProfession.WEAPONSMITH, 2, VillagerType.PLAINS, "Ol' Sell");
-
-        // Get default vanilla offers and clear them
-        MerchantOffers offers = villager.getOffers();
-        offers.clear();
-
-        // Add new offers to villager
-        addOffer(offers, ModItems.EMERALD_COIN, 12,
-                ModItems.BONE_DAGGER, 1,
-                9999999, 0, 0.0F);
-
-        addOffer(offers, ModItems.EMERALD_COIN, 12,
-                ModItems.BEAN_POLE, 1,
-                9999999, 0, 0.0F);
-
-        addOffer(offers, ModItems.EMERALD_COIN, 24,
-                ModItems.SPROUT_SICKLE, 1,
-                9999999, 0, 0.0F);
-
-        addOffer(offers, ModItems.EMERALD_COIN, 32,
-                ModItems.SWORD_OF_THE_FOREST, 1,
-                9999999, 0, 0.0F);
-
-        addOffer(offers, ModItems.EMERALD_COIN, 32,
-                ModItems.FLINT_CHARM, 1,
-                9999999, 0, 0.0F);
-
-        addOffer(offers, ModItems.EMERALD_COIN, 64,
-                ModItems.GREAT_SWORD_OF_THE_FOREST, 1,
-                9999999, 0, 0.0F);
-
-        addOffer(offers, ModItems.EMERALD_COIN, 24,
-                ModItems.HELM_OF_THE_FOREST, 1,
-                9999999, 0, 0.0F);
-
-        addOffer(offers, ModItems.EMERALD_COIN, 32,
-                ModItems.CHESTPLATE_OF_THE_FOREST, 1,
-                9999999, 0, 0.0F);
-
-        addOffer(offers, ModItems.EMERALD_COIN, 28,
-                ModItems.LEGGINGS_OF_THE_FOREST, 1,
-                9999999, 0, 0.0F);
-
-        addOffer(offers, ModItems.EMERALD_COIN, 20,
-                ModItems.BOOTS_OF_THE_FOREST, 1,
-                9999999, 0, 0.0F);
-
-        // Add villager to the level
-        level.addFreshEntity(villager);
+        spawn(level, pos, yaw, CustomVillagerTrades.olSell());
     }
 
     public static void spawnMarvin(ServerLevel level, Vec3 pos, float yaw) {
-
-        // Create a new villager object
-        Villager villager = createVillager(level, pos, yaw, VillagerProfession.BUTCHER, 2, VillagerType.PLAINS, "Marvin Malarkey");
-
-        // Get default vanilla offers and clear them
-        MerchantOffers offers = villager.getOffers();
-        offers.clear();
-
-        // Add new offers to villager
-        addOffer(offers, ModItems.EMERALD_COIN, 2,
-                ModItems.ROTTEN_STEW, 1,
-                9999999, 0, 0.0F);
-
-        addOffer(offers, ModItems.PLANT_POWDER, 6,
-                ModItems.CREEPER_SALVE, 3,
-                9999999, 0, 0.0F);
-
-        addOffer(offers, ModItems.MAGIC_FLESH, 3,
-                ModItems.MANA_PASTE, 6,
-                9999999, 0, 0.0F);
-
-        // Add villager to the level
-        level.addFreshEntity(villager);
+        spawn(level, pos, yaw, CustomVillagerTrades.marvin());
     }
 
     public static void spawnBimbleton(ServerLevel level, Vec3 pos, float yaw) {
-
-        // Create a new villager object
-        Villager villager = createVillager(level, pos, yaw, VillagerProfession.SHEPHERD, 2, VillagerType.PLAINS, "Ghimple Bimbleton");
-
-        // Get default vanilla offers and clear them
-        MerchantOffers offers = villager.getOffers();
-        offers.clear();
-
-        // Add new offers to villager
-        addOffer(offers, ModItems.EMERALD_COIN, 12,
-                ModItems.DOG_WHISTLE, 1,
-                9999999, 0, 0.0F);
-
-        addOffer(offers, ModItems.EMERALD_COIN, 12,
-                ModItems.SUMMONERS_CANE, 1,
-                9999999, 0, 0.0F);
-
-        // Add villager to the level
-        level.addFreshEntity(villager);
+        spawn(level, pos, yaw, CustomVillagerTrades.bimbleton());
     }
 
     public static void spawnBartholomew(ServerLevel level, Vec3 pos, float yaw) {
-
-        // Create a new villager object
-        Villager villager = createVillager(level, pos, yaw, VillagerProfession.FARMER, 2, VillagerType.PLAINS, "Bartholomew Bale");
-
-        // Get default vanilla offers and clear them
-        MerchantOffers offers = villager.getOffers();
-        offers.clear();
-
-        // Add new offers to villager
-        addOffer(offers, ModItems.EMERALD_COIN, 12,
-                ModItems.BALE_HELMET, 1,
-                9999999, 0, 0.0F);
-
-        addOffer(offers, ModItems.EMERALD_COIN, 16,
-                ModItems.BALE_CHESTPLATE, 1,
-                9999999, 0, 0.0F);
-
-        addOffer(offers, ModItems.EMERALD_COIN, 14,
-                ModItems.BALE_LEGGINGS, 1,
-                9999999, 0, 0.0F);
-
-        addOffer(offers, ModItems.EMERALD_COIN, 10,
-                ModItems.BALE_BOOTS, 1,
-                9999999, 0, 0.0F);
-
-        addOffer(offers, ModItems.EMERALD_COIN, 20,
-                ModItems.FUMBLEBRINGER_FORK, 1,
-                9999999, 0, 0.0F);
-
-        addOffer(offers, ModItems.EMERALD_COIN, 6,
-                ModItems.HAY_CLUMP, 4,
-                9999999, 0, 0.0F);
-
-        // Add the villager to the level
-        level.addFreshEntity(villager);
+        spawn(level, pos, yaw, CustomVillagerTrades.bartholomew());
     }
 
     public static void spawnPropung(ServerLevel level, Vec3 pos, float yaw) {
-
-        // Create a new villager object
-        Villager villager = createVillager(level, pos, yaw, VillagerProfession.CLERIC, 2, VillagerType.PLAINS, "Propung Giewish");
-
-        // Get default vanilla offers and clear them
-        MerchantOffers offers = villager.getOffers();
-        offers.clear();
-
-        // Add new offers to villager
-        addOffer(offers, Items.POISONOUS_POTATO, 2,
-                ModItems.EMERALD_COIN, 3,
-                9999999, 0, 0.0F);
-
-        addOffer(offers, Items.POISONOUS_POTATO, 4,
-                ModItems.PLANT_POWDER, 4,
-                ModItems.GHRAMBLE_BAPPLE, 3,
-                9999999, 0, 0.0F);
-
-        addOffer(offers, ModItems.SPIDER_CARAPACE, 5,
-                ModItems.PLANT_POWDER, 3,
-                ModItems.GHRAMBLE_BAPPLE, 3,
-                9999999, 0, 0.0F);
-
-        addOffer(offers, ModItems.PLANT_POWDER, 4,
-                Items.POISONOUS_POTATO, 2,
-                9999999, 0, 0.0F);
-
-        addOffer(offers, Items.POISONOUS_POTATO, 10,
-                ModItems.PLANT_POWDER, 4,
-                ModItems.ROSEBOUND_TOME, 1,
-                9999999, 0, 0.0F);
-
-        // Add the villager to the level
-        level.addFreshEntity(villager);
+        spawn(level, pos, yaw, CustomVillagerTrades.propung());
     }
 
     public static void spawnBoe(ServerLevel level, Vec3 pos, float yaw) {
-
-        // Create a new villager object
-        Villager villager = createVillager(level, pos, yaw, VillagerProfession.FLETCHER, 2, VillagerType.PLAINS, "Boe Narrow");
-
-        // Get default vanilla offers and clear them
-        MerchantOffers offers = villager.getOffers();
-        offers.clear();
-
-        // Add new offers to villager
-
-        addOffer(offers, ModItems.EMERALD_COIN, 1,
-                Items.ARROW, 8,
-                9999999, 0, 0.0F);
-
-        addOffer(offers, ModItems.EMERALD_COIN, 2,
-                ModItems.BALE_ARROW, 8,
-                9999999, 0, 0.0F);
-
-        addOffer(offers, ModItems.EMERALD_COIN, 3,
-                ModItems.RAZOR_THORN, 6,
-                9999999, 0, 0.0F);
-
-        addOffer(offers, ModItems.EMERALD_COIN, 6,
-                ModItems.PLANT_FIBER, 3,
-                ModItems.OAK_BOW, 1,
-                9999999, 0, 0.0F);
-
-        addOffer(offers, ModItems.OAK_BOW, 1,
-                ModItems.PLANT_POWDER, 8,
-                ModItems.CREEPBOW, 1,
-                9999999, 0, 0.0F);
-
-        addOffer(offers, ModItems.EMERALD_COIN, 12,
-                ModItems.CARDBOARD_SHIELD, 1,
-                9999999, 0, 0.0F);
-
-        addOffer(offers, ModItems.HAY_CLUMP, 2,
-                Items.ARROW, 4,
-                ModItems.BALE_ARROW, 4,
-                9999999, 0, 0.0F);
-
-        // Add the villager to the level
-        level.addFreshEntity(villager);
+        spawn(level, pos, yaw, CustomVillagerTrades.boe());
     }
 
 }
