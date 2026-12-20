@@ -14,6 +14,7 @@
     "item.armor.BaleArmorSaveAmmoMixin",
     "item.armor.NannerWaterWadersMixin",
     "item.equipment.ItemEntityPouchPickupMixin",
+    "item.trinkets.HaystackDeflectMixin",
     "item.trinkets.ResurrectionAmuletMixin",
     "item.weapons.melee.BoneDaggerCritMixin",
     "mana.PlayerMaxManaMixin"

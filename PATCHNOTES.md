@@ -4,7 +4,7 @@
 
 **Added**
 - Added a Villager Trades page to JEI listing the trades of all seven custom villagers
-- Added Haystack, an offhand item that adds 2 blocks of safe fall distance
+- Added Haystack, an offhand item that adds 2 blocks of safe fall distance and a 5% chance to deflect arrows when hit
 - Added Bartholomew Bale trade of 1 Haystack for 6 Emerald Coins
 
 **Changed**
