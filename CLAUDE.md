@@ -21,6 +21,19 @@ This applies to commit messages, summaries, patch notes and comments.
 - Name the thing being changed (item, mob, trade) so the message makes sense
   on its own in patch notes.
 
+## Java imports
+- Group imports in this order, with a blank line between groups:
+  1. `net.minecraft.*`
+  2. Libraries Minecraft ships with: `com.mojang.*`, `org.joml.*`, `org.lwjgl.*`, `io.netty.*`
+  3. Fabric and mod-integration: `net.fabricmc.*`, `me.shedaniel.*`, `com.terraformersmc.*`
+  4. `org.spongepowered.*` (Mixin)
+  5. General libraries: `org.jspecify.*`, `org.slf4j.*`, `com.google.gson.*`
+  6. `java.*`
+  7. `net.alek.succorstadiums.*` (the mod's own code)
+- Within each group, sort from longest import line to shortest.
+- Static imports follow the same length rule within their group.
+- Example: `client/SuccorStadiumsClient.java`.
+
 ## Generated files
 - Never hand-edit anything in `src/main/generated` (loot tables, recipes,
   lang, models, tags, and so on).
