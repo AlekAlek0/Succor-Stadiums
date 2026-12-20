@@ -81,7 +81,7 @@ public class SummonersCaneItem extends Item implements MagicIndicator {
         ));
     }
 
-    private static final int COOLDOWN_TICKS = 20 * 10; // 10 Seconds
+    private static final int COOLDOWN_TICKS = 20 * 3; // 3 Seconds
     private static final int MANA_COST = 4; // 2 Stars
     private static final double AOE_RADIUS = 2.5;
     private static final int RANGE = 100;

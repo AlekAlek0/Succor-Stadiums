@@ -4,3 +4,6 @@
 
 **Added**
 -Added a Villager Trades page to JEI listing the trades of all seven custom villagers
+
+**Changed**
+-Changed Summoners Cane cooldown to 3 seconds from 10 seconds
