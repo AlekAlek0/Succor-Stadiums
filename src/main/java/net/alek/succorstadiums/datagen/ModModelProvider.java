@@ -12,6 +12,7 @@ import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 
 import org.jspecify.annotations.NonNull;
+
 import java.util.Optional;
 
 import net.alek.succorstadiums.client.render.item.CardboardShieldSpecialRenderer;

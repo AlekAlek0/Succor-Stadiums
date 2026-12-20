@@ -1,20 +1,23 @@
 package net.alek.succorstadiums.datagen;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonObject;
-import net.alek.succorstadiums.SuccorStadiums;
-import net.alek.succorstadiums.particle.ModParticles;
-import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.minecraft.core.particles.ParticleType;
+import net.minecraft.resources.Identifier;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
-import net.minecraft.resources.Identifier;
-import org.jspecify.annotations.NonNull;
 
+import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
+
+import org.jspecify.annotations.NonNull;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonArray;
+
+import java.util.concurrent.CompletableFuture;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.concurrent.CompletableFuture;
+
+import net.alek.succorstadiums.particle.ModParticles;
+import net.alek.succorstadiums.SuccorStadiums;
 
 public class ModParticleProvider implements DataProvider {
 

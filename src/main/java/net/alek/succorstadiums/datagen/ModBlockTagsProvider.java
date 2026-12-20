@@ -9,8 +9,9 @@ import net.minecraft.tags.BlockTags;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricTagsProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 
-import java.util.concurrent.CompletableFuture;
 import org.jspecify.annotations.NonNull;
+
+import java.util.concurrent.CompletableFuture;
 
 // ModBlockTagsProvider class
 public class ModBlockTagsProvider extends FabricTagsProvider.BlockTagsProvider {

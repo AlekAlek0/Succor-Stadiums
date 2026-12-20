@@ -5,8 +5,9 @@ import net.minecraft.core.HolderLookup;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricLanguageProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 
-import java.util.concurrent.CompletableFuture;
 import org.jspecify.annotations.NonNull;
+
+import java.util.concurrent.CompletableFuture;
 
 import net.alek.succorstadiums.block.ModBlocks;
 import net.alek.succorstadiums.item.ModItems;

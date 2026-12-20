@@ -1,7 +1,6 @@
 package net.alek.succorstadiums.datagen;
 
 import net.minecraft.world.item.crafting.CampfireCookingRecipe;
-import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.minecraft.world.item.crafting.SmeltingRecipe;
 import net.minecraft.world.item.crafting.SmokingRecipe;
 import net.minecraft.data.recipes.RecipeCategory;
@@ -11,9 +10,11 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.world.item.Items;
 
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
+import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
+
+import org.jspecify.annotations.NonNull;
 
 import java.util.concurrent.CompletableFuture;
-import org.jspecify.annotations.NonNull;
 
 import net.alek.succorstadiums.item.ModItems;
 

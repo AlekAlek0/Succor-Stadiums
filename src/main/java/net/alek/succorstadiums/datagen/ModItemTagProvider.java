@@ -8,11 +8,12 @@ import net.minecraft.world.item.Item;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 
-import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricTagsProvider;
+import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
+
+import org.jspecify.annotations.NonNull;
 
 import java.util.concurrent.CompletableFuture;
-import org.jspecify.annotations.NonNull;
 
 import net.alek.succorstadiums.SuccorStadiums;
 

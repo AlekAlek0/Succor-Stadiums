@@ -1,21 +1,23 @@
 package net.alek.succorstadiums.datagen;
 
-import net.alek.succorstadiums.SuccorStadiums;
-import net.alek.succorstadiums.item.ModArmorMaterials;
 import net.minecraft.client.resources.model.EquipmentClientInfo;
+import net.minecraft.world.item.equipment.EquipmentAsset;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.Identifier;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
-import net.minecraft.resources.Identifier;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.item.equipment.EquipmentAsset;
+
 import org.jspecify.annotations.NonNull;
 
-import java.util.HashMap;
-import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
+import java.util.HashMap;
+import java.util.Map;
+
+import net.alek.succorstadiums.item.ModArmorMaterials;
+import net.alek.succorstadiums.SuccorStadiums;
 
 public class ModEquipmentAssetProvider implements DataProvider {
     private final PackOutput.PathProvider pathProvider;

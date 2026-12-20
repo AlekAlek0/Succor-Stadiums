@@ -15,8 +15,9 @@ import net.minecraft.world.item.Items;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricAdvancementProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 
-import java.util.concurrent.CompletableFuture;
 import org.jspecify.annotations.NonNull;
+
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.Optional;
 
@@ -24,8 +25,8 @@ import net.alek.succorstadiums.advancement.criterion.summon.SummonItemUseCriteri
 import net.alek.succorstadiums.advancement.criterion.BackpackOpenCriterion;
 import net.alek.succorstadiums.advancement.criterion.PlayerDeathCriterion;
 import net.alek.succorstadiums.advancement.ModCriteria;
-import net.alek.succorstadiums.item.ModItems;
 import net.alek.succorstadiums.SuccorStadiums;
+import net.alek.succorstadiums.item.ModItems;
 
 // ModAdvancements class
 public class ModAdvancements extends FabricAdvancementProvider {
