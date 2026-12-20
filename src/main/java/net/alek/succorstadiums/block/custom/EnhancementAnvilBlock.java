@@ -17,13 +17,15 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.network.chat.Component;
-import com.mojang.serialization.MapCodec;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.level.Level;
 import net.minecraft.core.Direction;
 import net.minecraft.core.BlockPos;
 
+import com.mojang.serialization.MapCodec;
+
 import org.jspecify.annotations.NonNull;
+
 import java.util.Map;
 
 import net.alek.succorstadiums.menu.EnhancementMenu;

@@ -2,17 +2,17 @@ package net.alek.succorstadiums.config;
 
 import net.fabricmc.loader.api.FabricLoader;
 
+import com.google.gson.GsonBuilder;
+import org.slf4j.LoggerFactory;
+import com.google.gson.Gson;
+import org.slf4j.Logger;
+
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.io.Reader;
 import java.io.Writer;
-
-import com.google.gson.GsonBuilder;
-import org.slf4j.LoggerFactory;
-import com.google.gson.Gson;
-import org.slf4j.Logger;
 
 import static net.alek.succorstadiums.SuccorStadiums.MOD_ID;
 

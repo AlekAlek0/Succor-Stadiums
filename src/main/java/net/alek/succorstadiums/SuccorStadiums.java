@@ -1,54 +1,57 @@
 package net.alek.succorstadiums;
 
-import net.alek.succorstadiums.advancement.ModCriteria;
-import net.alek.succorstadiums.advancement.criterion.summon.SummonItemHandler;
-import net.alek.succorstadiums.arena.ArenaSessionManager;
-import net.alek.succorstadiums.arena.MobArenaManager;
-import net.alek.succorstadiums.arena.MobPresetManager;
-import net.alek.succorstadiums.attachment.ModAttachments;
-import net.alek.succorstadiums.attribute.ModAttributes;
-import net.alek.succorstadiums.block.ModBlocks;
-import net.alek.succorstadiums.command.ModCommands;
-import net.alek.succorstadiums.component.*;
-import net.alek.succorstadiums.creativemodetab.ModCreativeModeTabs;
-import net.alek.succorstadiums.effect.ModEffects;
-import net.alek.succorstadiums.entity.ModEntityAttributes;
-import net.alek.succorstadiums.entity.ModEntityTypes;
-import net.alek.succorstadiums.food.ModConsumeEffects;
-import net.alek.succorstadiums.item.ModItems;
-import net.alek.succorstadiums.item.armor.ArachnoCarapaceArmorItem;
-import net.alek.succorstadiums.item.armor.RedClothArmorItem;
-import net.alek.succorstadiums.item.summons.DogWhistleItem;
-import net.alek.succorstadiums.loottable.ModLootTableModifiers;
-import net.alek.succorstadiums.mana.ManaRegenHandler;
-import net.alek.succorstadiums.menu.ModMenus;
-import net.alek.succorstadiums.network.arena.*;
-import net.alek.succorstadiums.network.backpack.BackpackPacketHandler;
-import net.alek.succorstadiums.network.backpack.OpenBackpackPayload;
-import net.alek.succorstadiums.network.item.armor.ArachnoDoubleJumpHandler;
-import net.alek.succorstadiums.network.item.armor.ArachnoDoubleJumpPayload;
-import net.alek.succorstadiums.network.item.armor.ArachnoDoubleJumpResultPayload;
-import net.alek.succorstadiums.network.item.equipment.pouch.*;
-import net.alek.succorstadiums.network.item.trinkets.ResurrectionAmuletPayload;
-import net.alek.succorstadiums.particle.ModParticles;
-import net.alek.succorstadiums.registries.ModFuels;
-import net.alek.succorstadiums.sound.ModSounds;
-import net.fabricmc.api.ModInitializer;
+import net.minecraft.world.entity.animal.wolf.Wolf;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.animal.wolf.Wolf;
-import org.slf4j.Logger;
+import net.fabricmc.api.ModInitializer;
+
 import org.slf4j.LoggerFactory;
+import org.slf4j.Logger;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
+import java.util.Map;
+
+import net.alek.succorstadiums.network.item.armor.ArachnoDoubleJumpResultPayload;
+import net.alek.succorstadiums.network.item.trinkets.ResurrectionAmuletPayload;
+import net.alek.succorstadiums.advancement.criterion.summon.SummonItemHandler;
+import net.alek.succorstadiums.network.item.armor.ArachnoDoubleJumpHandler;
+import net.alek.succorstadiums.network.item.armor.ArachnoDoubleJumpPayload;
+import net.alek.succorstadiums.network.backpack.BackpackPacketHandler;
+import net.alek.succorstadiums.network.backpack.OpenBackpackPayload;
+import net.alek.succorstadiums.creativemodetab.ModCreativeModeTabs;
+import net.alek.succorstadiums.item.armor.ArachnoCarapaceArmorItem;
+import net.alek.succorstadiums.loottable.ModLootTableModifiers;
+import net.alek.succorstadiums.network.item.equipment.pouch.*;
+import net.alek.succorstadiums.item.armor.RedClothArmorItem;
+import net.alek.succorstadiums.item.summons.DogWhistleItem;
+import net.alek.succorstadiums.entity.ModEntityAttributes;
+import net.alek.succorstadiums.arena.ArenaSessionManager;
+import net.alek.succorstadiums.attachment.ModAttachments;
+import net.alek.succorstadiums.advancement.ModCriteria;
+import net.alek.succorstadiums.attribute.ModAttributes;
+import net.alek.succorstadiums.arena.MobPresetManager;
+import net.alek.succorstadiums.food.ModConsumeEffects;
+import net.alek.succorstadiums.arena.MobArenaManager;
+import net.alek.succorstadiums.entity.ModEntityTypes;
+import net.alek.succorstadiums.mana.ManaRegenHandler;
+import net.alek.succorstadiums.particle.ModParticles;
+import net.alek.succorstadiums.command.ModCommands;
+import net.alek.succorstadiums.registries.ModFuels;
+import net.alek.succorstadiums.effect.ModEffects;
+import net.alek.succorstadiums.block.ModBlocks;
+import net.alek.succorstadiums.network.arena.*;
+import net.alek.succorstadiums.sound.ModSounds;
+import net.alek.succorstadiums.item.ModItems;
+import net.alek.succorstadiums.menu.ModMenus;
+import net.alek.succorstadiums.component.*;
 
 // SuccorStadiums class (Mod initializer class)
 public class SuccorStadiums implements ModInitializer {

@@ -1,12 +1,7 @@
 package net.alek.succorstadiums.dev;
 
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
-import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import net.minecraft.commands.arguments.EntityArgument;
-import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.world.entity.player.Player;
@@ -14,8 +9,15 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.commands.Commands;
+import net.minecraft.world.level.Level;
 import net.minecraft.ChatFormatting;
+
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.context.CommandContext;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 
@@ -25,7 +27,6 @@ import java.util.Set;
 
 import net.alek.succorstadiums.mana.ManaHelper;
 import net.alek.succorstadiums.mana.ManaData;
-import net.minecraft.world.level.Level;
 
 // Dev only commands and tools class
 public class DevCommands {

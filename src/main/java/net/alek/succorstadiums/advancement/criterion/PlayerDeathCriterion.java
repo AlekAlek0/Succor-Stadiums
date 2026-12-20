@@ -1,9 +1,10 @@
 package net.alek.succorstadiums.advancement.criterion;
 
-import com.mojang.serialization.Codec;
 import net.minecraft.advancements.predicates.ContextAwarePredicate;
 import net.minecraft.advancements.triggers.SimpleCriterionTrigger;
 import net.minecraft.server.level.ServerPlayer;
+
+import com.mojang.serialization.Codec;
 
 import java.util.Optional;
 

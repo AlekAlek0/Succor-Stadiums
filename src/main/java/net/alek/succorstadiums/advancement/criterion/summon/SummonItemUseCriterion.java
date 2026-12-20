@@ -3,7 +3,9 @@ package net.alek.succorstadiums.advancement.criterion.summon;
 import net.minecraft.advancements.predicates.ContextAwarePredicate;
 import net.minecraft.advancements.triggers.SimpleCriterionTrigger;
 import net.minecraft.server.level.ServerPlayer;
+
 import com.mojang.serialization.Codec;
+
 import org.jspecify.annotations.NonNull;
 
 import java.util.Optional;

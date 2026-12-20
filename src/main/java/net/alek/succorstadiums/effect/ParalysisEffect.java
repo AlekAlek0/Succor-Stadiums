@@ -1,15 +1,17 @@
 package net.alek.succorstadiums.effect;
 
-import net.alek.succorstadiums.SuccorStadiums;
-import net.minecraft.resources.Identifier;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
+
 import org.jspecify.annotations.NonNull;
+
+import net.alek.succorstadiums.SuccorStadiums;
 
 public class ParalysisEffect extends MobEffect {
 

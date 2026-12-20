@@ -1,11 +1,13 @@
 package net.alek.succorstadiums.particle;
 
-import net.alek.succorstadiums.SuccorStadiums;
-import net.fabricmc.fabric.api.particle.v1.FabricParticleTypes;
-import net.minecraft.core.Registry;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.core.Registry;
+
+import net.fabricmc.fabric.api.particle.v1.FabricParticleTypes;
+
+import net.alek.succorstadiums.SuccorStadiums;
 
 public class ModParticles {
 

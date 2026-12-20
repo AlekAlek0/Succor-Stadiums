@@ -1,10 +1,11 @@
 package net.alek.succorstadiums.enchantment;
 
-import net.alek.succorstadiums.SuccorStadiums;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.Identifier;
+
+import net.alek.succorstadiums.SuccorStadiums;
 
 public class ModEnchantments {
 
