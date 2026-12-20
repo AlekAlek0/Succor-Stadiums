@@ -18,6 +18,7 @@ import net.minecraft.world.phys.Vec3;
 
 import org.jspecify.annotations.NonNull;
 
+import java.util.ArrayList;
 import java.util.List;
 
 // CreepbowItem class
@@ -39,7 +40,19 @@ public class CreepbowItem extends BowItem implements ModdedBow {
 
     private static final double DETONATION_ARROW_DAMAGE = 16.0;
 
+    // Arrows fired by the explosive shot
+    private static final int DETONATION_ARROW_COUNT = 2;
+
+    // Durability lost per shot (vanilla bows lose 1)
+    private static final int DURABILITY_USE = 2;
+
     private boolean firingDetonationArrow = false;
+
+    // Vanilla calls this once per shot to decide how much durability to take
+    @Override
+    protected int getDurabilityUse(@NonNull ItemStack stack) {
+        return DURABILITY_USE;
+    }
 
     @Override
     protected @NonNull Projectile createProjectile(@NonNull Level level, @NonNull LivingEntity shooter, @NonNull ItemStack weapon, @NonNull ItemStack ammo, boolean isCrit) {
@@ -74,7 +87,18 @@ public class CreepbowItem extends BowItem implements ModdedBow {
         }
 
         // Resolve which projectile actually gets fired
-        List<ItemStack> firedProjectiles = draw(itemStack, projectile, player);
+        List<ItemStack> firedProjectiles = new ArrayList<>(draw(itemStack, projectile, player));
+
+        // The explosive shot fires extra arrows, each taken from the player's ammo
+        if (firingDetonationArrow) {
+            for (int i = 1; i < DETONATION_ARROW_COUNT; i++) {
+                ItemStack extraAmmo = player.getProjectile(itemStack);
+                if (extraAmmo.isEmpty()) {
+                    break;
+                }
+                firedProjectiles.addAll(draw(itemStack, extraAmmo, player));
+            }
+        }
 
         // Check if level is instanceof server level and fire the projectile if it is not empty
         if (level instanceof ServerLevel serverLevel && !firedProjectiles.isEmpty()) {
