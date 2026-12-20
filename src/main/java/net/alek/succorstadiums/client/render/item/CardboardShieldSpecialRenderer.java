@@ -7,24 +7,26 @@ import net.minecraft.client.resources.model.sprite.SpriteGetter;
 import net.minecraft.client.model.object.equipment.ShieldModel;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.resources.model.sprite.SpriteId;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.client.renderer.Sheets;
-import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
-import com.mojang.serialization.MapCodec;
 import net.minecraft.world.item.DyeColor;
-import com.mojang.math.Transformation;
 import net.minecraft.util.Unit;
 
-import org.jspecify.annotations.NonNull;
-import org.jspecify.annotations.Nullable;
-import java.util.function.Consumer;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.serialization.MapCodec;
+import com.mojang.math.Transformation;
 import org.joml.Vector3fc;
 import org.joml.Vector3f;
+
+import org.jspecify.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
+
+import java.util.function.Consumer;
 import java.util.Objects;
 
 // CardboardShieldSpecialRenderer class

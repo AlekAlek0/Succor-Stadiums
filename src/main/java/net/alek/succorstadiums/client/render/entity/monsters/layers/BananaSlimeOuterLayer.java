@@ -1,6 +1,5 @@
 package net.alek.succorstadiums.client.render.entity.monsters.layers;
 
-import net.alek.succorstadiums.client.render.entity.monsters.BananaSlimeRenderer;
 import net.minecraft.client.renderer.entity.state.SlimeRenderState;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
@@ -10,12 +9,15 @@ import net.minecraft.client.model.monster.slime.SlimeModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.model.geom.ModelLayers;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import net.fabricmc.api.Environment;
 import net.fabricmc.api.EnvType;
 
 import org.jspecify.annotations.NonNull;
+
+import net.alek.succorstadiums.client.render.entity.monsters.BananaSlimeRenderer;
 
 // BananaSlimeOuterLayer class
 @Environment(EnvType.CLIENT)

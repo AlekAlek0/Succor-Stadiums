@@ -1,12 +1,12 @@
 package net.alek.succorstadiums.client;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.resources.Identifier;
 import net.minecraft.client.KeyMapping;
 
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
-
+import com.mojang.blaze3d.platform.InputConstants;
 import org.lwjgl.glfw.GLFW;
+
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 
 // ModKeyBindings class
 public class ModKeyBindings {

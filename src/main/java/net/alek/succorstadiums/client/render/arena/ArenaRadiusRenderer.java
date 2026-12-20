@@ -1,16 +1,10 @@
 package net.alek.succorstadiums.client.render.arena;
 
-// Minecraft and Mojang classes: rendering, world, block positions and text
 import net.minecraft.client.renderer.StagedVertexBuffer;
 import net.minecraft.client.renderer.RenderPipelines;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
 import net.minecraft.core.registries.Registries;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.world.level.LevelReader;
-import com.mojang.blaze3d.PrimitiveTopology;
 import net.minecraft.resources.ResourceKey;
-import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
 import net.minecraft.client.Minecraft;
@@ -20,7 +14,16 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.util.Mth;
 
-// Fabric API: render, tick, connection and networking events
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.PrimitiveTopology;
+import com.mojang.blaze3d.vertex.PoseStack;
+import org.joml.Matrix4fc;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+import org.joml.Vector4f;
+
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionContext;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -30,7 +33,9 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
-// Java utilities: collections, math and text formatting
+import org.slf4j.LoggerFactory;
+import org.slf4j.Logger;
+
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.OptionalDouble;
 import java.util.LinkedHashMap;
@@ -44,15 +49,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-// Logging, plus JOML math types (matrices and vectors)
-import org.slf4j.LoggerFactory;
-import org.joml.Matrix4fc;
-import org.joml.Matrix4f;
-import org.joml.Vector3f;
-import org.joml.Vector4f;
-import org.slf4j.Logger;
-
-// Succor Stadiums classes: config, arena packets, mod id and the spawn rule
 import net.alek.succorstadiums.config.SuccorStadiumsConfigScreen;
 import net.alek.succorstadiums.network.arena.ArenaActionPayload;
 import net.alek.succorstadiums.network.arena.ArenaDataPayload;

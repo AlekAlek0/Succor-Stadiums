@@ -3,6 +3,13 @@ package net.alek.succorstadiums.arena;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.server.MinecraftServer;
 
+import com.google.gson.reflect.TypeToken;
+import com.google.gson.GsonBuilder;
+import org.slf4j.LoggerFactory;
+import com.google.gson.Gson;
+import org.slf4j.Logger;
+
+import java.util.LinkedHashMap;
 import java.lang.reflect.Type;
 import java.util.Collection;
 import java.nio.file.Files;
@@ -11,17 +18,10 @@ import java.io.IOException;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.nio.file.Path;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.io.Reader;
 import java.io.Writer;
 import java.util.Map;
-
-import com.google.gson.reflect.TypeToken;
-import com.google.gson.GsonBuilder;
-import org.slf4j.LoggerFactory;
-import com.google.gson.Gson;
-import org.slf4j.Logger;
 
 import static net.alek.succorstadiums.SuccorStadiums.MOD_ID;
 

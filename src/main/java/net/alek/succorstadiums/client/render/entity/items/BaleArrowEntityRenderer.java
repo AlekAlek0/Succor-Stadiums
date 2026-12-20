@@ -3,8 +3,8 @@ package net.alek.succorstadiums.client.render.entity.items;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.ArrowRenderState;
 import net.minecraft.client.renderer.entity.ArrowRenderer;
-
 import net.minecraft.resources.Identifier;
+
 import org.jspecify.annotations.NonNull;
 
 import net.alek.succorstadiums.entity.projectile.BaleArrowEntity;

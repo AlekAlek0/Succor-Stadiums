@@ -20,13 +20,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.util.Mth;
 
-import static net.alek.succorstadiums.SuccorStadiums.MOD_ID;
-import net.alek.succorstadiums.entity.ModEntityTypes;
-
-import java.util.stream.Collectors;
 import org.slf4j.LoggerFactory;
 import org.slf4j.Logger;
+
+import java.util.stream.Collectors;
 import java.util.*;
+
+import static net.alek.succorstadiums.SuccorStadiums.MOD_ID;
+import net.alek.succorstadiums.entity.ModEntityTypes;
 
 // Arena session class
 public class ArenaSession {
