@@ -1,10 +1,12 @@
 package net.alek.succorstadiums.screen.mobarenagui;
 
+import net.minecraft.client.Minecraft;
+
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+
+import net.alek.succorstadiums.network.arena.MobPresetsPayload;
 import net.alek.succorstadiums.network.arena.ArenaDataPayload;
 import net.alek.succorstadiums.network.arena.MobPresetCache;
-import net.alek.succorstadiums.network.arena.MobPresetsPayload;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.client.Minecraft;
 
 /**
  * The client side of the Mob Arena packets: what the game does when the server sends arena data.

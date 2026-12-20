@@ -1,27 +1,29 @@
 package net.alek.succorstadiums.screen.mobarenagui.editor;
 
-import net.alek.succorstadiums.config.Theme;
-import net.alek.succorstadiums.network.arena.ArenaDataPayload;
-import net.alek.succorstadiums.screen.mobarenagui.ui.ArenaUi;
-import net.alek.succorstadiums.screen.mobarenagui.ui.FlatButton;
-import net.alek.succorstadiums.screen.mobarenagui.ui.FlatButton.Style;
-import net.alek.succorstadiums.screen.mobarenagui.ui.Icon;
-import net.alek.succorstadiums.screen.mobarenagui.ui.ThemedField;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.client.gui.Font;
+import net.minecraft.ChatFormatting;
+
 import org.jspecify.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
-import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.Collections;
+import java.util.ArrayList;
+import java.util.Objects;
+import java.util.Arrays;
+import java.util.List;
+
+import net.alek.succorstadiums.screen.mobarenagui.ui.FlatButton.Style;
+import net.alek.succorstadiums.screen.mobarenagui.ui.ThemedField;
+import net.alek.succorstadiums.screen.mobarenagui.ui.FlatButton;
+import net.alek.succorstadiums.network.arena.ArenaDataPayload;
+import net.alek.succorstadiums.screen.mobarenagui.ui.ArenaUi;
+import net.alek.succorstadiums.screen.mobarenagui.ui.Icon;
+import net.alek.succorstadiums.config.Theme;
 
 /**
  * The wave editor (board 2 of the mockup): the wave's name, delay and rewards, and a card for

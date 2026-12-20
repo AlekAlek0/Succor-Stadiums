@@ -1,12 +1,13 @@
 package net.alek.succorstadiums.screen.mobarenagui.ui;
 
-import net.alek.succorstadiums.config.Theme;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.client.gui.Font;
+import net.minecraft.ChatFormatting;
+
+import net.alek.succorstadiums.config.Theme;
 
 /**
  * A text box drawn in the arena GUI's theme instead of vanilla's black box.

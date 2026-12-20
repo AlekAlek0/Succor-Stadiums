@@ -1,19 +1,20 @@
 package net.alek.succorstadiums.screen.mobarenagui.editor;
 
-import net.alek.succorstadiums.config.Theme;
-import net.alek.succorstadiums.screen.mobarenagui.ui.ArenaUi;
-import net.alek.succorstadiums.screen.mobarenagui.ui.FlatButton;
-import net.alek.succorstadiums.screen.mobarenagui.ui.FlatButton.Style;
-import net.alek.succorstadiums.screen.mobarenagui.ui.Icon;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.AbstractWidget;
 
+import java.util.function.Consumer;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.function.Consumer;
+
+import net.alek.succorstadiums.screen.mobarenagui.ui.FlatButton.Style;
+import net.alek.succorstadiums.screen.mobarenagui.ui.FlatButton;
+import net.alek.succorstadiums.screen.mobarenagui.ui.ArenaUi;
+import net.alek.succorstadiums.screen.mobarenagui.ui.Icon;
+import net.alek.succorstadiums.config.Theme;
 
 /**
  * Start Arena: pick which online players fight in the arena.

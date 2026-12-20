@@ -1,22 +1,23 @@
 package net.alek.succorstadiums.screen.mobarenagui.ui;
 
-import net.alek.succorstadiums.config.Theme;
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.client.gui.Font;
+
 import org.jspecify.annotations.Nullable;
 
+import java.util.stream.Collectors;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 import static net.alek.succorstadiums.SuccorStadiums.MOD_ID;
+import net.alek.succorstadiums.config.Theme;
 
 /**
  * Shared colors and drawing helpers for the Mob Arena GUI, so every screen looks the same

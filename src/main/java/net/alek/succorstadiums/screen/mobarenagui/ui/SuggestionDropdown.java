@@ -1,14 +1,17 @@
 package net.alek.succorstadiums.screen.mobarenagui.ui;
 
-import net.alek.succorstadiums.config.Theme;
-import net.alek.succorstadiums.screen.mobarenagui.ui.SuggestionManager;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.KeyEvent;
-import org.jspecify.annotations.Nullable;
+import net.minecraft.client.gui.Font;
+
 import org.lwjgl.glfw.GLFW;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.List;
+
+import net.alek.succorstadiums.screen.mobarenagui.ui.SuggestionManager;
+import net.alek.succorstadiums.config.Theme;
 
 /**
  * Draws and handles the autocomplete list under a {@link ThemedField} ("minecraft:zomb" →

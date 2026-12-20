@@ -1,42 +1,44 @@
 package net.alek.succorstadiums.screen.mobarenagui.editor;
 
-import net.alek.succorstadiums.config.Theme;
-import net.alek.succorstadiums.network.arena.ArenaDataPayload;
-import net.alek.succorstadiums.network.arena.MobPresetActionPayload;
-import net.alek.succorstadiums.network.arena.MobPresetCache;
-import net.alek.succorstadiums.network.arena.MobPresetsPayload;
-import net.alek.succorstadiums.screen.mobarenagui.ui.ArenaUi;
-import net.alek.succorstadiums.screen.mobarenagui.ui.FlatButton;
-import net.alek.succorstadiums.screen.mobarenagui.ui.FlatButton.Style;
-import net.alek.succorstadiums.screen.mobarenagui.ui.Icon;
-import net.alek.succorstadiums.screen.mobarenagui.ui.SuggestionDropdown;
-import net.alek.succorstadiums.screen.mobarenagui.ui.SuggestionManager;
-import net.alek.succorstadiums.screen.mobarenagui.ui.ThemedField;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.events.GuiEventListener;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.core.Registry;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.Registry;
+
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+
 import org.jspecify.annotations.Nullable;
 
+import java.util.function.Consumer;
+import java.util.stream.Collectors;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.function.Consumer;
-import java.util.stream.Collectors;
 
+import net.alek.succorstadiums.screen.mobarenagui.ui.SuggestionDropdown;
+import net.alek.succorstadiums.screen.mobarenagui.ui.SuggestionManager;
+import net.alek.succorstadiums.screen.mobarenagui.ui.FlatButton.Style;
+import net.alek.succorstadiums.network.arena.MobPresetActionPayload;
+import net.alek.succorstadiums.screen.mobarenagui.ui.ThemedField;
+import net.alek.succorstadiums.screen.mobarenagui.ui.FlatButton;
+import net.alek.succorstadiums.network.arena.MobPresetsPayload;
+import net.alek.succorstadiums.network.arena.ArenaDataPayload;
+import net.alek.succorstadiums.screen.mobarenagui.ui.ArenaUi;
+import net.alek.succorstadiums.network.arena.MobPresetCache;
 import static net.alek.succorstadiums.SuccorStadiums.MOD_ID;
+import net.alek.succorstadiums.screen.mobarenagui.ui.Icon;
+import net.alek.succorstadiums.config.Theme;
 
 /**
  * The Add / Edit Mob form (board 3 of the mockup): Basics, Equipment, collapsible Potion effects,

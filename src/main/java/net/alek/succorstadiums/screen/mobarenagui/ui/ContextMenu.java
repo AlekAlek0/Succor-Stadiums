@@ -1,15 +1,17 @@
 package net.alek.succorstadiums.screen.mobarenagui.ui;
 
-import net.alek.succorstadiums.config.Theme;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.input.KeyEvent;
+
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+
+import net.alek.succorstadiums.config.Theme;
 
 /**
  * A right-click menu: a small floating list of actions, like the one in a file explorer.

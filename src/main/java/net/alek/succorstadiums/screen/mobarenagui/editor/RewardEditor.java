@@ -1,35 +1,37 @@
 package net.alek.succorstadiums.screen.mobarenagui.editor;
 
-import net.alek.succorstadiums.config.Theme;
-import net.alek.succorstadiums.network.arena.AdvancementIdCache;
-import net.alek.succorstadiums.network.arena.ArenaDataPayload;
-import net.alek.succorstadiums.screen.mobarenagui.ui.ArenaUi;
-import net.alek.succorstadiums.screen.mobarenagui.ui.ContextMenu;
-import net.alek.succorstadiums.screen.mobarenagui.ui.FlatButton;
-import net.alek.succorstadiums.screen.mobarenagui.ui.FlatButton.Style;
-import net.alek.succorstadiums.screen.mobarenagui.ui.Icon;
-import net.alek.succorstadiums.screen.mobarenagui.ui.SuggestionDropdown;
-import net.alek.succorstadiums.screen.mobarenagui.ui.SuggestionManager;
-import net.alek.succorstadiums.screen.mobarenagui.ui.ThemedField;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.events.GuiEventListener;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.client.gui.Font;
+import net.minecraft.ChatFormatting;
+
 import org.jspecify.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
+import java.util.Collection;
+import java.util.ArrayList;
+import java.util.List;
+
+import net.alek.succorstadiums.screen.mobarenagui.ui.SuggestionDropdown;
+import net.alek.succorstadiums.screen.mobarenagui.ui.SuggestionManager;
+import net.alek.succorstadiums.screen.mobarenagui.ui.FlatButton.Style;
+import net.alek.succorstadiums.screen.mobarenagui.ui.ContextMenu;
+import net.alek.succorstadiums.screen.mobarenagui.ui.ThemedField;
+import net.alek.succorstadiums.network.arena.AdvancementIdCache;
+import net.alek.succorstadiums.screen.mobarenagui.ui.FlatButton;
+import net.alek.succorstadiums.network.arena.ArenaDataPayload;
+import net.alek.succorstadiums.screen.mobarenagui.ui.ArenaUi;
+import net.alek.succorstadiums.screen.mobarenagui.ui.Icon;
+import net.alek.succorstadiums.config.Theme;
 
 /**
  * The reward editor, used for arena rewards, participation rewards and wave rewards.

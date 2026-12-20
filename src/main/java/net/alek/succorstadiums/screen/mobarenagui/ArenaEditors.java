@@ -1,26 +1,29 @@
 package net.alek.succorstadiums.screen.mobarenagui;
 
-import net.alek.succorstadiums.config.Theme;
-import net.alek.succorstadiums.network.arena.ArenaActionPayload;
-import net.alek.succorstadiums.network.arena.ArenaDataPayload;
-import net.alek.succorstadiums.network.arena.ArenaSaveWavePayload;
-import net.alek.succorstadiums.network.arena.ArenaSetRewardsPayload;
-import net.alek.succorstadiums.screen.mobarenagui.MobArenaScreen.DetailView;
-import net.alek.succorstadiums.screen.mobarenagui.editor.ArenaForm;
-import net.alek.succorstadiums.screen.mobarenagui.editor.MobEditor;
-import net.alek.succorstadiums.screen.mobarenagui.editor.PlayerPicker;
-import net.alek.succorstadiums.screen.mobarenagui.editor.RewardEditor;
-import net.alek.succorstadiums.screen.mobarenagui.editor.WaveEditor;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.Minecraft;
+
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+
+import net.alek.succorstadiums.screen.mobarenagui.MobArenaScreen.DetailView;
+import net.alek.succorstadiums.screen.mobarenagui.editor.PlayerPicker;
+import net.alek.succorstadiums.screen.mobarenagui.editor.RewardEditor;
+import net.alek.succorstadiums.network.arena.ArenaSetRewardsPayload;
+import net.alek.succorstadiums.screen.mobarenagui.editor.WaveEditor;
+import net.alek.succorstadiums.screen.mobarenagui.editor.ArenaForm;
+import net.alek.succorstadiums.screen.mobarenagui.editor.MobEditor;
+import net.alek.succorstadiums.network.arena.ArenaSaveWavePayload;
+import net.alek.succorstadiums.network.arena.ArenaActionPayload;
+import net.alek.succorstadiums.network.arena.ArenaDataPayload;
+import net.alek.succorstadiums.config.Theme;
 
 /**
  * Connects the editors in the {@code editor} folder to the Mob Arena screen. Each editor is shown in

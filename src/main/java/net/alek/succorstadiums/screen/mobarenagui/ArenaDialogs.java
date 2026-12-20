@@ -1,19 +1,22 @@
 package net.alek.succorstadiums.screen.mobarenagui;
 
-import net.alek.succorstadiums.config.Theme;
-import net.alek.succorstadiums.network.arena.ArenaActionPayload;
-import net.alek.succorstadiums.network.arena.ArenaDataPayload;
-import net.alek.succorstadiums.screen.mobarenagui.ui.ArenaUi;
-import net.alek.succorstadiums.screen.mobarenagui.ui.FlatButton;
-import net.alek.succorstadiums.screen.mobarenagui.ui.FlatButton.Style;
-import net.alek.succorstadiums.screen.mobarenagui.ui.Icon;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.gui.Font;
+
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+
 import org.jspecify.annotations.Nullable;
+
+import net.alek.succorstadiums.screen.mobarenagui.ui.FlatButton.Style;
+import net.alek.succorstadiums.network.arena.ArenaActionPayload;
+import net.alek.succorstadiums.screen.mobarenagui.ui.FlatButton;
+import net.alek.succorstadiums.network.arena.ArenaDataPayload;
+import net.alek.succorstadiums.screen.mobarenagui.ui.ArenaUi;
+import net.alek.succorstadiums.screen.mobarenagui.ui.Icon;
+import net.alek.succorstadiums.config.Theme;
 
 /**
  * The pop-up dialogs drawn over the whole Mob Arena GUI: New wave, Delete arena / wave, and

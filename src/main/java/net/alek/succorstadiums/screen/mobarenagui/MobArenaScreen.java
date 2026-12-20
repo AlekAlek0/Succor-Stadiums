@@ -1,29 +1,33 @@
 package net.alek.succorstadiums.screen.mobarenagui;
 
-import net.alek.succorstadiums.client.ModKeyBindings;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.gui.Font;
+import net.minecraft.ChatFormatting;
+
+import org.lwjgl.glfw.GLFW;
+
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+
+import org.jspecify.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
+
+import java.util.ArrayList;
+import java.util.List;
+
 import net.alek.succorstadiums.client.render.arena.ArenaRadiusRenderer;
-import net.alek.succorstadiums.config.Theme;
+import net.alek.succorstadiums.screen.mobarenagui.ui.ThemedField;
 import net.alek.succorstadiums.network.arena.ArenaActionPayload;
 import net.alek.succorstadiums.network.arena.ArenaDataPayload;
 import net.alek.succorstadiums.screen.mobarenagui.ui.ArenaUi;
 import net.alek.succorstadiums.screen.mobarenagui.ui.Icon;
-import net.alek.succorstadiums.screen.mobarenagui.ui.ThemedField;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.network.chat.Component;
-import org.jspecify.annotations.NonNull;
-import org.jspecify.annotations.Nullable;
-import org.lwjgl.glfw.GLFW;
-
-import java.util.ArrayList;
-import java.util.List;
+import net.alek.succorstadiums.client.ModKeyBindings;
+import net.alek.succorstadiums.config.Theme;
 
 /**
  * The Mob Arena manager: a sidebar listing every arena, and a detail panel for the selected one.

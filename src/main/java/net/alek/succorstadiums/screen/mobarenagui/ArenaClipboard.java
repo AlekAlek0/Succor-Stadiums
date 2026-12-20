@@ -1,11 +1,13 @@
 package net.alek.succorstadiums.screen.mobarenagui;
 
-import net.alek.succorstadiums.network.arena.ArenaDataPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Util;
+
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+
+import net.alek.succorstadiums.network.arena.ArenaDataPayload;
 
 /**
  * What the Mob Arena GUI has copied: a wave, a mob or a list of rewards.

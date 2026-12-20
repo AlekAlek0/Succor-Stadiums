@@ -1,25 +1,27 @@
 package net.alek.succorstadiums.screen.mobarenagui;
 
-import net.alek.succorstadiums.client.render.arena.ArenaRadiusRenderer;
-import net.alek.succorstadiums.network.arena.ArenaActionPayload;
-import net.alek.succorstadiums.network.arena.ArenaDataPayload;
-import net.alek.succorstadiums.screen.mobarenagui.ArenaOverview.Tab;
-import net.alek.succorstadiums.screen.mobarenagui.ArenaSidebar.SideRow;
-import net.alek.succorstadiums.screen.mobarenagui.MobArenaScreen.DetailView;
-import net.alek.succorstadiums.screen.mobarenagui.editor.WaveEditor;
-import net.alek.succorstadiums.screen.mobarenagui.ui.ArenaUi;
-import net.alek.succorstadiums.screen.mobarenagui.ui.ContextMenu;
-import net.alek.succorstadiums.screen.mobarenagui.ui.Icon;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.KeyEvent;
+
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
 import static net.alek.succorstadiums.screen.mobarenagui.ArenaClipboard.shortcut;
+import net.alek.succorstadiums.screen.mobarenagui.MobArenaScreen.DetailView;
+import net.alek.succorstadiums.client.render.arena.ArenaRadiusRenderer;
+import net.alek.succorstadiums.screen.mobarenagui.ArenaSidebar.SideRow;
+import net.alek.succorstadiums.screen.mobarenagui.ArenaOverview.Tab;
+import net.alek.succorstadiums.screen.mobarenagui.editor.WaveEditor;
+import net.alek.succorstadiums.screen.mobarenagui.ui.ContextMenu;
+import net.alek.succorstadiums.network.arena.ArenaActionPayload;
+import net.alek.succorstadiums.network.arena.ArenaDataPayload;
+import net.alek.succorstadiums.screen.mobarenagui.ui.ArenaUi;
+import net.alek.succorstadiums.screen.mobarenagui.ui.Icon;
 
 /**
  * The right-click menus of the Mob Arena GUI.
