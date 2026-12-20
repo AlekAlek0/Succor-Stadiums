@@ -139,6 +139,7 @@ public final class ItemTextTranslations {
         tooltip(b, "rosebound_tome", SP, "§3Red Cloth Armor Bonus:", "§b-20s Cooldown", SP, "§7When Used:", "§2 0 Magic Damage", "§b 90s Cooldown", "§b 20s Ring Duration",
                 "§2 Regeneration I | 00:30 | 100%", "§c-10 Mana", "§c 35s Mana Sickness");
         lore(b, "haystack", "Seems to be missing a needle..");
+        bottom(b, "haystack", "§9+5% Chance to Deflect Arrows");
 
         // ---------- Summons ----------
         lore(b, "summoners_cane", "A trusty tool for any summoner.");
