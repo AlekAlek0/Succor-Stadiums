@@ -15,6 +15,12 @@ This applies to commit messages, summaries, patch notes and comments.
 - Good: `-Changed Gray Spider spider carapace drop to 15% 1-4 from 20% 2-4`
 - Bad:  `-Changed Gray Spider spider carapace drop from 20% 2-4 to 15% 1-4`
 
+## Git: commit and push only when asked
+- Never commit or push on your own. Make the change, leave it uncommitted,
+  and wait for me to ask for a commit or a push.
+- Finishing a change does not count as asking for a commit. Patch notes and
+  commit rules below apply only once I ask for the commit.
+
 ## Commit messages
 - One line per change, starting with `-` and a verb:
   `-Increased dog whistle cooldown to 35 seconds from 10`
@@ -71,9 +77,9 @@ This applies to commit messages, summaries, patch notes and comments.
   you add a new one, use the exact name the game shows.
 - For config changes, name the option exactly as it appears in the config
   file, and give its default value.
-- Patch notes live in `PATCHNOTES.md` at the repo root. When a commit changes
-  a player-visible thing, add its patch note line under **Unreleased** in the
-  same change. When a version ships, rename **Unreleased** to that version's
+- Patch notes live in `PATCHNOTES.md` at the repo root. When a player-visible
+  change is made, add its patch note line under **Unreleased** in the same
+  change, and commit it only when I ask. When a version ships, rename **Unreleased** to that version's
   header and add a new empty **Unreleased** section above it.
 - Write `PATCHNOTES.md` as plain text for copying into Discord: bold headings,
   `-` lines, no code blocks and no tables.
