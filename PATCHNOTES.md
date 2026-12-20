@@ -2,14 +2,24 @@
 
 **Unreleased**
 
+**Heads up**
+- Farmbie Red mobs and Farmbie Red Spawn Eggs from before this update will not load in existing worlds
+
 **Added**
 - Added a Villager Trades page to JEI listing the trades of all seven custom villagers
 - Added Haystack, an offhand item that adds 2 blocks of safe fall distance and a 5% chance to deflect arrows when hit
 - Added Lucky Needle, an offhand item that adds +2 crit damage with daggers and +75% sweeping damage ratio with sickles
 - Added Bartholomew Bale trade of 1 Haystack for 6 Emerald Coins
 - Added Skelcrows dropping 1 Lucky Needle with a 1% chance while a Haystack is in the offhand, and a 0.5% chance otherwise
+- Added Hay Clump, a throwable that stacks to 16 and deals 2 hearts of damage on hit
+- Added Skelcrows dropping 0-3 Hay Clump with a 77% chance
+- Added Bartholomew Bale trade of 4 Hay Clump for 6 Emerald Coins
+- Added Boe Narrow trade of 2 Hay Clump and 4 Arrows for 4 Bale Arrows
+- Added a reward toast with a ping in the top right corner when a Mob Arena gives an item
 
 **Changed**
+- Changed Farmbie Red name to Farmbie Red from Farmbie
+- Changed Farmbie Red Spawn Egg name to Farmbie Red Spawn Egg from Farmbie Spawn Egg
 - Changed Summoners Cane cooldown to 3 seconds from 10 seconds
 - Changed Creepbow durability use to 2 per shot from 1
 - Changed Creepbow explosive shot to fire 2 arrows from 1
