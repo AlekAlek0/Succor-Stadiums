@@ -60,7 +60,7 @@ public class HayClumpEntity extends ThrowableItemProjectile {
         Entity entity = hitResult.getEntity();
 
 
-        float DAMAGE = 1.0f;
+        float DAMAGE = 4.0f;
         entity.hurt(this.damageSources().thrown(this, this.getOwner()), DAMAGE);
     }
 
