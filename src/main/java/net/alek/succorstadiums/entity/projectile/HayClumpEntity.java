@@ -7,6 +7,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.HitResult;
@@ -59,9 +60,10 @@ public class HayClumpEntity extends ThrowableItemProjectile {
         super.onHitEntity(hitResult);
         Entity entity = hitResult.getEntity();
 
-
         float DAMAGE = 4.0f;
-        entity.hurt(this.damageSources().thrown(this, this.getOwner()), DAMAGE);
+        if (this.level() instanceof ServerLevel serverLevel) {
+            entity.hurtServer(serverLevel, this.damageSources().thrown(this, this.getOwner()), DAMAGE);
+        }
     }
 
     @Override
