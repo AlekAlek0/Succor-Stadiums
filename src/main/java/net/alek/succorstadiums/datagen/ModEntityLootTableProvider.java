@@ -201,6 +201,16 @@ public class ModEntityLootTableProvider extends SimpleFabricLootTableSubProvider
                                                                 UniformGenerator.between(0, 3)))
                                         )
                         )
+                        // 0.5% chance to drop 1 lucky needle
+                        .withPool(
+                                LootPool.lootPool()
+                                        .when(LootItemRandomChanceCondition.randomChance(0.005f))
+                                        .add(
+                                                LootItem.lootTableItem(ModItems.LUCKY_NEEDLE)
+                                                        .apply(SetItemCountFunction.setCount(
+                                                                UniformGenerator.between(1, 1)))
+                                        )
+                        )
         );
 
         exporter.accept(ModLootTables.GRAY_SPIDER_LOOT,

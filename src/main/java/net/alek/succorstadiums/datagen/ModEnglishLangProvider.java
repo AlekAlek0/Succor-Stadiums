@@ -122,6 +122,7 @@ public class ModEnglishLangProvider extends FabricLanguageProvider {
         translationBuilder.add(ModItems.RESURRECTION_AMULET, "Resurrection Amulet");
         translationBuilder.add(ModItems.ROSEBOUND_TOME, "Rosebound Tome");
         translationBuilder.add(ModItems.HAYSTACK, "Haystack");
+        translationBuilder.add(ModItems.LUCKY_NEEDLE, "Lucky Needle");
 
         // Summons translations
         translationBuilder.add(ModItems.SUMMONERS_CANE, "Summoners Cane");

@@ -1,6 +1,7 @@
 package net.alek.succorstadiums.item;
 
 import net.alek.succorstadiums.item.trinkets.HayStackItem;
+import net.alek.succorstadiums.item.trinkets.LuckyNeedleItem;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.core.registries.Registries;
@@ -253,6 +254,8 @@ public class ModItems {
     ));
     public static final Item HAYSTACK = registerItem("haystack", properties -> new HayStackItem(properties
             .stacksTo(1)));
+    public static final Item LUCKY_NEEDLE = registerItem("lucky_needle", properties -> new LuckyNeedleItem(properties
+            .stacksTo(1)));
 
     // Summon Items
     public static final Item SUMMONERS_CANE = registerItem("summoners_cane", properties -> new SummonersCaneItem(
@@ -264,6 +267,7 @@ public class ModItems {
             .durability(48)
             .stacksTo(1)));
 
+    // Spawn Egg Items
     public static final Item FARMBIE_RED_SPAWN_EGG = registerItem("farmbie_red_spawn_egg", properties -> new SpawnEggItem(properties.spawnEgg(ModEntityTypes.FARMBIE_RED)));
     public static final Item FARMBIE_BLUE_SPAWN_EGG = registerItem("farmbie_blue_spawn_egg", properties -> new SpawnEggItem(properties.spawnEgg(ModEntityTypes.FARMBIE_BLUE)));
     public static final Item GRASS_CREEPER_SPAWN_EGG = registerItem("grass_creeper_spawn_egg", properties -> new SpawnEggItem(properties.spawnEgg(ModEntityTypes.GRASS_CREEPER)));

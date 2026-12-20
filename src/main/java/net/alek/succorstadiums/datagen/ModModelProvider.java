@@ -127,6 +127,7 @@ public class ModModelProvider extends FabricModelProvider {
         itemModelGenerators.generateFlatItem(ModItems.FLINT_CHARM, ModelTemplates.FLAT_ITEM);
         itemModelGenerators.generateFlatItem(ModItems.ROSEBOUND_TOME, ModelTemplates.FLAT_ITEM);
         itemModelGenerators.generateFlatItem(ModItems.HAYSTACK, ModelTemplates.FLAT_ITEM);
+        itemModelGenerators.generateFlatItem(ModItems.LUCKY_NEEDLE, ModelTemplates.FLAT_ITEM);
 
         // Summons datagen
         itemModelGenerators.generateFlatItem(ModItems.SUMMONERS_CANE, ModelTemplates.FLAT_HANDHELD_ITEM);

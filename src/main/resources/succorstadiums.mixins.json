@@ -17,6 +17,7 @@
     "item.trinkets.HaystackDeflectMixin",
     "item.trinkets.ResurrectionAmuletMixin",
     "item.weapons.melee.BoneDaggerCritMixin",
+    "item.weapons.melee.SproutSickleSweepMixin",
     "mana.PlayerMaxManaMixin"
   ],
   "injectors": {
