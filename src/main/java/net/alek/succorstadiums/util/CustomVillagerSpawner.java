@@ -12,14 +12,14 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.Holder;
 
-import net.alek.succorstadiums.item.ModItems;
-
 import java.util.Optional;
+
+import net.alek.succorstadiums.item.ModItems;
 
 // CustomVillagerSpawner class
 public class CustomVillagerSpawner {
