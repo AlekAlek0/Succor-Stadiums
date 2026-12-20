@@ -1,11 +1,13 @@
 package net.alek.succorstadiums.network.arena;
 
-import net.alek.succorstadiums.SuccorStadiums;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.Identifier;
+
 import org.jspecify.annotations.NonNull;
+
+import net.alek.succorstadiums.SuccorStadiums;
 
 public record OpenMobArenaPayload() implements CustomPacketPayload {
     public static final CustomPacketPayload.Type<OpenMobArenaPayload> TYPE =

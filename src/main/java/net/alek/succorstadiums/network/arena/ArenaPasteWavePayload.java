@@ -1,13 +1,15 @@
 package net.alek.succorstadiums.network.arena;
 
-import net.alek.succorstadiums.SuccorStadiums;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.Identifier;
+
 import org.jspecify.annotations.NonNull;
 
 import java.util.List;
+
+import net.alek.succorstadiums.SuccorStadiums;
 
 /**
  * Client to server: add a copy of a wave to an arena (copy / paste / duplicate in the arena GUI).

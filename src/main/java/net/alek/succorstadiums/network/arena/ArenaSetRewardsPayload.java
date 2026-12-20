@@ -6,6 +6,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.Identifier;
 
 import org.jspecify.annotations.NonNull;
+
 import java.util.List;
 
 import net.alek.succorstadiums.SuccorStadiums;

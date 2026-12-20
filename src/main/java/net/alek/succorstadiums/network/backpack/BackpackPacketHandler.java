@@ -6,7 +6,6 @@ import net.minecraft.network.chat.Component;
 
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
-
 import net.alek.succorstadiums.advancement.ModCriteria;
 
 // BackpackPacketHandler class

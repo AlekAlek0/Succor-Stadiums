@@ -5,13 +5,14 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.Identifier;
 
-import net.alek.succorstadiums.arena.MobPreset;
-import net.alek.succorstadiums.arena.MobPresetManager;
-import net.alek.succorstadiums.SuccorStadiums;
-
 import org.jspecify.annotations.NonNull;
+
 import java.util.ArrayList;
 import java.util.List;
+
+import net.alek.succorstadiums.arena.MobPresetManager;
+import net.alek.succorstadiums.arena.MobPreset;
+import net.alek.succorstadiums.SuccorStadiums;
 
 // Server -> client: every mob loadout preset, sent when the arena GUI opens and after each preset change
 public record MobPresetsPayload(List<PresetEntry> presets) implements CustomPacketPayload {

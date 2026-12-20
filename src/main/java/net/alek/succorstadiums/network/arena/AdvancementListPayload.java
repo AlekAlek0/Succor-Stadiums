@@ -1,16 +1,18 @@
 package net.alek.succorstadiums.network.arena;
 
-import net.alek.succorstadiums.SuccorStadiums;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.Identifier;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.resources.Identifier;
+
 import org.jspecify.annotations.NonNull;
 
+import java.util.stream.Collectors;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
+
+import net.alek.succorstadiums.SuccorStadiums;
 
 // Server -> client: every advancement ID on the server, used to autofill the advancement reward field
 public record AdvancementListPayload(List<String> ids) implements CustomPacketPayload {

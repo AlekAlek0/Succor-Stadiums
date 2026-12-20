@@ -5,10 +5,11 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.Identifier;
 
-import net.alek.succorstadiums.SuccorStadiums;
-
 import org.jspecify.annotations.NonNull;
+
 import java.util.List;
+
+import net.alek.succorstadiums.SuccorStadiums;
 
 // Client -> server: save a mob loadout preset (replacing one with the same name), or delete one by name
 public record MobPresetActionPayload(boolean delete, MobPresetsPayload.PresetEntry preset) implements CustomPacketPayload {

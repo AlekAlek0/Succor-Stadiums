@@ -5,17 +5,17 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.Identifier;
 
-import net.alek.succorstadiums.arena.ArenaSession;
+import org.jspecify.annotations.NonNull;
+
+import java.util.stream.Collectors;
+import java.util.*;
+
 import net.alek.succorstadiums.arena.ArenaSessionManager;
 import net.alek.succorstadiums.arena.MobArenaManager;
-
+import net.alek.succorstadiums.arena.ArenaSession;
 import net.alek.succorstadiums.arena.RewardItem;
 import net.alek.succorstadiums.arena.MobArena;
 import net.alek.succorstadiums.SuccorStadiums;
-
-import org.jspecify.annotations.NonNull;
-import java.util.stream.Collectors;
-import java.util.*;
 
 // ArenaDataPayload
 public record ArenaDataPayload(List<ArenaEntry> arenas) implements CustomPacketPayload {

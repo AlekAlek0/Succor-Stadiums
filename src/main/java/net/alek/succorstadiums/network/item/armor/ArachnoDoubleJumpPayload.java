@@ -1,11 +1,14 @@
 package net.alek.succorstadiums.network.item.armor;
 
-import io.netty.buffer.ByteBuf;
-import net.alek.succorstadiums.SuccorStadiums;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
+
+import io.netty.buffer.ByteBuf;
+
 import org.jspecify.annotations.NonNull;
+
+import net.alek.succorstadiums.SuccorStadiums;
 
 public record ArachnoDoubleJumpPayload() implements CustomPacketPayload {
     public static final Type<ArachnoDoubleJumpPayload> TYPE =
