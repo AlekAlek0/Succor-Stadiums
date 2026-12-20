@@ -2,6 +2,7 @@ package net.alek.succorstadiums.client;
 
 
 import net.minecraft.client.renderer.special.SpecialModelRenderers;
+import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.client.model.object.equipment.ShieldModel;
 import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -54,6 +55,7 @@ public class SuccorStadiumsClient implements ClientModInitializer {
 
         EntityRenderers.register(ModEntityTypes.RAZOR_THORN, RazorThornEntityRenderer::new);
         EntityRenderers.register(ModEntityTypes.BALE_ARROW, BaleArrowEntityRenderer::new);
+        EntityRenderers.register(ModEntityTypes.HAY_CLUMP, ThrownItemRenderer::new);
 
         EntityRenderers.register(ModEntityTypes.BANANA_SLIME, BananaSlimeRenderer::new);
         EntityRenderers.register(ModEntityTypes.FARMBIE_RED, FarmbieRedRenderer::new);

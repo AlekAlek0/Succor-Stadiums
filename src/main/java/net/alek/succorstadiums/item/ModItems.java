@@ -1,10 +1,9 @@
 package net.alek.succorstadiums.item;
 
-import net.alek.succorstadiums.entity.ModEntityTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
@@ -13,19 +12,13 @@ import net.minecraft.core.Registry;
 import java.util.function.Function;
 
 import net.alek.succorstadiums.item.equipment.pouch.PlainsCoinPouchItem;
-import net.alek.succorstadiums.item.weapons.ranged.ArachnoCrossbowItem;
 import net.alek.succorstadiums.item.weapons.magic.FirechargedCaneItem;
 import net.alek.succorstadiums.item.armor.ArachnoCarapaceArmorItem;
-import net.alek.succorstadiums.item.weapons.ranged.RazorThornItem;
 import net.alek.succorstadiums.item.equipment.CardboardShieldItem;
 import net.alek.succorstadiums.item.weapons.magic.AquaonduitItem;
-import net.alek.succorstadiums.item.weapons.ranged.BaleArrowItem;
-import net.alek.succorstadiums.item.weapons.ranged.CreepbowItem;
 import net.alek.succorstadiums.item.armor.ArmorOfTheForestItem;
-import net.alek.succorstadiums.item.weapons.ranged.BownanaItem;
 import static net.alek.succorstadiums.item.ModArmorMaterials.*;
 import net.alek.succorstadiums.item.trinkets.RoseboundTomeItem;
-import net.alek.succorstadiums.item.weapons.ranged.OakBowItem;
 import static net.alek.succorstadiums.item.ModToolMaterials.*;
 import net.alek.succorstadiums.item.summons.SummonersCaneItem;
 import net.alek.succorstadiums.item.trinkets.FlintCharmItem;
@@ -35,6 +28,8 @@ import net.alek.succorstadiums.item.summons.DogWhistleItem;
 import net.alek.succorstadiums.item.foods.CreeperSalveItem;
 import net.alek.succorstadiums.item.armor.BaleArmorItem;
 import net.alek.succorstadiums.item.foods.ManaPasteItem;
+import net.alek.succorstadiums.entity.ModEntityTypes;
+import net.alek.succorstadiums.item.weapons.ranged.*;
 import net.alek.succorstadiums.item.weapons.melee.*;
 import net.alek.succorstadiums.SuccorStadiums;
 import net.alek.succorstadiums.food.ModFoods;
@@ -209,6 +204,8 @@ public class ModItems {
     public static final Item RAZOR_THORN = registerItem("razor_thorn", RazorThornItem::new);
     public static final Item BALE_ARROW = registerItem("bale_arrow", properties -> new BaleArrowItem(properties
             .stacksTo(64)));
+    public static final Item HAY_CLUMP = registerItem("hay_clump", properties -> new HayClumpItem(properties
+            .stacksTo(16)));
 
     // Magic Items
     public static final Item FIRECHARGED_CANE = registerItem("firecharged_cane", properties -> new FirechargedCaneItem(properties

@@ -106,6 +106,7 @@ public final class ItemTextTranslations {
         lore(b, "razor_thorn", "Just a sharp branch.");
         tooltip(b, "razor_thorn", SP, "§51% Chance for free a thorn.", SP, "§7When Thrown:", "§2 4 Attack Damage 3x");
         lore(b, "bale_arrow", "Knockback.");
+        lore(b, "hay_clump", "Can be thrown like an egg.");
 
         // ---------- Magic ----------
         lore(b, "firecharged_cane", "Fireball.");

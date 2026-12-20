@@ -10,6 +10,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.core.Registry;
 
 import net.alek.succorstadiums.entity.projectile.BaleArrowEntity;
+import net.alek.succorstadiums.entity.projectile.HayClumpEntity;
 import net.alek.succorstadiums.entity.items.RazorThornEntity;
 import net.alek.succorstadiums.entity.monsters.*;
 import net.alek.succorstadiums.SuccorStadiums;
@@ -33,6 +34,15 @@ public class ModEntityTypes {
                             MobCategory.MISC).sized(0.5f, 0.5f)
                     .clientTrackingRange(4)
                     .updateInterval(20)
+    );
+
+    // Register hay clump
+    public static final EntityType<HayClumpEntity> HAY_CLUMP = register(
+            "hay_clump", EntityType.Builder.<HayClumpEntity>of(HayClumpEntity::new, MobCategory.MISC)
+                    .noLootTable()
+                    .sized(0.25F, 0.25F)
+                    .clientTrackingRange(4)
+                    .updateInterval(10)
     );
 
     // ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------

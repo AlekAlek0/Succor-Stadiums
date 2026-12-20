@@ -126,7 +126,7 @@ public class ModCreativeModeTabs {
                         output.accept(ModItems.CREEPBOW);
                         output.accept(ModItems.RAZOR_THORN);
                         output.accept(ModItems.BALE_ARROW);
-
+                        output.accept(ModItems.HAY_CLUMP);
 
 
                     }).build());
