@@ -1,9 +1,9 @@
 package net.alek.succorstadiums.arena;
 
-import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.core.BlockPos;
 
 // The rule for where arena mobs can stand. ArenaSession uses it to place mobs, and the client-side invalid spawn
 // indicator (ArenaRadiusRenderer) uses the same code, so what you see is exactly what the spawner checks.

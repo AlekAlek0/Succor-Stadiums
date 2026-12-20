@@ -1,8 +1,8 @@
 package net.alek.succorstadiums.network.backpack;
 
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.network.chat.Component;
 
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
