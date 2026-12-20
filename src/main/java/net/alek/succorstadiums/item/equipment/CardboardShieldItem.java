@@ -9,8 +9,8 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.Item;
 
-import java.util.List;
 import java.util.Optional;
+import java.util.List;
 
 // CardboardShieldItem class
 public class CardboardShieldItem extends ShieldItem {

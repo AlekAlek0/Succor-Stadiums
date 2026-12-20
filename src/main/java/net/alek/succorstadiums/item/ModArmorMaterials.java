@@ -9,8 +9,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.Holder;
 
-import net.alek.succorstadiums.SuccorStadiums;
 import net.alek.succorstadiums.sound.ModSounds;
+import net.alek.succorstadiums.SuccorStadiums;
 
 // ModArmorMaterials class
 public class ModArmorMaterials {
