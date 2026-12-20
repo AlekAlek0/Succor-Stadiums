@@ -191,6 +191,16 @@ public class ModEntityLootTableProvider extends SimpleFabricLootTableSubProvider
                                                                 UniformGenerator.between(0, 4)))
                                         )
                         )
+                        // 77% chance to drop 0-3 hay clump
+                        .withPool(
+                                LootPool.lootPool()
+                                        .when(LootItemRandomChanceCondition.randomChance(0.77f))
+                                        .add(
+                                                LootItem.lootTableItem(ModItems.HAY_CLUMP)
+                                                        .apply(SetItemCountFunction.setCount(
+                                                                UniformGenerator.between(0, 3)))
+                                        )
+                        )
         );
 
         exporter.accept(ModLootTables.GRAY_SPIDER_LOOT,

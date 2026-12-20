@@ -44,6 +44,31 @@
         }
       ],
       "rolls": 1.0
+    },
+    {
+      "conditions": [
+        {
+          "chance": 0.77,
+          "condition": "minecraft:random_chance"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "count": {
+                "type": "minecraft:uniform",
+                "max": 3.0,
+                "min": 0.0
+              },
+              "function": "minecraft:set_count"
+            }
+          ],
+          "name": "succorstadiums:hay_clump"
+        }
+      ],
+      "rolls": 1.0
     }
   ]
 }
