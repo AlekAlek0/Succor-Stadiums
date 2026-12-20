@@ -21,6 +21,63 @@ This applies to commit messages, summaries, patch notes and comments.
 - Name the thing being changed (item, mob, trade) so the message makes sense
   on its own in patch notes.
 
+## Patch notes
+- Write for players, not for developers. Say what a player will see or feel
+  in game, not how the code changed.
+- Leave out changes a player can't notice: import sorting, comment edits,
+  refactors, renames, datagen plumbing and code cleanup. Keep those in commit
+  messages only.
+- One line per change, starting with `-` and a verb, the same as commit
+  messages. Use these verbs: Added, Changed, Fixed, Removed.
+- New value first, old value second (see "new value first" above).
+- Name items, mobs, blocks and trades the way the game shows them
+  (the in-game name, such as "Gray Spider"), not the internal ID
+  (`gray_spider`).
+- Put numbers and units in the line: seconds, percent, hearts, blocks.
+  Write `35 seconds`, not `35s`.
+- Group lines under the headings Added, Changed, Fixed and Removed, in that
+  order. Leave out a heading that has no lines.
+- No trailing period, and no code formatting. Keep each line short enough to
+  read in one glance.
+- Example:
+  ```
+  Changed
+  -Increased dog whistle cooldown to 35 seconds from 10
+  -Changed Gray Spider spider carapace drop to 15% 1-4 from 20% 2-4
+
+  Fixed
+  -Fixed Mob Arena rewards not showing up after a reload
+  ```
+- When asked to write patch notes, use the commit messages for the same
+  change as the starting point, then remove any lines that a player can't
+  notice.
+- Start each release section in `PATCHNOTES.md` with a bold header: the mod
+  version, the Minecraft version, and the date, such as
+  `**Succor Stadiums 1.0.0 for Minecraft 26.2 (2026-12-20)**`. The mod version
+  is `mod_version` in `gradle.properties`, without the `+26.2` part.
+- Merge commits that change the same thing into one line. Only the final
+  values appear, not each tweak along the way.
+- Leave out changes that were undone before release, even if their commits
+  are still in the history.
+- Put anything that affects existing worlds, saved data or config files under
+  a `Heads up` heading at the top of the notes, so players see it first.
+- For stat changes, show the new value first and the old value second, and
+  use the same numbers in in-game tooltips.
+- Don't use internal or modding terms in patch notes: Mixin, datagen,
+  registry, mixin, and similar. Use the name a player sees in game.
+- Keep the tone plain and present tense. No exclamation marks, no "we", and
+  no marketing words.
+- Use one spelling for each item, mob, block and trade name everywhere. When
+  you add a new one, use the exact name the game shows.
+- For config changes, name the option exactly as it appears in the config
+  file, and give its default value.
+- Patch notes live in `PATCHNOTES.md` at the repo root. When a commit changes
+  a player-visible thing, add its patch note line under **Unreleased** in the
+  same change. When a version ships, rename **Unreleased** to that version's
+  header and add a new empty **Unreleased** section above it.
+- Write `PATCHNOTES.md` as plain text for copying into Discord: bold headings,
+  `-` lines, no code blocks and no tables.
+
 ## Java imports
 - Group imports in this order, with a blank line between groups:
   1. `net.minecraft.*`
