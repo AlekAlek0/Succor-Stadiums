@@ -1,12 +1,19 @@
 package net.alek.succorstadiums.datagen;
 
+import net.minecraft.world.level.storage.loot.predicates.LootItemEntityPropertyCondition;
 import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition;
 import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
+import net.minecraft.advancements.predicates.entity.EntityEquipmentPredicate;
+import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
+import net.minecraft.advancements.predicates.entity.EntityPredicate;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.advancements.predicates.ItemPredicate;
+import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.world.item.Items;
@@ -201,9 +208,21 @@ public class ModEntityLootTableProvider extends SimpleFabricLootTableSubProvider
                                                                 UniformGenerator.between(0, 3)))
                                         )
                         )
-                        // 0.5% chance to drop 1 lucky needle
+                        // 1% chance to drop 1 lucky needle while a haystack is in the offhand
                         .withPool(
                                 LootPool.lootPool()
+                                        .when(holdingHaystack())
+                                        .when(LootItemRandomChanceCondition.randomChance(0.01f))
+                                        .add(
+                                                LootItem.lootTableItem(ModItems.LUCKY_NEEDLE)
+                                                        .apply(SetItemCountFunction.setCount(
+                                                                UniformGenerator.between(1, 1)))
+                                        )
+                        )
+                        // 0.5% chance to drop 1 lucky needle otherwise
+                        .withPool(
+                                LootPool.lootPool()
+                                        .when(holdingHaystack().invert())
                                         .when(LootItemRandomChanceCondition.randomChance(0.005f))
                                         .add(
                                                 LootItem.lootTableItem(ModItems.LUCKY_NEEDLE)
@@ -246,6 +265,18 @@ public class ModEntityLootTableProvider extends SimpleFabricLootTableSubProvider
                                                                 UniformGenerator.between(0, 4)))
                                         )
                         )
+        );
+    }
+
+    // Checks that the player who killed the mob has a Haystack in their offhand
+    private static LootItemCondition.Builder holdingHaystack() {
+        return LootItemEntityPropertyCondition.hasProperties(
+                LootContext.EntityTarget.ATTACKING_PLAYER,
+                EntityPredicate.Builder.entity().equipment(
+                        EntityEquipmentPredicate.Builder.equipment()
+                                .offhand(ItemPredicate.Builder.item()
+                                        .of(BuiltInRegistries.ITEM, ModItems.HAYSTACK))
+                )
         );
     }
 }

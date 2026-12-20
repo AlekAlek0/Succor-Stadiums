@@ -7,7 +7,7 @@
 - Added Haystack, an offhand item that adds 2 blocks of safe fall distance and a 5% chance to deflect arrows when hit
 - Added Lucky Needle, an offhand item that adds +2 crit damage with daggers and +75% sweeping damage ratio with sickles
 - Added Bartholomew Bale trade of 1 Haystack for 6 Emerald Coins
-- Added Skelcrows dropping 1 Lucky Needle with a 0.5% chance
+- Added Skelcrows dropping 1 Lucky Needle with a 1% chance while a Haystack is in the offhand, and a 0.5% chance otherwise
 
 **Changed**
 - Changed Summoners Cane cooldown to 3 seconds from 10 seconds
