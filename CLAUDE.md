@@ -33,8 +33,9 @@ This applies to commit messages, summaries, patch notes and comments.
 - Leave out changes a player can't notice: import sorting, comment edits,
   refactors, renames, datagen plumbing and code cleanup. Keep those in commit
   messages only.
-- One line per change, starting with `-` and a verb, the same as commit
-  messages. Use these verbs: Added, Changed, Fixed, Removed.
+- One line per change, starting with `- ` (dash then a space) and a verb.
+  The space makes each line a bullet in Markdown, so the lines don't run
+  together when rendered. Use these verbs: Added, Changed, Fixed, Removed.
 - New value first, old value second (see "new value first" above).
 - Name items, mobs, blocks and trades the way the game shows them
   (the in-game name, such as "Gray Spider"), not the internal ID
@@ -81,8 +82,6 @@ This applies to commit messages, summaries, patch notes and comments.
   change is made, add its patch note line under **Unreleased** in the same
   change, and commit it only when I ask. When a version ships, rename **Unreleased** to that version's
   header and add a new empty **Unreleased** section above it.
-- Write `PATCHNOTES.md` as plain text for copying into Discord: bold headings,
-  `-` lines, no code blocks and no tables.
 
 ## Java imports
 - Group imports in this order, with a blank line between groups:
