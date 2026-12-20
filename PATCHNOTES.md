@@ -2,6 +2,8 @@
 
 **Unreleased**
 
+**Succor Stadiums 1.0.0 for Minecraft 26.2 (2026-12-20)**
+
 **Heads up**
 - Farmbie Red mobs and Farmbie Red Spawn Eggs from before this update will not load in existing worlds
 
