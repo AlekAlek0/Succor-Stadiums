@@ -1,20 +1,23 @@
 package net.alek.succorstadiums.mixin.item.trinkets;
 
-import net.alek.succorstadiums.item.ModItems;
-import net.alek.succorstadiums.network.item.trinkets.ResurrectionAmuletPayload;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.ItemStack;
-import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
+import net.minecraft.sounds.SoundEvents;
+
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Mixin;
+
+import net.alek.succorstadiums.network.item.trinkets.ResurrectionAmuletPayload;
+import net.alek.succorstadiums.item.ModItems;
 
 @Mixin(ServerPlayer.class)
 public abstract class ResurrectionAmuletMixin {

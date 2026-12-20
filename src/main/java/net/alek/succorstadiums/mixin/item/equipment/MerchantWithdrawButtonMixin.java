@@ -12,15 +12,16 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.client.Minecraft;
 
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Mixin;
-import org.jspecify.annotations.NonNull;
 
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import org.jspecify.annotations.NonNull;
 
 import net.alek.succorstadiums.network.item.equipment.pouch.WithdrawExactCoinsPayload;
 import net.alek.succorstadiums.item.equipment.pouch.PouchContents;

@@ -1,6 +1,5 @@
 package net.alek.succorstadiums.mixin.item.equipment;
 
-import net.alek.succorstadiums.datagen.ModItemTagProvider;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -18,6 +17,7 @@ import org.spongepowered.asm.mixin.Mixin;
 
 import net.alek.succorstadiums.item.equipment.pouch.PouchSettingsHelper;
 import net.alek.succorstadiums.item.equipment.pouch.PouchContents;
+import net.alek.succorstadiums.datagen.ModItemTagProvider;
 import net.alek.succorstadiums.component.ModComponents;
 import net.alek.succorstadiums.item.ModItems;
 

@@ -1,11 +1,13 @@
 package net.alek.succorstadiums.mixin;
 
-import net.alek.succorstadiums.effect.ModEffects;
 import net.minecraft.client.player.AbstractClientPlayer;
-import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
+
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.Mixin;
+
+import net.alek.succorstadiums.effect.ModEffects;
 
 @Mixin(AbstractClientPlayer.class)
 public class PlayerFovMixin {

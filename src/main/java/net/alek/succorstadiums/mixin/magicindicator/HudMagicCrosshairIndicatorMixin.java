@@ -1,25 +1,27 @@
 package net.alek.succorstadiums.mixin.magicindicator;
 
-import net.alek.succorstadiums.config.MagicIndicatorMode;
-import net.alek.succorstadiums.config.SuccorStadiumsConfigScreen;
-import net.alek.succorstadiums.item.weapons.magic.MagicIndicator;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.AttackIndicatorStatus;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Hud;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import org.spongepowered.asm.mixin.Final;
-import org.spongepowered.asm.mixin.Mixin;
+
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
+
+import net.alek.succorstadiums.config.SuccorStadiumsConfigScreen;
+import net.alek.succorstadiums.item.weapons.magic.MagicIndicator;
+import net.alek.succorstadiums.config.MagicIndicatorMode;
 
 @Mixin(Hud.class)
 public abstract class HudMagicCrosshairIndicatorMixin {
