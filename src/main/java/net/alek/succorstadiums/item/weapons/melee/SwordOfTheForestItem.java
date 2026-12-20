@@ -13,9 +13,9 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Item;
 
-import net.alek.succorstadiums.item.armor.ArmorOfTheForestItem;
-
 import org.jspecify.annotations.NonNull;
+
+import net.alek.succorstadiums.item.armor.ArmorOfTheForestItem;
 
 // SwordOfTheForestItem class
 public class SwordOfTheForestItem extends Item {

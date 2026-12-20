@@ -15,11 +15,11 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.Item;
 
+import org.jspecify.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
+
 import net.alek.succorstadiums.item.weapons.melee.SwordOfTheForestItem;
 import net.alek.succorstadiums.particle.ModParticles;
-
-import org.jspecify.annotations.NonNull;
-import org.jspecify.annotations.Nullable;
 
 public class ArmorOfTheForestItem extends Item {
 

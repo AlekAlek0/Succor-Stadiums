@@ -8,8 +8,9 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.item.Item;
 
-import java.util.concurrent.atomic.AtomicBoolean;
 import org.jspecify.annotations.NonNull;
+
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import net.alek.succorstadiums.entity.items.RazorThornEntity;
 import net.alek.succorstadiums.entity.ModEntityTypes;

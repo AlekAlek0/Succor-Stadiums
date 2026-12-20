@@ -13,10 +13,10 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.item.Item;
 
+import org.jspecify.annotations.NonNull;
+
 import net.alek.succorstadiums.effect.ModEffects;
 import net.alek.succorstadiums.sound.ModSounds;
-
-import org.jspecify.annotations.NonNull;
 
 // SproutSickleItem class
 public class SproutSickleItem extends Item {

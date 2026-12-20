@@ -1,7 +1,7 @@
 package net.alek.succorstadiums.item.summons;
 
-import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.EquipmentSlotGroup;
@@ -26,6 +26,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.phys.*;
 
 import org.jspecify.annotations.NonNull;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;

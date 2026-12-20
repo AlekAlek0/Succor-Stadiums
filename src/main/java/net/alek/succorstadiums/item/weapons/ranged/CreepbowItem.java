@@ -1,8 +1,8 @@
 package net.alek.succorstadiums.item.weapons.ranged;
 
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.LivingEntity;
@@ -17,6 +17,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import org.jspecify.annotations.NonNull;
+
 import java.util.List;
 
 // CreepbowItem class

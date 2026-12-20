@@ -1,12 +1,13 @@
 package net.alek.succorstadiums.item.equipment.pouch;
 
-import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
-import com.mojang.serialization.Codec;
 import net.minecraft.core.NonNullList;
+
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.mojang.serialization.Codec;
 
 import java.util.List;
 
