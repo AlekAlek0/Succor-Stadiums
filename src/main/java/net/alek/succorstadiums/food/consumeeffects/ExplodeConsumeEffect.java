@@ -10,17 +10,18 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.ItemStack;
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.core.Holder;
 
-import net.alek.succorstadiums.food.ModConsumeEffects;
-import net.alek.succorstadiums.datagen.ModDamageTypes;
+import com.mojang.serialization.MapCodec;
 
 import org.jspecify.annotations.NonNull;
+
+import net.alek.succorstadiums.food.ModConsumeEffects;
+import net.alek.succorstadiums.datagen.ModDamageTypes;
 
 public record ExplodeConsumeEffect() implements ConsumeEffect {
 

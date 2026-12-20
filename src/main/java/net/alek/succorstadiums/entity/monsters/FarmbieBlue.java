@@ -10,8 +10,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.item.Item;
 
-import net.alek.succorstadiums.item.ModItems;
 import org.jspecify.annotations.Nullable;
+
+import net.alek.succorstadiums.item.ModItems;
 
 public class FarmbieBlue extends FarmbieRed {
     public FarmbieBlue(EntityType<? extends Zombie> type, Level level) {

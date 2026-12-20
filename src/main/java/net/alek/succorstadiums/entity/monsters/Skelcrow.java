@@ -16,8 +16,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.item.Item;
 
-import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
 
 import net.alek.succorstadiums.entity.ai.goal.ModdedBowAttackGoal;
 import net.alek.succorstadiums.item.weapons.ranged.ModdedBow;

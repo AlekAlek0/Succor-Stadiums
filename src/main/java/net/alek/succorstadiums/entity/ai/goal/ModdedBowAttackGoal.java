@@ -1,7 +1,5 @@
 package net.alek.succorstadiums.entity.ai.goal;
 
-import java.util.EnumSet;
-
 import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.LivingEntity;
@@ -9,6 +7,8 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.Items;
+
+import java.util.EnumSet;
 
 import net.alek.succorstadiums.datagen.ModItemTagProvider;
 

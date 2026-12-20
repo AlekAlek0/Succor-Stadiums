@@ -6,8 +6,8 @@ import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.item.Item;
 
 import org.jspecify.annotations.Nullable;

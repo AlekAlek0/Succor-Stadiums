@@ -10,9 +10,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.core.Direction;
 
-import java.util.concurrent.atomic.AtomicBoolean;
-import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
+
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import net.alek.succorstadiums.sound.ModSounds;
 import net.alek.succorstadiums.item.ModItems;

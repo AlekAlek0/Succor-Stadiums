@@ -14,11 +14,12 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
 
-import static net.alek.succorstadiums.SuccorStadiums.MOD_ID;
-
-import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.Logger;
+
 import java.lang.reflect.Field;
+
+import static net.alek.succorstadiums.SuccorStadiums.MOD_ID;
 
 public class GrassCreeper extends Creeper {
 
