@@ -38,7 +38,7 @@ public class CreepbowItem extends BowItem implements ModdedBow {
     private static final float MOB_DAMAGE = 3.0F;
     private static final double KNOCKBACK_STRENGTH = 1.5;
 
-    private static final double DETONATION_ARROW_DAMAGE = 16.0;
+    private static final double DETONATION_ARROW_DAMAGE = 11.2;
 
     // Arrows fired by the explosive shot
     private static final int DETONATION_ARROW_COUNT = 2;
