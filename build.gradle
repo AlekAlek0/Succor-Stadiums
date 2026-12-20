@@ -38,6 +38,10 @@ dependencies {
 
 	// Cloth Config (required at runtime, builds the config screen)
 	implementation "maven.modrinth:cloth-config:${project.cloth_config_version}"
+
+	// JEI (optional at runtime, only adds recipe and item viewing when installed)
+	compileOnly "maven.modrinth:jei:${project.jei_version}"
+	runtimeOnly "maven.modrinth:jei:${project.jei_version}"
 }
 
 processResources {

@@ -26,6 +26,9 @@
 		],
 		"modmenu": [
 			"net.alek.succorstadiums.config.SuccorStadiumsModMenu"
+		],
+		"jei_mod_plugin": [
+			"net.alek.succorstadiums.jei.SuccorStadiumsJeiPlugin"
 		]
 	},
 	"mixins": [
@@ -39,6 +42,7 @@
 		"cloth-config": ">=26.2.155"
 	},
 	"suggests": {
-		"modmenu": "*"
+		"modmenu": "*",
+		"jei": "*"
 	}
 }
