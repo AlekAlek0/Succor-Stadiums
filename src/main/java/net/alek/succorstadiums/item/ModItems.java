@@ -1,5 +1,6 @@
 package net.alek.succorstadiums.item;
 
+import net.alek.succorstadiums.item.trinkets.HayStackItem;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.core.registries.Registries;
@@ -250,6 +251,8 @@ public class ModItems {
             .durability(80)
             .stacksTo(1)
     ));
+    public static final Item HAYSTACK = registerItem("haystack", properties -> new HayStackItem(properties
+            .stacksTo(1)));
 
     // Summon Items
     public static final Item SUMMONERS_CANE = registerItem("summoners_cane", properties -> new SummonersCaneItem(

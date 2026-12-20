@@ -4,6 +4,8 @@
 
 **Added**
 - Added a Villager Trades page to JEI listing the trades of all seven custom villagers
+- Added Haystack, an offhand item that adds 2 blocks of safe fall distance
+- Added Bartholomew Bale trade of 1 Haystack for 6 Emerald Coins
 
 **Changed**
 - Changed Summoners Cane cooldown to 3 seconds from 10 seconds
