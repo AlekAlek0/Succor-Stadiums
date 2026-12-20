@@ -27,11 +27,13 @@ import net.alek.succorstadiums.network.item.trinkets.ResurrectionAmuletPayload;
 import net.alek.succorstadiums.client.render.item.CardboardShieldLayers;
 import net.alek.succorstadiums.client.render.arena.ArenaRadiusRenderer;
 import net.alek.succorstadiums.network.arena.AdvancementListPayload;
+import net.alek.succorstadiums.network.arena.RewardReceivedPayload;
 import net.alek.succorstadiums.client.particle.ForestAuraParticle;
 import net.alek.succorstadiums.network.arena.OpenMobArenaPayload;
 import net.alek.succorstadiums.network.arena.AdvancementIdCache;
 import net.alek.succorstadiums.client.render.entity.monsters.*;
 import net.alek.succorstadiums.client.render.entity.items.*;
+import net.alek.succorstadiums.client.toast.RewardToast;
 import net.alek.succorstadiums.screen.EnhancementScreen;
 import net.alek.succorstadiums.client.tooltip.ItemLore;
 import net.alek.succorstadiums.particle.ModParticles;
@@ -104,6 +106,10 @@ public class SuccorStadiumsClient implements ClientModInitializer {
 
         ClientPlayNetworking.registerGlobalReceiver(AdvancementListPayload.TYPE,
                 (payload, context) -> AdvancementIdCache.set(payload.ids()));
+
+        // Shows the reward toast. execute() moves it onto the game thread, where the toast can be added safely
+        ClientPlayNetworking.registerGlobalReceiver(RewardReceivedPayload.TYPE, (payload, context) -> context.client().execute(() ->
+                RewardToast.show(payload.itemId(), payload.count())));
 
         ClientPlayNetworking.registerGlobalReceiver(ArachnoDoubleJumpResultPayload.TYPE, (payload, context) -> context.client().execute(() -> {
             if (!payload.success()) return;

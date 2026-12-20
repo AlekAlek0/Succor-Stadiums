@@ -20,12 +20,15 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.util.Mth;
 
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+
 import org.slf4j.LoggerFactory;
 import org.slf4j.Logger;
 
 import java.util.stream.Collectors;
 import java.util.*;
 
+import net.alek.succorstadiums.network.arena.RewardReceivedPayload;
 import static net.alek.succorstadiums.SuccorStadiums.MOD_ID;
 import net.alek.succorstadiums.entity.ModEntityTypes;
 
@@ -48,9 +51,9 @@ public class ArenaSession {
     private boolean waitingForNextWave = false;
     private int delayTicksRemaining = 0;
     private int currentDelayDurationTicks = 0;
-    private int elapsedTicks = 0; // time since the arena started, shown in the GUI's live progress bar
 
-
+    // time since the arena started, shown in the GUI's live progress bar
+    private int elapsedTicks = 0;
 
     private enum ArenaState { RUNNING, WIN, LOSS }
     private ArenaState state = ArenaState.RUNNING;
@@ -579,9 +582,14 @@ public class ArenaSession {
                     continue;
                 }
                 ItemStack stack = new ItemStack(itemOpt.get(), reward.getCount());
+                // Read these before adding: inventory.add() empties the stack once it is put away
+                Identifier itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
+                int count = stack.getCount();
                 if (!player.getInventory().add(stack)) {
                     player.drop(stack, false);
                 }
+                // Tell the client so it can show the reward toast
+                ServerPlayNetworking.send(player, new RewardReceivedPayload(itemId, count));
             } catch (Exception e) {
                 problems.accept("§cFailed to grant reward '" + reward.getItemId() + "': " + e.getMessage());
             }

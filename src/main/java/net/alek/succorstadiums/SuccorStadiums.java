@@ -99,6 +99,7 @@ public class SuccorStadiums implements ModInitializer {
 		PayloadTypeRegistry.clientboundPlay().register(OpenMobArenaPayload.TYPE, OpenMobArenaPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ArenaDataPayload.TYPE, ArenaDataPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(AdvancementListPayload.TYPE, AdvancementListPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(RewardReceivedPayload.TYPE, RewardReceivedPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(MobPresetsPayload.TYPE, MobPresetsPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(MobPresetActionPayload.TYPE, MobPresetActionPayload.CODEC);
 
