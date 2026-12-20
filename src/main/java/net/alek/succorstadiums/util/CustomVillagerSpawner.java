@@ -265,6 +265,10 @@ public class CustomVillagerSpawner {
                 ModItems.FUMBLEBRINGER_FORK, 1,
                 9999999, 0, 0.0F);
 
+        addOffer(offers, ModItems.EMERALD_COIN, 6,
+                ModItems.HAY_CLUMP, 4,
+                9999999, 0, 0.0F);
+
         // Add the villager to the level
         level.addFreshEntity(villager);
     }
@@ -341,6 +345,11 @@ public class CustomVillagerSpawner {
 
         addOffer(offers, ModItems.EMERALD_COIN, 12,
                 ModItems.CARDBOARD_SHIELD, 1,
+                9999999, 0, 0.0F);
+
+        addOffer(offers, ModItems.HAY_CLUMP, 2,
+                Items.ARROW, 4,
+                ModItems.BALE_ARROW, 4,
                 9999999, 0, 0.0F);
 
         // Add the villager to the level
