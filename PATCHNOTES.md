@@ -6,6 +6,7 @@
 - Changed Bartholomew Bale Haystack trade to 32 Emerald Coins and 16 Hay Clumps for 1 Haystack from 6 Emerald Coins
 - Changed Haystack arrow deflection chance to 75% from 5%
 - Changed Bartholomew Bale Hay Clump trade to 8 Hay Clumps for 2 Emerald Coins from 4 Hay Clumps for 6 Emerald Coins
+- Changed Farmbie Red Red Cloth Scrap drop chance to 15% from 12.5%
 
 **Fixed**
 - Fixed Mob Arena search box losing focus and its cursor every second while the arena list is open
