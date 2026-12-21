@@ -2,6 +2,9 @@
 
 **Unreleased**
 
+**Fixed**
+- Fixed Mob Arena search box losing focus and its cursor every second while the arena list is open
+
 **Succor Stadiums 1.0.0 for Minecraft 26.2 (2026-12-20)**
 
 **Heads up**

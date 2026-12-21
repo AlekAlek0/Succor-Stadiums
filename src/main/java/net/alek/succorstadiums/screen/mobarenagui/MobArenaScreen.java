@@ -294,8 +294,11 @@ public class MobArenaScreen extends Screen {
      */
     @Override
     protected void rebuildWidgets() {
-        // Rebuilding makes new text boxes; remember which one had focus so typing isn't interrupted
-        String focusedKey = getFocused() instanceof ThemedField f && f.isFocused() ? f.key : null;
+        // Rebuilding makes new text boxes; remember which box had focus so typing isn't interrupted.
+        // The sidebar's search box is an EditBox that is reused, so it's remembered by identity;
+        // the editors' ThemedFields are new objects every time, so they're remembered by key.
+        EditBox focusedBox = getFocused() instanceof EditBox b && b.isFocused() ? b : null;
+        String focusedKey = focusedBox instanceof ThemedField f ? f.key : null;
 
         // Remove every widget from the screen (and our list of painted text box frames)
         clearWidgets();
@@ -309,10 +312,13 @@ public class MobArenaScreen extends Screen {
         if (showPlayerPicker || detailView != DetailView.OVERVIEW) editors.build();
         else overview.build();
 
-        // Give focus back to the new box with the same key, so the cursor stays where you were typing
-        if (focusedKey != null) {
+        // Give focus back to the same box (or the new box with the same key), so the cursor stays where you were typing
+        if (focusedBox != null) {
             for (var child : children()) {
-                if (child instanceof ThemedField f && f.key.equals(focusedKey)) { setFocused(f); break; }
+                boolean same = focusedBox instanceof ThemedField
+                        ? child instanceof ThemedField f && f.key.equals(focusedKey)
+                        : child == focusedBox;
+                if (same) { setFocused(child); break; }
             }
         }
     }
