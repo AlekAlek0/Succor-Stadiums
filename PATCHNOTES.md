@@ -2,6 +2,9 @@
 
 **Unreleased**
 
+**Changed**
+- Changed Bartholomew Bale Haystack trade to 32 Emerald Coins and 16 Hay Clumps for 1 Haystack from 6 Emerald Coins
+
 **Fixed**
 - Fixed Mob Arena search box losing focus and its cursor every second while the arena list is open
 

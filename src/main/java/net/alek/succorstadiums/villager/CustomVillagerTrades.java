@@ -92,7 +92,7 @@ public final class CustomVillagerTrades {
                 trade(ModItems.EMERALD_COIN, 10, ModItems.BALE_BOOTS, 1),
                 trade(ModItems.EMERALD_COIN, 20, ModItems.FUMBLEBRINGER_FORK, 1),
                 trade(ModItems.EMERALD_COIN, 6, ModItems.HAY_CLUMP, 4),
-                trade(ModItems.EMERALD_COIN, 6, ModItems.HAYSTACK, 1)
+                trade(ModItems.EMERALD_COIN, 32, ModItems.HAY_CLUMP, 16, ModItems.HAYSTACK, 1)
         ));
     }
 
