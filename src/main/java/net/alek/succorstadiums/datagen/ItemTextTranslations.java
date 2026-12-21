@@ -139,7 +139,7 @@ public final class ItemTextTranslations {
         tooltip(b, "rosebound_tome", SP, "§3Red Cloth Armor Bonus:", "§b-20s Cooldown", SP, "§7When Used:", "§2 0 Magic Damage", "§b 90s Cooldown", "§b 20s Ring Duration",
                 "§2 Regeneration I | 00:30 | 100%", "§c-10 Mana", "§c 35s Mana Sickness");
         lore(b, "haystack", "Seems to be missing a needle..");
-        bottom(b, "haystack", "§9+5% Chance to Deflect Arrows");
+        bottom(b, "haystack", "§9+75% Chance to Deflect Arrows");
         lore(b, "lucky_needle", "Must be my lucky day.");
         tooltip(b, "lucky_needle", SP, "§7When in Off Hand:", "§9+2 Crit Damage with Daggers", "§9+75% Sweeping Damage Ratio with Sickles");
 

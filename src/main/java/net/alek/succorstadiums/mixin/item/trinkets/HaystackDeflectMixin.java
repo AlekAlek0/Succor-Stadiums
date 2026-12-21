@@ -20,7 +20,7 @@ import net.alek.succorstadiums.item.ModItems;
 public abstract class HaystackDeflectMixin {
 
     @Unique
-    private static final float HAYSTACK_DEFLECT_CHANCE = 0.05F;
+    private static final float HAYSTACK_DEFLECT_CHANCE = 0.75F;
 
     // Runs when the player takes damage on the server. Returning false
     // from hurtServer means the hit did no damage.

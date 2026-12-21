@@ -4,6 +4,7 @@
 
 **Changed**
 - Changed Bartholomew Bale Haystack trade to 32 Emerald Coins and 16 Hay Clumps for 1 Haystack from 6 Emerald Coins
+- Changed Haystack arrow deflection chance to 75% from 5%
 
 **Fixed**
 - Fixed Mob Arena search box losing focus and its cursor every second while the arena list is open
