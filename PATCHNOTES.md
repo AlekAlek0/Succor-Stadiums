@@ -7,6 +7,7 @@
 - Changed Haystack arrow deflection chance to 75% from 5%
 - Changed Bartholomew Bale Hay Clump trade to 8 Hay Clumps for 2 Emerald Coins from 4 Hay Clumps for 6 Emerald Coins
 - Changed Farmbie Red Red Cloth Scrap drop chance to 15% from 12.5%
+- Changed Lucky Needle crit damage bonus with daggers to +1.25 from +2
 
 **Fixed**
 - Fixed Mob Arena search box losing focus and its cursor every second while the arena list is open

@@ -141,7 +141,7 @@ public final class ItemTextTranslations {
         lore(b, "haystack", "Seems to be missing a needle..");
         bottom(b, "haystack", "§9+75% Chance to Deflect Arrows");
         lore(b, "lucky_needle", "Must be my lucky day.");
-        tooltip(b, "lucky_needle", SP, "§7When in Off Hand:", "§9+2 Crit Damage with Daggers", "§9+75% Sweeping Damage Ratio with Sickles");
+        tooltip(b, "lucky_needle", SP, "§7When in Off Hand:", "§9+1.25 Crit Damage with Daggers", "§9+75% Sweeping Damage Ratio with Sickles");
 
         // ---------- Summons ----------
         lore(b, "summoners_cane", "A trusty tool for any summoner.");
