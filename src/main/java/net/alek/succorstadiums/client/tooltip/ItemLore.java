@@ -1,5 +1,6 @@
 package net.alek.succorstadiums.client.tooltip;
 
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -68,8 +69,8 @@ public final class ItemLore {
     }
 
     /**
-     * Index just after the vanilla attribute/durability lines, before the trailing
-     * extras: the mod-name line and, with F3+H, the registry id and component count.
+     * Index just after the vanilla attribute lines, before the trailing extras:
+     * the mod-name line and, with F3+H, the durability line, registry id and component count.
      */
     private static int bottomInsertIndex(List<Component> tooltip, Identifier id, boolean advanced) {
         int end = tooltip.size();
@@ -81,9 +82,18 @@ public final class ItemLore {
         if (advanced) {
             String idString = id.toString();
             for (int i = end - 1; i >= 1; i--) {
-                if (tooltip.get(i).getString().equals(idString)) return i;
+                if (tooltip.get(i).getString().equals(idString)) {
+                    // Vanilla puts the durability line right above the id: insert above it too
+                    if (i > 1 && isDurabilityLine(tooltip.get(i - 1))) return i - 1;
+                    return i;
+                }
             }
         }
         return end;
+    }
+
+    // True for vanilla's "Durability: X / Y" line, matched by its translation key so it works in any language
+    private static boolean isDurabilityLine(Component line) {
+        return line.getContents() instanceof TranslatableContents contents && contents.getKey().equals("item.durability");
     }
 }

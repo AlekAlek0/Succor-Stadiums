@@ -145,7 +145,7 @@ public final class ItemTextTranslations {
 
         // ---------- Summons ----------
         lore(b, "summoners_cane", "A trusty tool for any summoner.");
-        bottom(b, "summoners_cane", "§c-4 Mana");
+        bottom(b, "summoners_cane", "§b 3s Cooldown", "§c-4 Mana");
         lore(b, "dog_whistle", "Summons 3 doggies to help you fight!");
         tooltip(b, "dog_whistle", SP, "§7When Used:", "§2 1.5 Summon Damage", "§2 45s Summon Duration", "§2 35s Cooldown", "§c-8 Mana", "§c 15s Mana Sickness");
 

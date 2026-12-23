@@ -2,7 +2,11 @@
 
 **Unreleased**
 
+**Added**
+- Added a 3 second cooldown line to the Summoners Cane tooltip
+
 **Changed**
+- Changed tooltip stat lines such as the Summoners Cane mana cost to show above durability from below it
 - Changed Bartholomew Bale Haystack trade to 32 Emerald Coins and 16 Hay Clumps for 1 Haystack from 6 Emerald Coins
 - Changed Haystack arrow deflection chance to 75% from 5%
 - Changed Bartholomew Bale Hay Clump trade to 8 Hay Clumps for 2 Emerald Coins from 4 Hay Clumps for 6 Emerald Coins
