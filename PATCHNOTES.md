@@ -14,6 +14,7 @@
 - Changed Bartholomew Bale Hay Clump trade to 8 Hay Clumps for 2 Emerald Coins from 4 Hay Clumps for 6 Emerald Coins
 - Changed Farmbie Red Red Cloth Scrap drop chance to 15% from 12.5%
 - Changed Lucky Needle crit damage bonus with daggers to +1.25 from +2
+- Changed Arachno Carapace armor step height to +0.05 blocks per piece, up to +0.2 with the full set, from +0.9 no matter how many pieces are worn
 
 **Fixed**
 - Fixed Mob Arena search box losing focus and its cursor every second while the arena list is open

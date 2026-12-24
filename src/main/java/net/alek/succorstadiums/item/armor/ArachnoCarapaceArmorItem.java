@@ -23,9 +23,6 @@ public class ArachnoCarapaceArmorItem extends Item {
     private static final Identifier SAFE_FALL_DISTANCE_ID =
             Identifier.withDefaultNamespace("arachno_safe_fall_distance");
 
-    private static final Identifier STEP_HEIGHT_ID =
-            Identifier.withDefaultNamespace("arachno_step_height");
-
     private static final double SET_BONUS_AIR_DRAG = 0.87;
 
     public ArachnoCarapaceArmorItem(Item.Properties properties, ArmorType armorType) {
@@ -53,11 +50,13 @@ public class ArachnoCarapaceArmorItem extends Item {
                         .add(
                                 Attributes.STEP_HEIGHT,
                                 new AttributeModifier(
-                                        STEP_HEIGHT_ID,
-                                        0.9,
+                                        Identifier.withDefaultNamespace(
+                                                "arachno_" + armorType.getName() + "_step_height"
+                                        ),
+                                        0.05,
                                         AttributeModifier.Operation.ADD_VALUE
                                 ),
-                                EquipmentSlotGroup.ARMOR
+                                getSlotGroup(armorType)
                         )
                         .add(
                                 Attributes.ARMOR,
