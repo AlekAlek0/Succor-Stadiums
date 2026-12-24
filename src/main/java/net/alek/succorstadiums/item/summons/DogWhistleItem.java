@@ -23,6 +23,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.Holder;
 
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
+
 import org.jspecify.annotations.NonNull;
 
 import java.util.HashMap;
@@ -46,11 +48,44 @@ public class DogWhistleItem extends Item implements MagicIndicator {
     private static final int MANA_SICKNESS_TICKS = 20 * 15; // 15 seconds
     private static final int MANA_COST = 8; // 4 Stars
 
+    // Holding right click repeats the use every 4 ticks, so uses this close together count as one hold
+    private static final int HELD_USE_TICKS = 6;
+
     private static final Component NOT_ENOUGH_MANA_MESSAGE =
             Component.translatable("message.succorstadiums.not_enough_mana");
 
+    private static final Component DOGS_ALREADY_SUMMONED_MESSAGE =
+            Component.translatable("message.succorstadiums.dogs_already_summoned");
+
     // Tracks wolves and the game time they should despawn at
     public static final Map<UUID, Long> SUMMONED_WOLVES = new HashMap<>();
+
+    // Tracks the game time each player last tried to use a dog whistle
+    private static final Map<UUID, Long> LAST_USE_ATTEMPT = new HashMap<>();
+
+    // Call once from the mod initializer to warn players who use the whistle during its cooldown
+    // Minecraft skips the item's use method while it is on cooldown, but this event still runs
+    public static void registerCooldownWarning() {
+        UseItemCallback.EVENT.register((player, level, hand) -> {
+            ItemStack itemStack = player.getItemInHand(hand);
+
+            if (!level.isClientSide() && !player.isSpectator() && itemStack.getItem() instanceof DogWhistleItem) {
+                long now = level.getGameTime();
+                Long lastAttempt = LAST_USE_ATTEMPT.put(player.getUUID(), now);
+
+                // Warn once per click, not repeatedly while right click is held
+                boolean isHeld = lastAttempt != null && now >= lastAttempt && now - lastAttempt <= HELD_USE_TICKS;
+
+                if (!isHeld && player.getCooldowns().isOnCooldown(itemStack)) {
+                    level.playSound(null, player, SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.UI, 1.0f, 1.0f);
+                    player.sendOverlayMessage(DOGS_ALREADY_SUMMONED_MESSAGE);
+                }
+            }
+
+            // Pass so the item's own use behavior still runs normally
+            return InteractionResult.PASS;
+        });
+    }
 
     // Override the use method in Item
     @Override

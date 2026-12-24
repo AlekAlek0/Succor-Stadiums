@@ -98,6 +98,7 @@ public class SuccorStadiums implements ModInitializer {
 		PayloadTypeRegistry.serverboundPlay().register(ArachnoArcanaReloadPayload.TYPE, ArachnoArcanaReloadPayload.CODEC);
 		ArachnoArcanaReloadHandler.register();
 		SummonItemHandler.register();
+		DogWhistleItem.registerCooldownWarning();
 
 		// Register mob arena network packets
 		PayloadTypeRegistry.clientboundPlay().register(OpenMobArenaPayload.TYPE, OpenMobArenaPayload.CODEC);
