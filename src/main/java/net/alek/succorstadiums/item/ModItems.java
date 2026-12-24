@@ -208,6 +208,8 @@ public class ModItems {
             .stacksTo(64)));
     public static final Item HAY_CLUMP = registerItem("hay_clump", properties -> new HayClumpItem(properties
             .stacksTo(16)));
+    public static final Item ARACHNO_ARCANA_CROSSBOW = registerItem("arachno_arcana_crossbow", properties -> new ArachnoArcanaCrossbowItem(properties
+            .durability(450)));
 
     // Magic Items
     public static final Item FIRECHARGED_CANE = registerItem("firecharged_cane", properties -> new FirechargedCaneItem(properties

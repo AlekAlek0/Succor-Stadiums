@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "a": "succorstadiums:skelcrow_bone",
+    "b": "succorstadiums:purple_cloth_scrap",
+    "c": "succorstadiums:arachno_crossbow"
+  },
+  "pattern": [
+    "aba",
+    "bcb",
+    " b "
+  ],
+  "result": {
+    "id": "succorstadiums:arachno_arcana_crossbow"
+  }
+}

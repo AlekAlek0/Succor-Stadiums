@@ -97,6 +97,7 @@ public class ModEnglishLangProvider extends FabricLanguageProvider {
         translationBuilder.add(ModItems.RAZOR_THORN, "Razor Thorn");
         translationBuilder.add(ModItems.BALE_ARROW, "Bale Arrow");
         translationBuilder.add(ModItems.HAY_CLUMP, "Hay Clump");
+        translationBuilder.add(ModItems.ARACHNO_ARCANA_CROSSBOW, "§5Arachno-Arcana Crossbow");
 
         // Magic Weapon translations
         translationBuilder.add(ModItems.FIRECHARGED_CANE, "§4Firecharged Cane");

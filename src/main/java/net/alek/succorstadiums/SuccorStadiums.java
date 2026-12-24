@@ -19,6 +19,8 @@ import java.util.List;
 import java.util.UUID;
 import java.util.Map;
 
+import net.alek.succorstadiums.network.item.weapons.ranged.ArachnoArcanaReloadPayload;
+import net.alek.succorstadiums.network.item.weapons.ranged.ArachnoArcanaReloadHandler;
 import net.alek.succorstadiums.network.item.armor.ArachnoDoubleJumpResultPayload;
 import net.alek.succorstadiums.network.item.trinkets.ResurrectionAmuletPayload;
 import net.alek.succorstadiums.advancement.criterion.summon.SummonItemHandler;
@@ -93,6 +95,8 @@ public class SuccorStadiums implements ModInitializer {
 		ArachnoCarapaceArmorItem.registerSetBonus();
 		RedClothArmorItem.registerSetBonus();
 		ArachnoDoubleJumpHandler.register();
+		PayloadTypeRegistry.serverboundPlay().register(ArachnoArcanaReloadPayload.TYPE, ArachnoArcanaReloadPayload.CODEC);
+		ArachnoArcanaReloadHandler.register();
 		SummonItemHandler.register();
 
 		// Register mob arena network packets

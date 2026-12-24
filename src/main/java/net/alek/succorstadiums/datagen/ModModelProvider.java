@@ -103,6 +103,9 @@ public class ModModelProvider extends FabricModelProvider {
         itemModelGenerators.generateFlatItem(ModItems.BALE_ARROW, ModelTemplates.FLAT_ITEM);
         itemModelGenerators.generateFlatItem(ModItems.HAY_CLUMP, ModelTemplates.FLAT_ITEM);
 
+        itemModelGenerators.createFlatItemModel(ModItems.ARACHNO_ARCANA_CROSSBOW, ModelTemplates.CROSSBOW);
+        itemModelGenerators.generateCrossbow(ModItems.ARACHNO_ARCANA_CROSSBOW);
+
         // Magic weapon datagen
         itemModelGenerators.generateFlatItem(ModItems.FIRECHARGED_CANE, ModelTemplates.FLAT_HANDHELD_ITEM);
         itemModelGenerators.generateFlatItem(ModItems.AQUAONDUIT, ModelTemplates.FLAT_HANDHELD_ITEM);

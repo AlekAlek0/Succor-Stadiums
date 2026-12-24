@@ -4,6 +4,8 @@
 
 **Added**
 - Added a 3 second cooldown line to the Summoners Cane tooltip
+- Added the Arachno-Arcana Crossbow, with Piercing 2, 11-15 arrow damage and the same 1.95 second draw time as the Arachno Crossbow
+- Added instant reload to the Arachno-Arcana Crossbow: left click while drawing it to load it at once for 6 mana, with a 3 second cooldown and 5 seconds of Mana Sickness
 
 **Changed**
 - Changed tooltip stat lines such as the Summoners Cane mana cost to show above durability from below it

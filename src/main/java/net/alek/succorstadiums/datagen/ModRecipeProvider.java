@@ -197,6 +197,19 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                         .unlockedBy(getHasName(ModItems.SPIDER_CARAPACE), has(ModItems.SPIDER_CARAPACE))
                         .save(output);
 
+                // Arachno Arcana Crossbow Recipe
+                shaped(RecipeCategory.COMBAT, ModItems.ARACHNO_ARCANA_CROSSBOW, 1)
+                        .pattern("aba")
+                        .pattern("bcb")
+                        .pattern(" b ")
+                        .define('a', ModItems.SKELCROW_BONE)
+                        .define('b', ModItems.PURPLE_CLOTH_SCRAP)
+                        .define('c', ModItems.ARACHNO_CROSSBOW)
+                        .unlockedBy(getHasName(ModItems.SKELCROW_BONE), has(ModItems.SKELCROW_BONE))
+                        .unlockedBy(getHasName(ModItems.PURPLE_CLOTH_SCRAP), has(ModItems.PURPLE_CLOTH_SCRAP))
+                        .unlockedBy(getHasName(ModItems.ARACHNO_CROSSBOW), has(ModItems.ARACHNO_CROSSBOW))
+                        .save(output);
+
                 // ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
                 // ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
                 // ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
