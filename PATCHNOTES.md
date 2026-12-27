@@ -2,6 +2,8 @@
 
 **Unreleased**
 
+**Succor Stadiums 1.0.0 for Minecraft 26.2 (2026-12-27)**
+
 **Added**
 - Added a 3 second cooldown line to the Summoners Cane tooltip
 - Added the Arachno-Arcana Crossbow, with Piercing 2, 11-15 arrow damage and the same 1.95 second draw time as the Arachno Crossbow
