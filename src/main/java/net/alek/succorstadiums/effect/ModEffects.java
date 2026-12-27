@@ -27,6 +27,12 @@ public class ModEffects {
             new ManaSicknessEffect()
     );
 
+    public static final Holder<MobEffect> MANA_REGENERATION = Registry.registerForHolder(
+            BuiltInRegistries.MOB_EFFECT,
+            Identifier.fromNamespaceAndPath(SuccorStadiums.MOD_ID, "mana_regeneration"),
+            new ManaRegenerationEffect()
+    );
+
     public static void registerModEffects() {
         SuccorStadiums.LOGGER.info("Registering Mod Effects for " + SuccorStadiums.MOD_ID);
 

@@ -154,6 +154,7 @@ public class ModEnglishLangProvider extends FabricLanguageProvider {
         // Mob Effect translations
         translationBuilder.add("effect.succorstadiums.paralysis", "Paralysis");
         translationBuilder.add("effect.succorstadiums.mana_sickness", "Mana Sickness");
+        translationBuilder.add("effect.succorstadiums.mana_regeneration", "Mana Regeneration");
 
         // Attribute translations
         translationBuilder.add("attribute.name.succorstadiums.max_mana", "Max Mana");

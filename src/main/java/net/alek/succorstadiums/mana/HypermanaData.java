@@ -9,9 +9,10 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.mojang.serialization.Codec;
 
 public final class HypermanaData {
-    private static final int REGEN_DELAY_TICKS = 10; // Half a second
-    private static final int REGEN_INTERVAL_TICKS = 20; // 1 Second
-    private static final int REGEN_AMOUNT = 2; // 1 Full Star
+    // Also used by ManaData while Mana Regeneration is active
+    static final int REGEN_DELAY_TICKS = 10; // Half a second
+    static final int REGEN_INTERVAL_TICKS = 20; // 1 Second
+    static final int REGEN_AMOUNT = 2; // 1 Full Star
 
     public static final Codec<HypermanaData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                     Codec.INT.fieldOf("hypermana").forGetter(HypermanaData::getHypermana),

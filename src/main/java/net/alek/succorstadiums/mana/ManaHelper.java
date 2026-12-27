@@ -74,10 +74,11 @@ public final class ManaHelper {
 
     public static void tick(ServerPlayer player) {
         boolean sick = player.hasEffect(ModEffects.MANA_SICKNESS);
+        boolean regenerating = player.hasEffect(ModEffects.MANA_REGENERATION);
         int maxMana = getMaxMana(player);
 
         ManaData data = get(player);
-        ManaData updated = data.withManaCappedTo(maxMana).ticked(sick, maxMana);
+        ManaData updated = data.withManaCappedTo(maxMana).ticked(sick, regenerating, maxMana);
         if (updated != data) {
             player.setAttached(ModAttachments.MANA, updated);
         }

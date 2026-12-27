@@ -97,14 +97,23 @@ public final class ManaData {
 
     /**
      * @param sick whether Mana Sickness is active: delay 40->60 ticks, interval 10->20 ticks
+     * @param regenerating whether Mana Regeneration is active: uses hypermana's delay, interval and amount,
+     *                     and takes priority over Mana Sickness
      */
-    public ManaData ticked(boolean sick, int maxMana) {
+    public ManaData ticked(boolean sick, boolean regenerating, int maxMana) {
         if (this.mana >= maxMana) {
             return this;
         }
 
         int delay = sick ? REGEN_DELAY_TICKS_SICK : REGEN_DELAY_TICKS;
         int interval = sick ? REGEN_INTERVAL_TICKS_SICK : REGEN_INTERVAL_TICKS;
+        int amount = REGEN_AMOUNT;
+
+        if (regenerating) {
+            delay = HypermanaData.REGEN_DELAY_TICKS;
+            interval = HypermanaData.REGEN_INTERVAL_TICKS;
+            amount = HypermanaData.REGEN_AMOUNT;
+        }
 
         if (this.ticksSinceLastUse < delay) {
             return new ManaData(this.mana, this.ticksSinceLastUse + 1, this.regenTickCounter);
@@ -112,7 +121,7 @@ public final class ManaData {
 
         int newCounter = this.regenTickCounter + 1;
         if (newCounter >= interval) {
-            int newMana = Math.min(this.mana + REGEN_AMOUNT, maxMana);
+            int newMana = Math.min(this.mana + amount, maxMana);
             return new ManaData(newMana, this.ticksSinceLastUse, 0);
         }
 
