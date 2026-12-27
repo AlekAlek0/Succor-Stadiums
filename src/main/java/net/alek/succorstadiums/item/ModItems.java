@@ -17,6 +17,7 @@ import net.alek.succorstadiums.item.equipment.pouch.PlainsCoinPouchItem;
 import net.alek.succorstadiums.item.weapons.magic.FirechargedCaneItem;
 import net.alek.succorstadiums.item.armor.ArachnoCarapaceArmorItem;
 import net.alek.succorstadiums.item.equipment.CardboardShieldItem;
+import net.alek.succorstadiums.item.weapons.magic.MagicThistleItem;
 import net.alek.succorstadiums.item.weapons.magic.AquaonduitItem;
 import net.alek.succorstadiums.item.armor.ArmorOfTheForestItem;
 import static net.alek.succorstadiums.item.ModArmorMaterials.*;
@@ -216,6 +217,8 @@ public class ModItems {
             .durability(300)));
     public static final Item AQUAONDUIT = registerItem("aquaonduit", properties -> new AquaonduitItem(properties
             .durability(300)));
+    public static final Item MAGIC_THISTLE = registerItem("magic_thistle", properties -> new MagicThistleItem(properties
+            .durability(480)));
 
     // Food Items
     public static final Item GHRAMBLE_BAPPLE = registerItem("ghramble_bapple", properties -> new Item(properties.food(ModFoods.GHRAMBLE_BAPPLE, ModFoods.GHRAMBLE_BAPPLE_CONSUMABLE)

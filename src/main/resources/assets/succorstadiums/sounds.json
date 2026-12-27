@@ -5,6 +5,15 @@
   "firecharged_cane_use": {
     "sounds": ["succorstadiums:weapons/magic/firecharged_cane_use"]
   },
+  "magic_thistle_charging": {
+    "sounds": ["succorstadiums:weapons/magic/magic_thistle_charging"]
+  },
+  "thistle_projectile_charged_hit": {
+    "sounds": ["succorstadiums:weapons/magic/thistle_projectile_charged_hit"]
+  },
+  "thistle_projectile_uncharged_hit": {
+    "sounds": ["succorstadiums:weapons/magic/thistle_projectile_uncharged_hit"]
+  },
   "sprout_sickle_use": {
     "sounds": ["succorstadiums:weapons/melee/sprout_sickle_use"]
   },

@@ -11,6 +11,7 @@ import net.minecraft.core.Registry;
 
 import net.alek.succorstadiums.entity.projectile.BaleArrowEntity;
 import net.alek.succorstadiums.entity.projectile.HayClumpEntity;
+import net.alek.succorstadiums.entity.projectile.ThistleEntity;
 import net.alek.succorstadiums.entity.items.RazorThornEntity;
 import net.alek.succorstadiums.entity.monsters.*;
 import net.alek.succorstadiums.SuccorStadiums;
@@ -42,6 +43,15 @@ public class ModEntityTypes {
                     .noLootTable()
                     .sized(0.25F, 0.25F)
                     .clientTrackingRange(4)
+                    .updateInterval(10)
+    );
+
+    // Register thistle
+    public static final EntityType<ThistleEntity> THISTLE = register(
+            "thistle", EntityType.Builder.<ThistleEntity>of(ThistleEntity::new, MobCategory.MISC)
+                    .noLootTable()
+                    .sized(0.25F, 0.25F)
+                    .clientTrackingRange(8)
                     .updateInterval(10)
     );
 

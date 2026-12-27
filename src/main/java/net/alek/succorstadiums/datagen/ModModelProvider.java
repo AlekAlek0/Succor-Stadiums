@@ -109,6 +109,7 @@ public class ModModelProvider extends FabricModelProvider {
         // Magic weapon datagen
         itemModelGenerators.generateFlatItem(ModItems.FIRECHARGED_CANE, ModelTemplates.FLAT_HANDHELD_ITEM);
         itemModelGenerators.generateFlatItem(ModItems.AQUAONDUIT, ModelTemplates.FLAT_HANDHELD_ITEM);
+        itemModelGenerators.generateFlatItem(ModItems.MAGIC_THISTLE, ModelTemplates.FLAT_HANDHELD_ITEM);
 
         // Food datagen
         itemModelGenerators.generateFlatItem(ModItems.GHRAMBLE_BAPPLE, ModelTemplates.FLAT_ITEM);

@@ -7,6 +7,12 @@
 - Added the Arachno-Arcana Crossbow, with Piercing 2, 11-15 arrow damage and the same 1.95 second draw time as the Arachno Crossbow
 - Added instant reload to the Arachno-Arcana Crossbow: left click while drawing it to load it at once for 6 mana, with a 3 second cooldown and 5 seconds of Mana Sickness
 - Added a "Dogs already summoned" message and error sound when using the Dog Whistle during its cooldown
+- Added the Magic Thistle, a magic weapon with 480 durability that shoots a slow thistle in a straight line, only in the Creative inventory for now
+- Added Magic Thistle quick shot: right click for 3 damage, 3 blocks per second for 6 seconds, using 1 mana and 1 durability
+- Added Magic Thistle charged shot: hold right click for 1.5 seconds for 6 damage, 5 blocks per second for 12 seconds, using 2 mana and 2 durability
+- Added a Magic Thistle charging sound, and separate hit sounds for quick and charged thistles
+- Added a 0.75 second cooldown to the Magic Thistle after each shot
+- Added thistles and other projectiles destroying each other when they collide
 
 **Changed**
 - Changed tooltip stat lines such as the Summoners Cane mana cost to show above durability from below it

@@ -102,6 +102,7 @@ public class ModEnglishLangProvider extends FabricLanguageProvider {
         // Magic Weapon translations
         translationBuilder.add(ModItems.FIRECHARGED_CANE, "§4Firecharged Cane");
         translationBuilder.add(ModItems.AQUAONDUIT, "§3Aquaonduit");
+        translationBuilder.add(ModItems.MAGIC_THISTLE, "Magic Thistle");
 
         // Food translations
         translationBuilder.add(ModItems.GHRAMBLE_BAPPLE, "Ghramble Bapple");
@@ -173,6 +174,7 @@ public class ModEnglishLangProvider extends FabricLanguageProvider {
         translationBuilder.add("entity.succorstadiums.razor_thorn", "Razor Thorn");
         translationBuilder.add("entity.succorstadiums.bale_arrow", "Bale Arrow");
         translationBuilder.add("entity.succorstadiums.hay_clump", "Hay Clump");
+        translationBuilder.add("entity.succorstadiums.thistle", "Thistle");
 
         // Entity translations
         translationBuilder.add("entity.succorstadiums.banana_slime", "Banana Slime");

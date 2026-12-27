@@ -58,6 +58,7 @@ public class SuccorStadiumsClient implements ClientModInitializer {
         EntityRenderers.register(ModEntityTypes.RAZOR_THORN, RazorThornEntityRenderer::new);
         EntityRenderers.register(ModEntityTypes.BALE_ARROW, BaleArrowEntityRenderer::new);
         EntityRenderers.register(ModEntityTypes.HAY_CLUMP, ThrownItemRenderer::new);
+        EntityRenderers.register(ModEntityTypes.THISTLE, ThistleEntityRenderer::new);
 
         EntityRenderers.register(ModEntityTypes.BANANA_SLIME, BananaSlimeRenderer::new);
         EntityRenderers.register(ModEntityTypes.FARMBIE_RED, FarmbieRedRenderer::new);
