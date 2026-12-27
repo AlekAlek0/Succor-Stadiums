@@ -32,6 +32,13 @@ public class ModParticleProvider implements DataProvider {
         Identifier texture = Identifier.fromNamespaceAndPath(SuccorStadiums.MOD_ID, "forest_angry");
         sprite(ModParticles.FOREST_ANGRY, texture);
         sprite(ModParticles.FOREST_ANGRY_SMALL, texture);
+
+        // Six spark textures (paralysis_0 to paralysis_5), each particle picks one at random
+        Identifier[] paralysis = new Identifier[6];
+        for (int i = 0; i < paralysis.length; i++) {
+            paralysis[i] = Identifier.fromNamespaceAndPath(SuccorStadiums.MOD_ID, "paralysis_" + i);
+        }
+        sprite(ModParticles.PARALYSIS, paralysis);
     }
 
     private void sprite(ParticleType<?> type, Identifier... textures) {

@@ -11,6 +11,7 @@ import net.minecraft.world.phys.Vec3;
 
 import org.jspecify.annotations.NonNull;
 
+import net.alek.succorstadiums.particle.ModParticles;
 import net.alek.succorstadiums.SuccorStadiums;
 
 public class ParalysisEffect extends MobEffect {
@@ -21,7 +22,8 @@ public class ParalysisEffect extends MobEffect {
             Identifier.fromNamespaceAndPath(SuccorStadiums.MOD_ID, "paralysis_jump_strength");
 
     public ParalysisEffect() {
-        super(MobEffectCategory.HARMFUL, 0x1b6c52);
+        // The last argument replaces the default effect swirls with our own spark particle
+        super(MobEffectCategory.HARMFUL, 0x1b6c52, ModParticles.PARALYSIS);
         this.addAttributeModifier(Attributes.MOVEMENT_SPEED, MOVEMENT_SPEED_MODIFIER_ID, -1.0, Operation.ADD_MULTIPLIED_TOTAL);
         this.addAttributeModifier(Attributes.JUMP_STRENGTH, JUMP_STRENGTH_MODIFIER_ID, -1.0, Operation.ADD_MULTIPLIED_TOTAL);
     }
