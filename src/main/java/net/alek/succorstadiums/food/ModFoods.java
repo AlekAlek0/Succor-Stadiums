@@ -44,10 +44,11 @@ public class ModFoods {
                     new MobEffectInstance(ModEffects.PARALYSIS, 160, 0), 0.08f))
             .build();
 
-    // Create a new food called creeper salve with the following nutrition and saturation
+    // Create a new food called creeper salve with the following nutrition and saturation and always edible
     public static final FoodProperties CREEPER_SALVE = new FoodProperties.Builder()
             .nutrition(0)
             .saturationModifier(0)
+            .alwaysEdible()
             .build();
 
     // Create the consumable for the creeper salve with the consume duration and heal consume effect
