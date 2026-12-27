@@ -14,6 +14,7 @@ import com.google.gson.JsonArray;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.LinkedHashMap;
+import java.util.Arrays;
 import java.util.Map;
 
 import net.alek.succorstadiums.particle.ModParticles;
@@ -34,11 +35,21 @@ public class ModParticleProvider implements DataProvider {
         sprite(ModParticles.FOREST_ANGRY_SMALL, texture);
 
         // Six spark textures (paralysis_0 to paralysis_5), each particle picks one at random
-        Identifier[] paralysis = new Identifier[6];
-        for (int i = 0; i < paralysis.length; i++) {
-            paralysis[i] = Identifier.fromNamespaceAndPath(SuccorStadiums.MOD_ID, "paralysis_" + i);
+        sprite(ModParticles.PARALYSIS, numbered("paralysis", 6));
+
+        // Five star textures, played in order as an animation that ends on the full star
+        Identifier[] manaSickness = Arrays.copyOf(numbered("mana_sickness", 4), 5);
+        manaSickness[4] = Identifier.fromNamespaceAndPath(SuccorStadiums.MOD_ID, "mana_sickness_full");
+        sprite(ModParticles.MANA_SICKNESS, manaSickness);
+    }
+
+    // Texture ids name_0, name_1, ... up to the given count
+    private static Identifier[] numbered(String name, int count) {
+        Identifier[] textures = new Identifier[count];
+        for (int i = 0; i < count; i++) {
+            textures[i] = Identifier.fromNamespaceAndPath(SuccorStadiums.MOD_ID, name + "_" + i);
         }
-        sprite(ModParticles.PARALYSIS, paralysis);
+        return textures;
     }
 
     private void sprite(ParticleType<?> type, Identifier... textures) {

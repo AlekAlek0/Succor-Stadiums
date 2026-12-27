@@ -16,6 +16,7 @@
 - Added thistles and other projectiles destroying each other when they collide
 - Added a full Arachno Carapace armor set bonus to the Arachno Crossbow: arrows have a 50% chance to inflict Paralysis for 4 seconds
 - Added spark particles around mobs and players with Paralysis, replacing the effect swirls
+- Added purple star particles around players with Mana Sickness, replacing the effect swirls
 
 **Changed**
 - Changed tooltip stat lines such as the Summoners Cane mana cost to show above durability from below it

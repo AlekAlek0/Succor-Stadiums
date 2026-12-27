@@ -28,8 +28,8 @@ import net.alek.succorstadiums.client.render.item.CardboardShieldLayers;
 import net.alek.succorstadiums.client.render.arena.ArenaRadiusRenderer;
 import net.alek.succorstadiums.network.arena.AdvancementListPayload;
 import net.alek.succorstadiums.network.arena.RewardReceivedPayload;
+import net.alek.succorstadiums.client.particle.EffectSparkParticle;
 import net.alek.succorstadiums.client.particle.ForestAuraParticle;
-import net.alek.succorstadiums.client.particle.ParalysisParticle;
 import net.alek.succorstadiums.network.arena.OpenMobArenaPayload;
 import net.alek.succorstadiums.network.arena.AdvancementIdCache;
 import net.alek.succorstadiums.client.render.entity.monsters.*;
@@ -73,7 +73,8 @@ public class SuccorStadiumsClient implements ClientModInitializer {
 
         ParticleProviderRegistry.getInstance().register(ModParticles.FOREST_ANGRY, sprites -> new ForestAuraParticle.Provider(sprites, false));
         ParticleProviderRegistry.getInstance().register(ModParticles.FOREST_ANGRY_SMALL, sprites -> new ForestAuraParticle.Provider(sprites, true));
-        ParticleProviderRegistry.getInstance().register(ModParticles.PARALYSIS, ParalysisParticle.Provider::new);
+        ParticleProviderRegistry.getInstance().register(ModParticles.PARALYSIS, sprites -> new EffectSparkParticle.Provider(sprites, false));
+        ParticleProviderRegistry.getInstance().register(ModParticles.MANA_SICKNESS, sprites -> new EffectSparkParticle.Provider(sprites, true));
 
         ClientTickEvents.END_CLIENT_TICK.register(SuccorStadiumsClient::handleArachnoDoubleJumpInput);
 
