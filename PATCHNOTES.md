@@ -14,6 +14,7 @@
 - Added a Magic Thistle charging sound, and separate hit sounds for quick and charged thistles
 - Added a 0.75 second cooldown to the Magic Thistle after each shot
 - Added thistles and other projectiles destroying each other when they collide
+- Added a full Arachno Carapace armor set bonus to the Arachno Crossbow: arrows have a 50% chance to inflict Paralysis for 4 seconds
 
 **Changed**
 - Changed tooltip stat lines such as the Summoners Cane mana cost to show above durability from below it

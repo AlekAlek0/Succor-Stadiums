@@ -1,7 +1,9 @@
 package net.alek.succorstadiums.item.weapons.ranged;
 
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.server.level.ServerPlayer;
@@ -12,6 +14,8 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+
 import org.jspecify.annotations.NonNull;
 
 import java.util.concurrent.ConcurrentHashMap;
@@ -19,6 +23,7 @@ import java.util.UUID;
 import java.util.Set;
 
 import net.alek.succorstadiums.item.armor.ArachnoCarapaceArmorItem;
+import net.alek.succorstadiums.effect.ModEffects;
 
 // ArachnoCrossbowItem class
 public class ArachnoCrossbowItem extends CrossbowItem {
@@ -38,8 +43,33 @@ public class ArachnoCrossbowItem extends CrossbowItem {
     // Chance per reload for the full set bonus to double reload speed
     private static final float FAST_RELOAD_CHANCE = 0.125f;
 
+    // Chance per arrow hit for the full set bonus to paralyze the target, and for how long
+    private static final float PARALYSIS_CHANCE = 0.5f;
+    private static final int PARALYSIS_TICKS = 20 * 4; // 4 seconds
+
     // Players whose current reload rolled the fast reload bonus (server side only)
     private static final Set<UUID> FAST_RELOAD_PLAYERS = ConcurrentHashMap.newKeySet();
+
+    // Call once from the mod initializer to enable the paralysis set bonus.
+    // Fabric runs this on the server each time a living entity survives being damaged
+    public static void registerSetBonus() {
+        ServerLivingEntityEvents.AFTER_DAMAGE.register((target, source, baseDamage, damageTaken, blocked) -> {
+            // Shield blocked the arrow
+            if (blocked) return;
+
+            // Only arrows fired from this crossbow (an arrow remembers the weapon that shot it)
+            if (!(source.getDirectEntity() instanceof AbstractArrow arrow)) return;
+            ItemStack weapon = arrow.getWeaponItem();
+            if (weapon == null || !(weapon.getItem() instanceof ArachnoCrossbowItem)) return;
+
+            // Only if the shooter is wearing the full set when the arrow hits
+            if (source.getEntity() instanceof Player shooter
+                    && ArachnoCarapaceArmorItem.isWearingFullArachnoSet(shooter)
+                    && shooter.getRandom().nextFloat() < PARALYSIS_CHANCE) {
+                target.addEffect(new MobEffectInstance(ModEffects.PARALYSIS, PARALYSIS_TICKS, 0), shooter);
+            }
+        });
+    }
 
     // Roll the bonus once when the player starts drawing the crossbow
     @Override

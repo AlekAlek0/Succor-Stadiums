@@ -26,6 +26,7 @@ import net.alek.succorstadiums.network.item.trinkets.ResurrectionAmuletPayload;
 import net.alek.succorstadiums.advancement.criterion.summon.SummonItemHandler;
 import net.alek.succorstadiums.network.item.armor.ArachnoDoubleJumpHandler;
 import net.alek.succorstadiums.network.item.armor.ArachnoDoubleJumpPayload;
+import net.alek.succorstadiums.item.weapons.ranged.ArachnoCrossbowItem;
 import net.alek.succorstadiums.network.backpack.BackpackPacketHandler;
 import net.alek.succorstadiums.network.backpack.OpenBackpackPayload;
 import net.alek.succorstadiums.creativemodetab.ModCreativeModeTabs;
@@ -93,6 +94,7 @@ public class SuccorStadiums implements ModInitializer {
 		PayloadTypeRegistry.serverboundPlay().register(ArachnoDoubleJumpPayload.TYPE, ArachnoDoubleJumpPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ArachnoDoubleJumpResultPayload.TYPE, ArachnoDoubleJumpResultPayload.CODEC);
 		ArachnoCarapaceArmorItem.registerSetBonus();
+		ArachnoCrossbowItem.registerSetBonus();
 		RedClothArmorItem.registerSetBonus();
 		ArachnoDoubleJumpHandler.register();
 		PayloadTypeRegistry.serverboundPlay().register(ArachnoArcanaReloadPayload.TYPE, ArachnoArcanaReloadPayload.CODEC);
