@@ -247,6 +247,7 @@ public class ModItems {
     public static final Item PLAINS_BANDAGE = registerItem("plains_bandage",  properties -> new PlainsBandageItem(properties.food(ModFoods.PLAINS_BANDAGE, ModFoods.PLAINS_BANDAGE_CONSUMABLE)
             .useCooldown(10)
             .stacksTo(12)));
+    public static final Item MAGIC_STEW = registerItem("magic_stew", properties -> new Item(properties.food(ModFoods.MAGIC_STEW, ModFoods.MAGIC_STEW_CONSUMABLE)));
 
     // Trinket Items
     public static final Item FLINT_CHARM = registerItem("flint_charm", properties -> new FlintCharmItem(properties

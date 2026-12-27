@@ -170,6 +170,7 @@ public class ModCreativeModeTabs {
                         output.accept(ModItems.ROTTEN_STEW);
                         output.accept(ModItems.ROASTED_GRAY_SPIDER_LEG);
                         output.accept(ModItems.PLAINS_BANDAGE);
+                        output.accept(ModItems.MAGIC_STEW);
 
 
 

@@ -18,6 +18,7 @@
 - Added spark particles around mobs and players with Paralysis, replacing the effect swirls
 - Added purple star particles around players with Mana Sickness, replacing the effect swirls
 - Added the Mana Regeneration effect: mana starts regenerating 0.5 seconds after use, down from 2 seconds, at 2 mana every second
+- Added Magic Stew, a food that restores 4 saturation and gives Mana Regeneration for 12 seconds, and can be eaten with a full hunger bar
 
 **Changed**
 - Changed tooltip stat lines such as the Summoners Cane mana cost to show above durability from below it

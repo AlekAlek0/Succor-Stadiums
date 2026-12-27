@@ -118,6 +118,7 @@ public class ModEnglishLangProvider extends FabricLanguageProvider {
         translationBuilder.add(ModItems.ROTTEN_STEW, "Rotten Stew");
         translationBuilder.add(ModItems.ROASTED_GRAY_SPIDER_LEG, "Roasted Gray Spider Leg");
         translationBuilder.add(ModItems.PLAINS_BANDAGE, "Plains Bandage");
+        translationBuilder.add(ModItems.MAGIC_STEW, "Magic Stew");
 
         // Trinket translations
         translationBuilder.add(ModItems.FLINT_CHARM, "Flint Charm");
