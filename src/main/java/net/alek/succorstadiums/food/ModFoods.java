@@ -165,11 +165,8 @@ public class ModFoods {
             .consumeSeconds(1.4f)
             .build();
 
-    // Create a new food called rotten stew with the following nutrition and saturation
-    public static final FoodProperties ROTTEN_STEW = new FoodProperties.Builder()
-            .nutrition(6)
-            .saturationModifier(5f / 6f)
-            .build();
+    // Create a new food called rotten stew with 6 nutrition, 10 saturation and not always edible
+    public static final FoodProperties ROTTEN_STEW = new FoodProperties(6, 10.0f, false);
 
     // Create the consumable for the rotten stew with the consume duration and status effect
     public static final Consumable ROTTEN_STEW_CONSUMABLE = Consumables.defaultFood()
@@ -179,11 +176,8 @@ public class ModFoods {
                     new MobEffectInstance(MobEffects.HUNGER, 400, 1), 0.3f))
             .build();
 
-    // Create a new food called roasted gray spider leg with the following nutrition and saturation
-    public static final FoodProperties ROASTED_GRAY_SPIDER_LEG = new FoodProperties.Builder()
-            .nutrition(6)
-            .saturationModifier(7f / 12f)
-            .build();
+    // Create a new food called roasted gray spider leg with 6 nutrition, 7 saturation and not always edible
+    public static final FoodProperties ROASTED_GRAY_SPIDER_LEG = new FoodProperties(6, 7.0f, false);
 
     // Create the consumable for the roasted gray spider leg with the consume duration
     public static final Consumable ROASTED_GRAY_SPIDER_LEG_CONSUMABLE = Consumables.defaultFood()
