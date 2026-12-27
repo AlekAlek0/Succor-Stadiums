@@ -210,6 +210,21 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                         .unlockedBy(getHasName(ModItems.ARACHNO_CROSSBOW), has(ModItems.ARACHNO_CROSSBOW))
                         .save(output);
 
+                // Magic Thistle Recipe
+                shaped(RecipeCategory.COMBAT, ModItems.MAGIC_THISTLE, 1)
+                        .pattern(" ac")
+                        .pattern("daa")
+                        .pattern("bd ")
+                        .define('a', ModItems.PLANT_FIBER)
+                        .define('b', ModItems.SKELCROW_BONE)
+                        .define('c', ModItems.PLANT_POWDER)
+                        .define('d', ModItems.MANA_PASTE)
+                        .unlockedBy(getHasName(ModItems.PLANT_FIBER), has(ModItems.PLANT_FIBER))
+                        .unlockedBy(getHasName(ModItems.SKELCROW_BONE), has(ModItems.SKELCROW_BONE))
+                        .unlockedBy(getHasName(ModItems.PLANT_POWDER), has(ModItems.PLANT_POWDER))
+                        .unlockedBy(getHasName(ModItems.MANA_PASTE), has(ModItems.MANA_PASTE))
+                        .save(output);
+
                 // ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
                 // ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
                 // ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------

@@ -1,0 +1,65 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_mana_paste": {
+      "conditions": {
+        "items": [
+          {
+            "items": "succorstadiums:mana_paste"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_plant_fiber": {
+      "conditions": {
+        "items": [
+          {
+            "items": "succorstadiums:plant_fiber"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_plant_powder": {
+      "conditions": {
+        "items": [
+          {
+            "items": "succorstadiums:plant_powder"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_skelcrow_bone": {
+      "conditions": {
+        "items": [
+          {
+            "items": "succorstadiums:skelcrow_bone"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "succorstadiums:magic_thistle"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_plant_fiber",
+      "has_skelcrow_bone",
+      "has_plant_powder",
+      "has_mana_paste"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "succorstadiums:magic_thistle"
+    ]
+  }
+}

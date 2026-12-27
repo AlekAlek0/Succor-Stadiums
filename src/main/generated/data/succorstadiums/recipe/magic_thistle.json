@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "a": "succorstadiums:plant_fiber",
+    "b": "succorstadiums:skelcrow_bone",
+    "c": "succorstadiums:plant_powder",
+    "d": "succorstadiums:mana_paste"
+  },
+  "pattern": [
+    " ac",
+    "daa",
+    "bd "
+  ],
+  "result": {
+    "id": "succorstadiums:magic_thistle"
+  }
+}
