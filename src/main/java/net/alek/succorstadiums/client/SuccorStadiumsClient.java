@@ -73,8 +73,8 @@ public class SuccorStadiumsClient implements ClientModInitializer {
 
         ParticleProviderRegistry.getInstance().register(ModParticles.FOREST_ANGRY, sprites -> new ForestAuraParticle.Provider(sprites, false));
         ParticleProviderRegistry.getInstance().register(ModParticles.FOREST_ANGRY_SMALL, sprites -> new ForestAuraParticle.Provider(sprites, true));
-        ParticleProviderRegistry.getInstance().register(ModParticles.PARALYSIS, sprites -> new EffectSparkParticle.Provider(sprites, false));
-        ParticleProviderRegistry.getInstance().register(ModParticles.MANA_SICKNESS, sprites -> new EffectSparkParticle.Provider(sprites, true));
+        ParticleProviderRegistry.getInstance().register(ModParticles.PARALYSIS, sprites -> new EffectSparkParticle.Provider(sprites, 6));
+        ParticleProviderRegistry.getInstance().register(ModParticles.MANA_SICKNESS, sprites -> new EffectSparkParticle.Provider(sprites, 5));
 
         ClientTickEvents.END_CLIENT_TICK.register(SuccorStadiumsClient::handleArachnoDoubleJumpInput);
 

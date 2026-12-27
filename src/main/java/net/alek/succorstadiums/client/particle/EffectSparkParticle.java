@@ -14,33 +14,30 @@ import org.jspecify.annotations.NonNull;
 // Small spark shown around anything with the Paralysis or Mana Sickness effect
 public class EffectSparkParticle extends SingleQuadParticle {
 
-    // Animated: ticks until the last texture shows (0.4 seconds)
-    private static final int LAST_TEXTURE_TICK = 8;
+    // How long each texture shows before the next one (0.1 seconds)
+    private static final int TICKS_PER_TEXTURE = 2;
 
     private final SpriteSet sprites;
-    private final boolean animated;
+    private final int lastTextureTick;
 
-    protected EffectSparkParticle(ClientLevel level, double x, double y, double z, SpriteSet sprites, boolean animated, RandomSource random) {
-        // Animated: start on the first texture. Otherwise: pick one at random and keep it for the particle's whole life
-        super(level, x, y, z, animated ? sprites.first() : sprites.get(random));
+    protected EffectSparkParticle(ClientLevel level, double x, double y, double z, SpriteSet sprites, int textureCount, RandomSource random) {
+        super(level, x, y, z, sprites.first());
         this.sprites = sprites;
-        this.animated = animated;
+        this.lastTextureTick = (textureCount - 1) * TICKS_PER_TEXTURE;
 
         // Stay in place instead of drifting like the default effect swirls
         this.gravity = 0.0F;
         this.hasPhysics = false;
 
-        // Animated: 0.6-0.7 seconds, so the last texture stays visible. Otherwise: 0.3-0.6 seconds, so the sparks flicker
-        this.lifetime = animated ? 12 + random.nextInt(3) : 6 + random.nextInt(7);
+        // Stay 0.2-0.3 seconds after the last texture appears, so it can be seen
+        this.lifetime = this.lastTextureTick + 4 + random.nextInt(3);
     }
 
     // Play the textures in order, then hold the last one until the particle disappears
     @Override
     public void tick() {
         super.tick();
-        if (this.animated) {
-            this.setSprite(this.sprites.get(Math.min(this.age, LAST_TEXTURE_TICK), LAST_TEXTURE_TICK));
-        }
+        this.setSprite(this.sprites.get(Math.min(this.age, this.lastTextureTick), this.lastTextureTick));
     }
 
     // Always draw at full brightness, so the sparks glow in the dark
@@ -57,17 +54,17 @@ public class EffectSparkParticle extends SingleQuadParticle {
     public static class Provider implements ParticleProvider<SimpleParticleType> {
 
         private final SpriteSet sprites;
-        private final boolean animated;
+        private final int textureCount;
 
-        public Provider(SpriteSet sprites, boolean animated) {
+        public Provider(SpriteSet sprites, int textureCount) {
             this.sprites = sprites;
-            this.animated = animated;
+            this.textureCount = textureCount;
         }
 
         @Override
         public Particle createParticle(@NonNull SimpleParticleType type, @NonNull ClientLevel level, double x, double y, double z,
                                        double dx, double dy, double dz, @NonNull RandomSource random) {
-            return new EffectSparkParticle(level, x, y, z, sprites, animated, random);
+            return new EffectSparkParticle(level, x, y, z, sprites, textureCount, random);
         }
     }
 }

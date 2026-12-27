@@ -34,10 +34,10 @@ public class ModParticleProvider implements DataProvider {
         sprite(ModParticles.FOREST_ANGRY, texture);
         sprite(ModParticles.FOREST_ANGRY_SMALL, texture);
 
-        // Six spark textures (paralysis_0 to paralysis_5), each particle picks one at random
+        // Six spark textures (paralysis_0 to paralysis_5), played in order as an animation
         sprite(ModParticles.PARALYSIS, numbered("paralysis", 6));
 
-        // Five star textures, played in order as an animation that ends on the full star
+        // Five star textures, (mana_sickness_0 to mana_sickness_full), played in order as an animation that ends on the full star
         Identifier[] manaSickness = Arrays.copyOf(numbered("mana_sickness", 4), 5);
         manaSickness[4] = Identifier.fromNamespaceAndPath(SuccorStadiums.MOD_ID, "mana_sickness_full");
         sprite(ModParticles.MANA_SICKNESS, manaSickness);
