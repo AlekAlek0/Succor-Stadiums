@@ -45,7 +45,7 @@ public class ArachnoArcanaCrossbowItem extends CrossbowItem implements MagicIndi
     // Instant reload costs
     private static final int INSTANT_RELOAD_MANA_COST = 6; // 3 Stars
     private static final int INSTANT_RELOAD_COOLDOWN_TICKS = 20 * 3; // 3 seconds
-    private static final int MANA_SICKNESS_TICKS = 20 * 5; // 5 seconds
+    private static final int MANA_SICKNESS_TICKS = 20 * 10; // 10 seconds
 
     // Game time each player can next instant reload (server side only).
     // Kept separate from vanilla's item cooldown, because that would also stop the player firing the crossbow
