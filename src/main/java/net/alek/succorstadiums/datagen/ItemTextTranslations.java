@@ -116,6 +116,7 @@ public final class ItemTextTranslations {
         lore(b, "aquaonduit", "Slows both movement and fall speed.");
         tooltip(b, "aquaonduit", SP, "§7When Used:", "§2 0 Magic Damage", "§b 12s Cooldown", "§b 12s Ring Duration",
                 "§2 Slow Falling I | 00:15 | 100%", "§c Slowness II | 00:15 | 100%", "§c-7 Mana");
+        lore(b, "magic_thistle", "Shoots a slow moving projectile.");
         tooltip(b, "magic_thistle", SP, "§7When Used:", "§2 3 Magic Damage", "§b 0.75s Cooldown", "§c-1 Mana",
                 SP, "§7When Held for 1.5s:", "§2 6 Magic Damage", "§b 0.75s Cooldown", "§c-2 Mana");
 

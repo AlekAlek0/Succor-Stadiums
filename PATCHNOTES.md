@@ -2,6 +2,9 @@
 
 **Unreleased**
 
+**Added**
+- Added a description to the Magic Thistle tooltip: "Shoots a slow moving projectile."
+
 **Succor Stadiums 1.0.0 for Minecraft 26.2 (2026-12-27)**
 
 **Added**
