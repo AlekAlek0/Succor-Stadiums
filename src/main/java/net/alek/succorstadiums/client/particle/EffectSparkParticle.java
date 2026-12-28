@@ -8,6 +8,7 @@ import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.ARGB;
 
 import org.jspecify.annotations.NonNull;
 
@@ -20,10 +21,13 @@ public class EffectSparkParticle extends SingleQuadParticle {
     private final SpriteSet sprites;
     private final int lastTextureTick;
 
-    protected EffectSparkParticle(ClientLevel level, double x, double y, double z, SpriteSet sprites, int textureCount, RandomSource random) {
+    protected EffectSparkParticle(ClientLevel level, double x, double y, double z, SpriteSet sprites, int textureCount, int color, RandomSource random) {
         super(level, x, y, z, sprites.first());
         this.sprites = sprites;
         this.lastTextureTick = (textureCount - 1) * TICKS_PER_TEXTURE;
+
+        // Tint the texture: white pixels become this color and gray pixels a darker shade of it
+        this.setColor(ARGB.redFloat(color), ARGB.greenFloat(color), ARGB.blueFloat(color));
 
         // Stay in place instead of drifting like the default effect swirls
         this.gravity = 0.0F;
@@ -55,16 +59,18 @@ public class EffectSparkParticle extends SingleQuadParticle {
 
         private final SpriteSet sprites;
         private final int textureCount;
+        private final int color;
 
-        public Provider(SpriteSet sprites, int textureCount) {
+        public Provider(SpriteSet sprites, int textureCount, int color) {
             this.sprites = sprites;
             this.textureCount = textureCount;
+            this.color = color;
         }
 
         @Override
         public Particle createParticle(@NonNull SimpleParticleType type, @NonNull ClientLevel level, double x, double y, double z,
                                        double dx, double dy, double dz, @NonNull RandomSource random) {
-            return new EffectSparkParticle(level, x, y, z, sprites, textureCount, random);
+            return new EffectSparkParticle(level, x, y, z, sprites, textureCount, color, random);
         }
     }
 }

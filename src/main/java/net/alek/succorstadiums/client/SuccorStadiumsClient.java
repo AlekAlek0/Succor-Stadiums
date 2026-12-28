@@ -41,6 +41,7 @@ import net.alek.succorstadiums.particle.ModParticles;
 import net.alek.succorstadiums.entity.ModEntityTypes;
 import net.alek.succorstadiums.screen.mobarenagui.*;
 import net.alek.succorstadiums.network.item.armor.*;
+import net.alek.succorstadiums.effect.ModEffects;
 import net.alek.succorstadiums.item.ModItems;
 import net.alek.succorstadiums.menu.ModMenus;
 
@@ -73,8 +74,9 @@ public class SuccorStadiumsClient implements ClientModInitializer {
 
         ParticleProviderRegistry.getInstance().register(ModParticles.FOREST_ANGRY, sprites -> new ForestAuraParticle.Provider(sprites, false));
         ParticleProviderRegistry.getInstance().register(ModParticles.FOREST_ANGRY_SMALL, sprites -> new ForestAuraParticle.Provider(sprites, true));
-        ParticleProviderRegistry.getInstance().register(ModParticles.PARALYSIS, sprites -> new EffectSparkParticle.Provider(sprites, 6));
-        ParticleProviderRegistry.getInstance().register(ModParticles.MANA_SICKNESS, sprites -> new EffectSparkParticle.Provider(sprites, 5));
+        // The Paralysis sparks are white textures tinted with the effect color. The Mana Sickness stars are already purple, so white leaves them as is
+        ParticleProviderRegistry.getInstance().register(ModParticles.PARALYSIS, sprites -> new EffectSparkParticle.Provider(sprites, 6, ModEffects.PARALYSIS.value().getColor()));
+        ParticleProviderRegistry.getInstance().register(ModParticles.MANA_SICKNESS, sprites -> new EffectSparkParticle.Provider(sprites, 5, 0xFFFFFF));
 
         ClientTickEvents.END_CLIENT_TICK.register(SuccorStadiumsClient::handleArachnoDoubleJumpInput);
 
