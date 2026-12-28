@@ -171,6 +171,7 @@ public class ModEnglishLangProvider extends FabricLanguageProvider {
         translationBuilder.add("message.succorstadiums.no_target_in_view", "§cNo entity in view to target");
         translationBuilder.add("message.succorstadiums.no_summons", "§cYou have no summons spawned");
         translationBuilder.add("message.succorstadiums.dogs_already_summoned", "§cDogs already summoned");
+        translationBuilder.add("message.succorstadiums.instant_reload_on_cooldown", "§cInstant reload is on cooldown");
 
         // Item entity translations
         translationBuilder.add("entity.succorstadiums.razor_thorn", "Razor Thorn");

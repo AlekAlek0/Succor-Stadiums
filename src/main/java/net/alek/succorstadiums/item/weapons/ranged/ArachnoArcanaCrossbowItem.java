@@ -54,6 +54,9 @@ public class ArachnoArcanaCrossbowItem extends CrossbowItem implements MagicIndi
     private static final Component NOT_ENOUGH_MANA_MESSAGE =
             Component.translatable("message.succorstadiums.not_enough_mana");
 
+    private static final Component RELOAD_ON_COOLDOWN_MESSAGE =
+            Component.translatable("message.succorstadiums.instant_reload_on_cooldown");
+
     // Arrow damage at full speed (11-15 damage = 5.5-7.5 hearts), rolled once per arrow when fired
     private static final int MIN_ARROW_DAMAGE = 11;
     private static final int MAX_ARROW_DAMAGE = 15;
@@ -94,9 +97,13 @@ public class ArachnoArcanaCrossbowItem extends CrossbowItem implements MagicIndi
         if (!player.isUsingItem() || !(crossbow.getItem() instanceof ArachnoArcanaCrossbowItem)) return;
         if (isCharged(crossbow)) return;
 
-        // Still on cooldown from the last instant reload
+        // Still on cooldown from the last instant reload, so warn the player. The normal draw carries on
         long now = level.getGameTime();
-        if (now < INSTANT_RELOAD_READY_AT.getOrDefault(player.getUUID(), 0L)) return;
+        if (now < INSTANT_RELOAD_READY_AT.getOrDefault(player.getUUID(), 0L)) {
+            level.playSound(null, player, SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.UI, 1.0f, 1.0f);
+            player.sendOverlayMessage(RELOAD_ON_COOLDOWN_MESSAGE);
+            return;
+        }
 
         // No arrows or fireworks to load, so don't take any mana
         ItemStack ammo = player.getProjectile(crossbow);

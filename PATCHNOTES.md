@@ -4,6 +4,7 @@
 
 **Added**
 - Added a description to the Magic Thistle tooltip: "Shoots a slow moving projectile."
+- Added an "Instant reload is on cooldown" message and error sound when left clicking to instantly reload the Arachno-Arcana Crossbow during its cooldown
 
 **Changed**
 - Changed Magic Stew eat time to 2.2 seconds from 2.5 seconds
