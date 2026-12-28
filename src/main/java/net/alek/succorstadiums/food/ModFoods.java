@@ -205,7 +205,7 @@ public class ModFoods {
 
     // Create the consumable for the magic stew with the consume duration and mana regeneration effect
     public static final Consumable MAGIC_STEW_CONSUMABLE = Consumables.defaultFood()
-            .consumeSeconds(2.5f)
+            .consumeSeconds(2.2f)
 
             .onConsume(new ApplyStatusEffectsConsumeEffect(
                     new MobEffectInstance(ModEffects.MANA_REGENERATION, 20 * 12, 0), 1f)) // Mana Regen 1 for 12 seconds at 100% probability

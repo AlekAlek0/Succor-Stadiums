@@ -5,6 +5,9 @@
 **Added**
 - Added a description to the Magic Thistle tooltip: "Shoots a slow moving projectile."
 
+**Changed**
+- Changed Magic Stew eat time to 2.2 seconds from 2.5 seconds
+
 **Succor Stadiums 1.0.0 for Minecraft 26.2 (2026-12-27)**
 
 **Added**
