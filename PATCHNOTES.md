@@ -12,6 +12,7 @@
 - Changed Arachno-Arcana Crossbow instant reload cooldown to 20 seconds from 3 seconds
 - Changed Arachno Carapace armor step height to +0.1 blocks per piece, up to +0.4 with the full set, from +0.05 per piece, up to +0.2
 - Changed Paralysis spark particles to dark blue-green from white
+- Changed Mana Sickness star particles to start as a full star and play in reverse, from ending on the full star
 
 **Succor Stadiums 1.0.0 for Minecraft 26.2 (2026-12-27)**
 

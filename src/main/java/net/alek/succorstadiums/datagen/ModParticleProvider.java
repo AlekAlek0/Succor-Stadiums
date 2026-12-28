@@ -14,7 +14,6 @@ import com.google.gson.JsonArray;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.LinkedHashMap;
-import java.util.Arrays;
 import java.util.Map;
 
 import net.alek.succorstadiums.particle.ModParticles;
@@ -37,10 +36,8 @@ public class ModParticleProvider implements DataProvider {
         // Six spark textures (paralysis_0 to paralysis_5), played in order as an animation
         sprite(ModParticles.PARALYSIS, numbered("paralysis", 6));
 
-        // Five star textures, (mana_sickness_0 to mana_sickness_full), played in order as an animation that ends on the full star
-        Identifier[] manaSickness = Arrays.copyOf(numbered("mana_sickness", 4), 5);
-        manaSickness[4] = Identifier.fromNamespaceAndPath(SuccorStadiums.MOD_ID, "mana_sickness_full");
-        sprite(ModParticles.MANA_SICKNESS, manaSickness);
+        // Five star textures (mana_sickness_0 to mana_sickness_4), played in order as an animation that starts on the full star
+        sprite(ModParticles.MANA_SICKNESS, numbered("mana_sickness", 5));
     }
 
     // Texture ids name_0, name_1, ... up to the given count
