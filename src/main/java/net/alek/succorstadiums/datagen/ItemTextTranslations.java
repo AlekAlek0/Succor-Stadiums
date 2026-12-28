@@ -108,7 +108,7 @@ public final class ItemTextTranslations {
         lore(b, "bale_arrow", "Knockback.");
         lore(b, "hay_clump", "Can be thrown like an egg.");
         lore(b, "arachno_arcana_crossbow", "Oooh instant reload?");
-        bottom(b, "arachno_arcana_crossbow", SP, "§7While Holding Right Click:", "§9 Press Left Click to instantly Reload", "§b 3s Cooldown", "§c-6 Mana", "§c 10s Mana Sickness");
+        bottom(b, "arachno_arcana_crossbow", SP, "§7While Holding Right Click:", "§9 Press Left Click to instantly Reload", "§b 20s Cooldown", "§c-6 Mana", "§c 10s Mana Sickness");
 
         // ---------- Magic ----------
         lore(b, "firecharged_cane", "Fireball.");

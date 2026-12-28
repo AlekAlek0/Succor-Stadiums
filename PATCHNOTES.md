@@ -8,6 +8,7 @@
 **Changed**
 - Changed Magic Stew eat time to 2.2 seconds from 2.5 seconds
 - Changed Arachno-Arcana Crossbow instant reload Mana Sickness to 10 seconds from 5 seconds
+- Changed Arachno-Arcana Crossbow instant reload cooldown to 20 seconds from 3 seconds
 
 **Succor Stadiums 1.0.0 for Minecraft 26.2 (2026-12-27)**
 
