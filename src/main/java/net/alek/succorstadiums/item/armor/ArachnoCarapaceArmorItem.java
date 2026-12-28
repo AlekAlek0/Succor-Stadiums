@@ -53,7 +53,7 @@ public class ArachnoCarapaceArmorItem extends Item {
                                         Identifier.withDefaultNamespace(
                                                 "arachno_" + armorType.getName() + "_step_height"
                                         ),
-                                        0.05,
+                                        0.1,
                                         AttributeModifier.Operation.ADD_VALUE
                                 ),
                                 getSlotGroup(armorType)

@@ -10,6 +10,7 @@
 - Changed Magic Stew eat time to 2.2 seconds from 2.5 seconds
 - Changed Arachno-Arcana Crossbow instant reload Mana Sickness to 10 seconds from 5 seconds
 - Changed Arachno-Arcana Crossbow instant reload cooldown to 20 seconds from 3 seconds
+- Changed Arachno Carapace armor step height to +0.1 blocks per piece, up to +0.4 with the full set, from +0.05 per piece, up to +0.2
 
 **Succor Stadiums 1.0.0 for Minecraft 26.2 (2026-12-27)**
 
