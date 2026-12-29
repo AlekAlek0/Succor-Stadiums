@@ -4,7 +4,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.gui.Font;
 
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import org.jspecify.annotations.Nullable;
 
@@ -106,7 +106,7 @@ public final class SuggestionDropdown {
         if (event.isDown()) { m.selectNextSuggestion(); return true; }
         if (event.isUp()) { m.selectPreviousSuggestion(); return true; }
         if (event.isConfirmation()) { m.applySuggestion(); return true; }
-        if (event.key() == GLFW.GLFW_KEY_TAB && !event.hasShiftDown()) {
+        if (event.key() == InputConstants.KEY_TAB && !event.hasShiftDown()) {
             // Already complete: let Tab move to the next box instead
             String picked = m.getFilteredSuggestions().get(m.getSelectedSuggestionIndex());
             if (picked.equals(m.getTypedText())) return false;

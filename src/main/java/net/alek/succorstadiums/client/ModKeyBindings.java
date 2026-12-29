@@ -4,7 +4,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.client.KeyMapping;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import org.lwjgl.glfw.GLFW;
 
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 
@@ -23,8 +22,8 @@ public class ModKeyBindings {
         OPEN_CONFIG = KeyMappingHelper.registerKeyMapping(
                 new KeyMapping(
                         "key.succorstadiums.open_config",
-                        InputConstants.Type.KEYSYM,
-                        GLFW.GLFW_KEY_BACKSLASH,
+                        InputConstants.Type.KEYBOARD,
+                        InputConstants.KEY_BACKSLASH,
                         CATEGORY
                 )
         );
@@ -32,8 +31,8 @@ public class ModKeyBindings {
         OPEN_MOB_ARENA_GUI = KeyMappingHelper.registerKeyMapping(
                 new KeyMapping(
                         "key.succorstadiums.open_mob_arena",
-                        InputConstants.Type.KEYSYM,
-                        GLFW.GLFW_KEY_H,
+                        InputConstants.Type.KEYBOARD,
+                        InputConstants.KEY_H,
                         CATEGORY
                 )
         );
@@ -41,8 +40,8 @@ public class ModKeyBindings {
         OPEN_BACKPACK = KeyMappingHelper.registerKeyMapping(
                 new KeyMapping(
                         "key.succorstadiums.open_backpack",
-                        InputConstants.Type.KEYSYM,
-                        GLFW.GLFW_KEY_B,
+                        InputConstants.Type.KEYBOARD,
+                        InputConstants.KEY_B,
                         CATEGORY
                 )
         );
@@ -50,8 +49,8 @@ public class ModKeyBindings {
         COIN_POUCH_TRANSFER_MODIFIER = KeyMappingHelper.registerKeyMapping(
                 new KeyMapping(
                         "key.succorstadiums.coin.pouch_transfer_modifier",
-                        InputConstants.Type.KEYSYM,
-                        GLFW.GLFW_KEY_LEFT_ALT,
+                        InputConstants.Type.KEYBOARD,
+                        InputConstants.KEY_LALT,
                         CATEGORY
                 )
         );

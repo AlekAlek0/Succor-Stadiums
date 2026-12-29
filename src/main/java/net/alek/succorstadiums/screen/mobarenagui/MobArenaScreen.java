@@ -10,7 +10,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.gui.Font;
 import net.minecraft.ChatFormatting;
 
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
@@ -445,7 +445,7 @@ public class MobArenaScreen extends Screen {
          * Tab in the sidebar search completes an arena or group name (the gray ghost text);
          * with nothing to complete it falls through and moves focus as usual.
          */
-        if (typing && search != null && getFocused() == search && event.key() == GLFW.GLFW_KEY_TAB && !event.hasShiftDown()) {
+        if (typing && search != null && getFocused() == search && event.key() == InputConstants.KEY_TAB && !event.hasShiftDown()) {
             String done = sidebar.searchCompletion(search.getValue());
             if (done != null) { search.setValue(done); return true; }
         }
