@@ -7,6 +7,9 @@
 - Added an "Instant reload is on cooldown" message and error sound when left clicking to instantly reload the Arachno-Arcana Crossbow during its cooldown
 
 **Changed**
+- Changed required Minecraft version to 26.4 from 26.2
+- Changed required Fabric Loader version to 0.20.0 or newer from 0.19.2
+- Changed required Cloth Config version to 26.4.173 or newer from 26.2.155
 - Changed Magic Stew eat time to 2.2 seconds from 2.5 seconds
 - Changed Arachno-Arcana Crossbow instant reload Mana Sickness to 10 seconds from 5 seconds
 - Changed Arachno-Arcana Crossbow instant reload cooldown to 20 seconds from 3 seconds

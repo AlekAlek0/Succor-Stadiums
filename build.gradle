@@ -42,6 +42,9 @@ dependencies {
 	// JEI (optional at runtime, only adds recipe and item viewing when installed)
 	compileOnly "maven.modrinth:jei:${project.jei_version}"
 	runtimeOnly "maven.modrinth:jei:${project.jei_version}"
+
+	// MezzConfig (JEI stores its settings with it and will not start without it. Our code never uses it, so runtime only)
+	runtimeOnly "maven.modrinth:mezzconfig:${project.mezz_config_version}"
 }
 
 processResources {

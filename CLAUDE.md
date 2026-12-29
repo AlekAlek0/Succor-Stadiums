@@ -1,6 +1,6 @@
 # Succor Stadiums: instructions for Claude
 
-A Fabric mod for Minecraft 26.2. I work on it on Windows and on a MacBook,
+A Fabric mod for Minecraft 26.4. I work on it on Windows and on a MacBook,
 so these rules apply on both.
 
 ## How to talk to me
@@ -26,6 +26,21 @@ This applies to commit messages, summaries, patch notes and comments.
   `-Increased dog whistle cooldown to 35 seconds from 10`
 - Name the thing being changed (item, mob, trade) so the message makes sense
   on its own in patch notes.
+
+## Versioning
+- The mod uses semantic versioning, starting at 2.0.0. `mod_version` in
+  `gradle.properties` is `MAJOR.MINOR.PATCH+<Minecraft version>`, such as
+  `2.0.0+26.4`.
+- Major: something stops being compatible, such as dropping a Minecraft
+  version, or existing worlds losing items, mobs or saved data.
+- Minor: something new is added and nothing breaks, such as a new item, mob
+  or trade.
+- Patch: only fixes and small adjustments, such as a bug fix or a balance
+  change.
+- When a number goes up, the numbers to its right go back to 0. The
+  `+26.4` part is only a label and does not count when comparing versions.
+- Suggest the next version when a release is being prepared, but only change
+  `mod_version` after I agree.
 
 ## Patch notes
 - Write for players, not for developers. Say what a player will see or feel
@@ -61,7 +76,7 @@ This applies to commit messages, summaries, patch notes and comments.
 - Start each release section in `PATCHNOTES.md` with a bold header: the mod
   version, the Minecraft version, and the date, such as
   `**Succor Stadiums 1.0.0 for Minecraft 26.2 (2026-12-20)**`. The mod version
-  is `mod_version` in `gradle.properties`, without the `+26.2` part.
+  is `mod_version` in `gradle.properties`, without the `+26.4` part.
 - Merge commits that change the same thing into one line. Only the final
   values appear, not each tweak along the way.
 - Leave out changes that were undone before release, even if their commits
