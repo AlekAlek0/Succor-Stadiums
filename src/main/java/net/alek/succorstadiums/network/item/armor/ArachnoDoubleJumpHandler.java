@@ -61,7 +61,7 @@ public class ArachnoDoubleJumpHandler {
         player.push(0.0D, jumpBoost, 0.0D);
         player.fallDistance = 0.0F;
         spawnArachnoDoubleJumpClouds(player);
-        level.playSound(null, player, SoundEvents.COBWEB_STEP, SoundSource.PLAYERS, 1.0f, 1.0f);
+        level.playSound(null, player, SoundEvents.COBWEB.stepSound().orElseThrow().value(), SoundSource.PLAYERS, 1.0f, 1.0f);
 
         ServerPlayNetworking.send(player, new ArachnoDoubleJumpResultPayload(true));
     }
