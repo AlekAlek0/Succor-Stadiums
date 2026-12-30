@@ -66,8 +66,8 @@ public class CardboardShieldSpecialRenderer implements SpecialModelRenderer<Data
         this.model.root().getExtentsForGui(poseStack, output);
     }
 
-    //
-    public void submit(final @Nullable DataComponentMap components, final @NonNull PoseStack poseStack, final SubmitNodeCollector submitNodeCollector, final int lightCoords, final int overlayCoords, final boolean hasFoil, final int outlineColor) {
+    public void submit(final @Nullable DataComponentMap components, final @NonNull PoseStack poseStack, final @NonNull SubmitNodeCollector submitNodeCollector,
+                       final int lightCoords, final int overlayCoords, final boolean hasFoil, final int outlineColor) {
 
         // Get the banner patterns from the components and get the shield's dye color or null if it has none
         BannerPatternLayers patterns = components != null ? components.getOrDefault(DataComponents.BANNER_PATTERNS, BannerPatternLayers.EMPTY) : BannerPatternLayers.EMPTY;
@@ -79,21 +79,24 @@ public class CardboardShieldSpecialRenderer implements SpecialModelRenderer<Data
         // Choose the white base texture if it will be tinted or patterned, otherwise use the plain no pattern one
         SpriteId sprite = hasPatterns ? this.baseSprite : this.baseSpriteNoPattern;
 
-        // Queue the shiel model to be drawn
-        submitNodeCollector.submitModel(this.model, Unit.INSTANCE, poseStack, lightCoords, overlayCoords, -1, sprite, this.sprites, outlineColor, null);
-
-        // If shield has patterns or dye draw the banner pattern layers on top
-        if (hasPatterns) {
-            BannerRenderer.submitPatterns(this.sprites, poseStack, submitNodeCollector, lightCoords, overlayCoords, this.model, Unit.INSTANCE, false, Objects.requireNonNullElse(baseColor, DyeColor.WHITE), patterns, null);
+        // Queue the shield model to be drawn. A plain enchanted shield is drawn with the glint built in
+        if (hasFoil && !hasPatterns) {
+            submitNodeCollector.submitModel(this.model, Unit.INSTANCE, poseStack, RenderTypes.entitySolidGlint(sprite.atlasLocation()), lightCoords, overlayCoords, -1, this.sprites.get(sprite), outlineColor);
+        } else {
+            submitNodeCollector.submitModel(this.model, Unit.INSTANCE, poseStack, lightCoords, overlayCoords, -1, sprite, this.sprites, outlineColor);
         }
 
-        // If the item is enchanted draw the model a second time with the glint render type
-        if (hasFoil) {
-            submitNodeCollector.submitModel(this.model, Unit.INSTANCE, poseStack, RenderTypes.entityGlint(), lightCoords, overlayCoords, -1, this.sprites.get(sprite), 0, null);
+        // If the shield has patterns or dye, draw the banner pattern layers on top
+        if (hasPatterns) {
+            BannerRenderer.submitPatterns(this.sprites, poseStack, submitNodeCollector, lightCoords, overlayCoords, this.model, Unit.INSTANCE, false, Objects.requireNonNullElse(baseColor, DyeColor.WHITE), patterns);
+
+            // If it's enchanted too, draw the glint last, above every pattern layer
+            if (hasFoil) {
+                submitNodeCollector.order(patterns.layers().size() + 2).submitModel(this.model, Unit.INSTANCE, poseStack, RenderTypes.patternedShieldGlint(), lightCoords, overlayCoords, -1, this.sprites.get(sprite), 0);
+            }
         }
     }
 
-    //
     public record Unbaked(Identifier base, Identifier noPattern) implements SpecialModelRenderer.Unbaked<DataComponentMap> {
 
         // Create Identifiers for shield texture as a map codec
