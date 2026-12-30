@@ -3,7 +3,6 @@ package net.alek.succorstadiums.mana;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.util.Mth;
 
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.mojang.serialization.Codec;
@@ -42,7 +41,7 @@ public final class HypermanaData {
 
     public HypermanaData(int hypermana, int maxHypermana, int ticksSinceLastUse, int regenTickCounter) {
         this.maxHypermana = maxHypermana;
-        this.hypermana = Mth.clamp(hypermana, 0, maxHypermana);
+        this.hypermana = Math.clamp(hypermana, 0, maxHypermana);
         this.ticksSinceLastUse = ticksSinceLastUse;
         this.regenTickCounter = regenTickCounter;
     }
