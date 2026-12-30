@@ -1,8 +1,8 @@
 package net.alek.succorstadiums.datagen;
 
 import net.minecraft.world.level.storage.loot.predicates.LootItemEntityPropertyCondition;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
 import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition;
-import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
 import net.minecraft.advancements.predicates.entity.EntityEquipmentPredicate;
@@ -45,7 +45,7 @@ public class ModEntityLootTableProvider extends SimpleFabricLootTableSubProvider
                                         .add(
                                                 LootItem.lootTableItem(Items.LAPIS_LAZULI)
                                                         .apply(SetItemCountFunction.setCount(
-                                                                UniformGenerator.between(2, 4)))
+                                                                ContextIntProviders.between(2, 4)))
                                         )
                         )
         );
@@ -59,7 +59,7 @@ public class ModEntityLootTableProvider extends SimpleFabricLootTableSubProvider
                                         .add(
                                                 LootItem.lootTableItem(ModItems.SUNBURNT_FLESH)
                                                         .apply(SetItemCountFunction.setCount(
-                                                                UniformGenerator.between(0, 4)))
+                                                                ContextIntProviders.between(0, 4)))
                                         )
                         )
                         // 8% chance to drop 1-2 poisonous potatoes
@@ -69,7 +69,7 @@ public class ModEntityLootTableProvider extends SimpleFabricLootTableSubProvider
                                         .add(
                                                 LootItem.lootTableItem(Items.POISONOUS_POTATO)
                                                         .apply(SetItemCountFunction.setCount(
-                                                                UniformGenerator.between(1, 2)))
+                                                                ContextIntProviders.between(1, 2)))
                                         )
                         )
                         // 2% chance to drop 0-2 rotten stew
@@ -79,7 +79,7 @@ public class ModEntityLootTableProvider extends SimpleFabricLootTableSubProvider
                                         .add(
                                                 LootItem.lootTableItem(ModItems.ROTTEN_STEW)
                                                         .apply(SetItemCountFunction.setCount(
-                                                                UniformGenerator.between(0, 2)))
+                                                                ContextIntProviders.between(0, 2)))
                                         )
                         )
                         // 15% chance to drop 0-3 red cloth
@@ -89,7 +89,7 @@ public class ModEntityLootTableProvider extends SimpleFabricLootTableSubProvider
                                         .add(
                                                 LootItem.lootTableItem(ModItems.RED_CLOTH_SCRAP)
                                                         .apply(SetItemCountFunction.setCount(
-                                                                UniformGenerator.between(0, 3)))
+                                                                ContextIntProviders.between(0, 3)))
                                         )
                         )
         );
@@ -103,7 +103,7 @@ public class ModEntityLootTableProvider extends SimpleFabricLootTableSubProvider
                                         .add(
                                                 LootItem.lootTableItem(ModItems.SUNBURNT_FLESH)
                                                         .apply(SetItemCountFunction.setCount(
-                                                                UniformGenerator.between(0, 5)))
+                                                                ContextIntProviders.between(0, 5)))
                                         )
                         )
                         // 10% chance to drop 1-3 poisonous potatoes
@@ -113,7 +113,7 @@ public class ModEntityLootTableProvider extends SimpleFabricLootTableSubProvider
                                         .add(
                                                 LootItem.lootTableItem(Items.POISONOUS_POTATO)
                                                         .apply(SetItemCountFunction.setCount(
-                                                                UniformGenerator.between(1, 3)))
+                                                                ContextIntProviders.between(1, 3)))
                                         )
                         )
                         // 15% chance to drop 0-4 magic flesh
@@ -123,7 +123,7 @@ public class ModEntityLootTableProvider extends SimpleFabricLootTableSubProvider
                                         .add(
                                                 LootItem.lootTableItem(ModItems.MAGIC_FLESH)
                                                         .apply(SetItemCountFunction.setCount(
-                                                                UniformGenerator.between(0, 4)))
+                                                                ContextIntProviders.between(0, 4)))
                                         )
                         )
                         // 3% chance to drop 0-2 rotten stew
@@ -133,7 +133,7 @@ public class ModEntityLootTableProvider extends SimpleFabricLootTableSubProvider
                                         .add(
                                                 LootItem.lootTableItem(ModItems.ROTTEN_STEW)
                                                         .apply(SetItemCountFunction.setCount(
-                                                                UniformGenerator.between(0, 2)))
+                                                                ContextIntProviders.between(0, 2)))
                                         )
                         )
                         // 15% chance to drop 0-3 blue cloth
@@ -143,7 +143,7 @@ public class ModEntityLootTableProvider extends SimpleFabricLootTableSubProvider
                                         .add(
                                                 LootItem.lootTableItem(ModItems.BLUE_CLOTH_SCRAP)
                                                         .apply(SetItemCountFunction.setCount(
-                                                                UniformGenerator.between(0, 3)))
+                                                                ContextIntProviders.between(0, 3)))
                                         )
                         )
         );
@@ -156,7 +156,7 @@ public class ModEntityLootTableProvider extends SimpleFabricLootTableSubProvider
                                         .add(
                                                 LootItem.lootTableItem(ModItems.PLANT_POWDER)
                                                         .apply(SetItemCountFunction.setCount(
-                                                                        UniformGenerator.between(0, 3)
+                                                                ContextIntProviders.between(0, 3)
                                                                 )
                                                         )
                                         )
@@ -168,7 +168,7 @@ public class ModEntityLootTableProvider extends SimpleFabricLootTableSubProvider
                                         .add(
                                                 LootItem.lootTableItem(ModItems.PLANT_FIBER)
                                                         .apply(SetItemCountFunction.setCount(
-                                                                        UniformGenerator.between(0, 4)
+                                                                ContextIntProviders.between(0, 4)
                                                                 )
                                                         )
                                         )
@@ -183,7 +183,7 @@ public class ModEntityLootTableProvider extends SimpleFabricLootTableSubProvider
                                         .add(
                                                 LootItem.lootTableItem(ModItems.SKELCROW_BONE)
                                                         .apply(SetItemCountFunction.setCount(
-                                                                        UniformGenerator.between(0, 4)
+                                                                ContextIntProviders.between(0, 4)
                                                                 )
                                                         )
                                         )
@@ -195,7 +195,7 @@ public class ModEntityLootTableProvider extends SimpleFabricLootTableSubProvider
                                         .add(
                                                 LootItem.lootTableItem(ModItems.BALE_ARROW)
                                                         .apply(SetItemCountFunction.setCount(
-                                                                UniformGenerator.between(0, 4)))
+                                                                ContextIntProviders.between(0, 4)))
                                         )
                         )
                         // 77% chance to drop 0-3 hay clump
@@ -205,7 +205,7 @@ public class ModEntityLootTableProvider extends SimpleFabricLootTableSubProvider
                                         .add(
                                                 LootItem.lootTableItem(ModItems.HAY_CLUMP)
                                                         .apply(SetItemCountFunction.setCount(
-                                                                UniformGenerator.between(0, 3)))
+                                                                ContextIntProviders.between(0, 3)))
                                         )
                         )
                         // 1% chance to drop 1 lucky needle while a haystack is in the offhand
@@ -216,7 +216,7 @@ public class ModEntityLootTableProvider extends SimpleFabricLootTableSubProvider
                                         .add(
                                                 LootItem.lootTableItem(ModItems.LUCKY_NEEDLE)
                                                         .apply(SetItemCountFunction.setCount(
-                                                                UniformGenerator.between(1, 1)))
+                                                                ContextIntProviders.exactly(1)))
                                         )
                         )
                         // 0.5% chance to drop 1 lucky needle otherwise
@@ -227,7 +227,7 @@ public class ModEntityLootTableProvider extends SimpleFabricLootTableSubProvider
                                         .add(
                                                 LootItem.lootTableItem(ModItems.LUCKY_NEEDLE)
                                                         .apply(SetItemCountFunction.setCount(
-                                                                UniformGenerator.between(1, 1)))
+                                                                ContextIntProviders.exactly(1)))
                                         )
                         )
         );
@@ -240,7 +240,7 @@ public class ModEntityLootTableProvider extends SimpleFabricLootTableSubProvider
                                         .add(
                                                 LootItem.lootTableItem(ModItems.GRAY_SPIDER_EYE)
                                                         .apply(SetItemCountFunction.setCount(
-                                                                        UniformGenerator.between(0, 2)
+                                                                ContextIntProviders.between(0, 2)
                                                                 )
                                                         )
                                         )
@@ -252,7 +252,7 @@ public class ModEntityLootTableProvider extends SimpleFabricLootTableSubProvider
                                         .add(
                                                 LootItem.lootTableItem(ModItems.GRAY_SPIDER_LEG)
                                                         .apply(SetItemCountFunction.setCount(
-                                                                UniformGenerator.between(1, 3)))
+                                                                ContextIntProviders.between(1, 3)))
                                         )
                         )
                         // 15% chance to drop 0-4 spider carapace
@@ -262,7 +262,7 @@ public class ModEntityLootTableProvider extends SimpleFabricLootTableSubProvider
                                         .add(
                                                 LootItem.lootTableItem(ModItems.SPIDER_CARAPACE)
                                                         .apply(SetItemCountFunction.setCount(
-                                                                UniformGenerator.between(0, 4)))
+                                                                ContextIntProviders.between(0, 4)))
                                         )
                         )
         );
