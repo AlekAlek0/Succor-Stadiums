@@ -71,7 +71,7 @@ public class ThistleEntity extends Projectile {
 
         // Ran out of time without hitting anything
         if (this.ticksLeft-- <= 0) {
-            this.destroy(level, SoundEvents.SWEET_BERRY_BUSH_BREAK);
+            this.destroy(level, SoundEvents.SWEET_BERRY_BUSH.breakSound().orElseThrow().value());
             return;
         }
 
