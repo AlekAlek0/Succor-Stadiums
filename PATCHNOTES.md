@@ -9,6 +9,7 @@
 
 **Fixed**
 - Fixed a crash that could happen when a Mob Arena ended while another one was running
+- Fixed an error when scrolling in menus before joining a world
 
 **Succor Stadiums 1.0.0 for Minecraft 26.2 (2026-12-29)**
 

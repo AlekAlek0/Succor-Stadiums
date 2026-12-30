@@ -49,9 +49,9 @@ public abstract class PouchScrollMixin {
     @Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
     private void succorstadiums$pouchScroll(long handle, double xoffset, double yoffset, CallbackInfo ci) {
 
-        // Get player and pouch stack
+        // Get player and pouch stack. There is no player on the title screen, so return
         Player player = this.minecraft.player;
-        assert player != null;
+        if (player == null) return;
         ItemStack pouchStack = succorstadiums$findPouch(player);
 
         // If player is a screen or gui overlay return

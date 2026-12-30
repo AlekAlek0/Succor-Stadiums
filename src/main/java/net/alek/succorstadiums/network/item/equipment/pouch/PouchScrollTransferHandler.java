@@ -4,6 +4,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.NonNullList;
+import net.minecraft.util.Prediction;
 
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
@@ -86,15 +87,15 @@ public class PouchScrollTransferHandler {
                 }
 
                 // If either pass succeeded write the item list back to pouch contents
-                // shrink the stack by 1 and return
+                // shrink the stack by 1 and return, else try the next coin stack
                 if (inserted) {
                     pouchStack.set(ModComponents.POUCH_CONTENTS, PouchContents.of(items));
                     stack.shrink(1);
                     if (stack.isEmpty()) {
                         inventory.getNonEquipmentItems().set(i, ItemStack.EMPTY);
                     }
+                    return;
                 }
-                return;
             }
         }
     }
@@ -114,7 +115,7 @@ public class PouchScrollTransferHandler {
                 // Try to insert into players inventory if full drop the coin
                 // and shrink the stack by 1 clears it if empty
                 if (!player.getInventory().add(single)) {
-                    player.drop(single, false);
+                    player.drop(single, false, Prediction.SERVER_ONLY);
                 }
                 slotStack.shrink(1);
                 if (slotStack.isEmpty()) {
