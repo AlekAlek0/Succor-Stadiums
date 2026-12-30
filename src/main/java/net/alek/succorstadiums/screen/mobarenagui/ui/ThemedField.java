@@ -4,8 +4,11 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.ChatFormatting;
+
+import org.jspecify.annotations.NonNull;
 
 import net.alek.succorstadiums.config.Theme;
 
@@ -27,7 +30,7 @@ public class ThemedField extends EditBox {
     private boolean error = false;
     /** Item drawn at the left of the box, or EMPTY for none (see setIcon). */
     private ItemStack icon = ItemStack.EMPTY;
-    /** Grey text at the right end of the box, or "" for none (see suffix). */
+    /** Gray text at the right end of the box, or "" for none (see suffix). */
     private String suffix = "";
 
     /**
@@ -68,11 +71,11 @@ public class ThemedField extends EditBox {
     /** Item drawn at the left of the box (needs iconSpace in the constructor). */
     public void setIcon(ItemStack icon) { this.icon = icon; }
 
-    /** Grey text at the right end of the box, e.g. "sec". The typing area shrinks to make room for it. */
+    /** Gray text at the right end of the box, e.g. "sec". The typing area shrinks to make room for it. */
     public ThemedField suffix(String suffix) {
         this.suffix = suffix;
         // The suffix's width plus a 6 px gap is taken off the typing area, so text stops before it
-        int room = suffix.isEmpty() ? 0 : net.minecraft.client.Minecraft.getInstance().font.width(suffix) + 6;
+        int room = suffix.isEmpty() ? 0 : Minecraft.getInstance().font.width(suffix) + 6;
         setWidth(Math.max(4, getWidth() - room));
         return this;
     }
@@ -88,22 +91,22 @@ public class ThemedField extends EditBox {
      * suffix, then vanilla's text and cursor on top through super.
      */
     @Override
-    public void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
+    public void extractWidgetRenderState(@NonNull GuiGraphicsExtractor graphics) {
         Theme t = ArenaUi.theme();
         // Border color, first match wins: red for an error, accent while typing in it, lighter when hovered
         int border = error ? t.danger.getRGB()
                 : isFocused() ? t.accent.getRGB()
-                : isMouseOver(mouseX, mouseY) ? t.subtext.getRGB()
+                : isMouseOver(graphics.mouseX(), graphics.mouseY()) ? t.subtext.getRGB()
                 : t.border.getRGB();
-        ArenaUi.box(g, outerX, outerY, outerW, outerH, ArenaUi.field(t), border);
+        ArenaUi.box(graphics, outerX, outerY, outerW, outerH, ArenaUi.field(t), border);
         // Items are drawn 16 × 16, so (outerH - 16) / 2 centers the icon up and down
-        if (!icon.isEmpty()) g.item(icon, outerX + 1, outerY + (outerH - 16) / 2);
+        if (!icon.isEmpty()) graphics.item(icon, outerX + 1, outerY + (outerH - 16) / 2);
         // The suffix is right-aligned: start at the right edge minus 4 px padding minus its width
         if (!suffix.isEmpty()) {
-            Font font = net.minecraft.client.Minecraft.getInstance().font;
-            g.text(font, suffix, outerX + outerW - 4 - font.width(suffix), outerY + (outerH - 8) / 2, t.subtext.getRGB(), false);
+            Font font = Minecraft.getInstance().font;
+            graphics.text(font, suffix, outerX + outerW - 4 - font.width(suffix), outerY + (outerH - 8) / 2, t.subtext.getRGB(), false);
         }
         // Last, so vanilla's text, cursor and selection draw on top of our box
-        super.extractWidgetRenderState(g, mouseX, mouseY, a);
+        super.extractWidgetRenderState(graphics);
     }
 }
