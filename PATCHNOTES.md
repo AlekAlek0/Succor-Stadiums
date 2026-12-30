@@ -7,6 +7,9 @@
 - Changed required Fabric Loader version to 0.20.0 or newer from 0.19.2
 - Changed required Cloth Config version to 26.4.173 or newer from 26.2.155
 
+**Fixed**
+- Fixed a crash that could happen when a Mob Arena ended while another one was running
+
 **Succor Stadiums 1.0.0 for Minecraft 26.2 (2026-12-29)**
 
 **Added**

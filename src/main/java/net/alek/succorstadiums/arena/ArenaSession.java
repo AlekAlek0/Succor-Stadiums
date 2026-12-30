@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.*;
@@ -586,7 +587,7 @@ public class ArenaSession {
                 Identifier itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
                 int count = stack.getCount();
                 if (!player.getInventory().add(stack)) {
-                    player.drop(stack, false);
+                    player.drop(stack, false, Prediction.SERVER_ONLY);
                 }
                 // Tell the client so it can show the reward toast
                 ServerPlayNetworking.send(player, new RewardReceivedPayload(itemId, count));

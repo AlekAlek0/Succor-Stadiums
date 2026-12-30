@@ -69,7 +69,9 @@ public class ArenaSessionManager {
     private static void tick(MinecraftServer server) {
         List<String> toRemove = new ArrayList<>();
 
-        for (Map.Entry<String, ArenaSession> entry : activeSessions.entrySet()) {
+        // Loop over a copy: an arena that ends during its tick removes itself from activeSessions,
+        // and changing a map while looping over it can crash the game
+        for (Map.Entry<String, ArenaSession> entry : new ArrayList<>(activeSessions.entrySet())) {
             entry.getValue().tick();
             if (entry.getValue().isFinished()) {
                 toRemove.add(entry.getKey());
