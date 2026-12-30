@@ -1,7 +1,7 @@
 package net.alek.succorstadiums.item;
 
-import net.alek.succorstadiums.item.trinkets.HayStackItem;
-import net.alek.succorstadiums.item.trinkets.LuckyNeedleItem;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProvider;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.core.registries.Registries;
@@ -24,11 +24,13 @@ import static net.alek.succorstadiums.item.ModArmorMaterials.*;
 import net.alek.succorstadiums.item.trinkets.RoseboundTomeItem;
 import static net.alek.succorstadiums.item.ModToolMaterials.*;
 import net.alek.succorstadiums.item.summons.SummonersCaneItem;
+import net.alek.succorstadiums.item.trinkets.LuckyNeedleItem;
 import net.alek.succorstadiums.item.trinkets.FlintCharmItem;
 import net.alek.succorstadiums.item.foods.PlainsBandageItem;
 import net.alek.succorstadiums.item.armor.RedClothArmorItem;
 import net.alek.succorstadiums.item.summons.DogWhistleItem;
 import net.alek.succorstadiums.item.foods.CreeperSalveItem;
+import net.alek.succorstadiums.item.trinkets.HayStackItem;
 import net.alek.succorstadiums.item.armor.BaleArmorItem;
 import net.alek.succorstadiums.item.foods.ManaPasteItem;
 import net.alek.succorstadiums.entity.ModEntityTypes;
@@ -56,8 +58,15 @@ public class ModItems {
     public static final Item GRAY_SPIDER_LEG = registerItem("gray_spider_leg", Item::new);
     public static final Item PLANT_FIBER = registerItem("plant_fiber", Item::new);
     public static final Item SUNBURNT_FLESH = registerItem("sunburnt_flesh", Item::new);
-    public static final Item BLUE_CLOTH_SCRAP = registerItem("blue_cloth_scrap", Item::new);
-    public static final Item RED_CLOTH_SCRAP = registerItem("red_cloth_scrap", Item::new);
+
+
+    public static final ResourceKey<ContextIntProvider> COOKING_TIME_BLUE_CLOTH_SCRAP = ResourceKey.create(Registries.CONTEXT_INT_PROVIDER,
+            Identifier.fromNamespaceAndPath(SuccorStadiums.MOD_ID, "cooking/time_blue_cloth_scrap"));
+    public static final Item BLUE_CLOTH_SCRAP = registerItem("blue_cloth_scrap", properties -> new Item(properties
+            .cookingFuel(COOKING_TIME_BLUE_CLOTH_SCRAP))); // 25 seconds
+    public static final Item RED_CLOTH_SCRAP = registerItem("red_cloth_scrap", properties -> new Item(properties
+            .cookingFuel(ContextIntProviders.COOKING_TIME_WOOD_BLOCKS))); // 15 seconds
+
     public static final Item PURPLE_CLOTH_SCRAP = registerItem("purple_cloth_scrap", Item::new);
     public static final Item SKELCROW_BONE = registerItem("skelcrow_bone", Item::new);
 

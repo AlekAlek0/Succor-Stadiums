@@ -47,7 +47,6 @@ import net.alek.succorstadiums.entity.ModEntityTypes;
 import net.alek.succorstadiums.mana.ManaRegenHandler;
 import net.alek.succorstadiums.particle.ModParticles;
 import net.alek.succorstadiums.command.ModCommands;
-import net.alek.succorstadiums.registries.ModFuels;
 import net.alek.succorstadiums.effect.ModEffects;
 import net.alek.succorstadiums.block.ModBlocks;
 import net.alek.succorstadiums.network.arena.*;
@@ -74,7 +73,6 @@ public class SuccorStadiums implements ModInitializer {
 		ModEffects.registerModEffects();
 		ModBlocks.registerModBlocks();
 		ModItems.registerModItems();
-		ModFuels.registerModFuels();
 		ModAttributes.registerModAttributes();
 		ModComponents.registerModComponents();
 		ModMenus.registerModMenus();
