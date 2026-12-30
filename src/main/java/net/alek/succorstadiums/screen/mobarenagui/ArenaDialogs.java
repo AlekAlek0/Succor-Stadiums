@@ -146,11 +146,11 @@ final class ArenaDialogs {
         String oldName = newWaveNameBox != null ? newWaveNameBox.getValue() : "Wave " + (a.waves().size() + 1);
         String oldDelay = newWaveDelayBox != null ? newWaveDelayBox.getValue() : String.valueOf(a.delaySeconds());
 
-        newWaveNameBox = screen.addStyledField(x + 10, y + 42, fw, 16, "Wave name");
+        newWaveNameBox = screen.addStyledField(x + 10, y + 42, fw, "Wave name");
         newWaveNameBox.setMaxLength(24);
         newWaveNameBox.setValue(oldName);
 
-        newWaveDelayBox = screen.addStyledField(x + 10, y + 74, fw, 16, "Seconds");
+        newWaveDelayBox = screen.addStyledField(x + 10, y + 74, fw, "Seconds");
         newWaveDelayBox.setMaxLength(6);
         newWaveDelayBox.setValue(oldDelay);
 

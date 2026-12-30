@@ -121,13 +121,16 @@ public class MobArenaScreen extends Screen {
         return ArenaUi.theme();
     }
 
-    /** Adds a button or text box to the screen (clickable and drawn every frame until the next rebuild). */
-    <T extends AbstractWidget> T add(T widget) {
-        return addRenderableWidget(widget);
+    /**
+     * Adds a button or text box to the screen (clickable and drawn every frame until the next rebuild).
+     */
+    <T extends AbstractWidget> void add(T widget) {
+        addRenderableWidget(widget);
     }
 
     /** Adds an EditBox that we draw a themed background for, instead of vanilla's black box. */
-    EditBox addStyledField(int x, int y, int w, int h, String hint) {
+    EditBox addStyledField(int x, int y, int w, String hint) {
+        int h = BTN_H; // the painted frame is as tall as a normal button
         // The real box sits 4 px in from the painted frame's left edge, with the text centered up and down
         EditBox box = new EditBox(font, x + 4, y + (h - 8) / 2, w - 8, h - (h - 8) / 2, Component.literal(hint));
         box.setBordered(false); // no vanilla black box; renderStyledFields paints ours
@@ -331,11 +334,13 @@ public class MobArenaScreen extends Screen {
      * mx and my are the mouse position.
      */
     @Override
-    public void extractRenderState(@NonNull GuiGraphicsExtractor g, int mx, int my, float delta) {
+    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics) {
         /*
          * While a right-click menu is open, everything under it acts as if the mouse were away:
          * no hover highlights or tooltips peeking out from behind the menu.
          */
+        int mx = graphics.mouseX();
+        int my = graphics.mouseY();
         int menuMx = mx, menuMy = my;
         if (menus.isOpen()) { mx = -10000; my = -10000; }
         ArenaUi.beginFrame(); // forget last frame's shortened text (see the tooltip at the end)
@@ -344,52 +349,54 @@ public class MobArenaScreen extends Screen {
         int gl = guiLeft(), gt = guiTop(), gw = guiWidth(), gh = guiHeight();
 
         // Frame: sidebar, divider, detail panel
-        g.fill(gl, gt, gl + gw, gt + gh, t.bg.getRGB());
-        g.fill(sidebarX(), gt, sidebarX() + sidebarW(), gt + gh, t.sidebar.getRGB());
-        g.fill(sidebarX() + sidebarW(), gt, sidebarX() + sidebarW() + 1, gt + gh, t.border.getRGB());
-        g.fill(detailX(), gt, detailX() + detailW(), gt + gh, t.panel.getRGB());
+        graphics.fill(gl, gt, gl + gw, gt + gh, t.bg.getRGB());
+        graphics.fill(sidebarX(), gt, sidebarX() + sidebarW(), gt + gh, t.sidebar.getRGB());
+        graphics.fill(sidebarX() + sidebarW(), gt, sidebarX() + sidebarW() + 1, gt + gh, t.border.getRGB());
+        graphics.fill(detailX(), gt, detailX() + detailW(), gt + gh, t.panel.getRGB());
 
         // Worked out again while drawing: which wave row is hovered, and any tooltip the overview wants
         overview.hoveredWave = -1;
         String chipTooltip = null;
 
-        sidebar.render(g, t, mx, my);
+        sidebar.render(graphics, t, mx, my);
 
-        if (showPlayerPicker || detailView != DetailView.OVERVIEW) editors.render(g, t, mx, my);
-        else chipTooltip = overview.render(g, t, mx, my);
+        if (showPlayerPicker || detailView != DetailView.OVERVIEW) editors.render(graphics, t, mx, my);
+        else chipTooltip = overview.render(graphics, t, mx, my);
 
         if (dialogs.isOpen()) {
             ArenaUi.clearCuts(); // the dialog covers the panel: text under it shouldn't show tooltips
-            dialogs.render(g, t);
+            dialogs.render(graphics, t);
         }
-        renderStyledFields(g, t);
+        renderStyledFields(graphics, t);
 
-        super.extractRenderState(g, mx, my, delta); // draws the widgets
+        // Draws the widgets. While a right-click menu covers them, they ignore the mouse like everything else under it
+        if (menus.isOpen()) graphics.extractWithoutMouse(() -> super.extractRenderState(graphics));
+        else super.extractRenderState(graphics);
 
         // Drawn last so they sit on top of the widgets
-        overview.renderDraggedWave(g, t, mx, my);
-        editors.renderDropdowns(g);
+        overview.renderDraggedWave(graphics, t, mx, my);
+        editors.renderDropdowns(graphics);
         if (chipTooltip != null && !dialogs.isOpen() && overview.dragWave < 0) {
             // One tooltip line per "\n" (the "+N" tooltip lists one hidden mob per line)
             List<Component> lines = new ArrayList<>();
             for (String line : chipTooltip.split("\n")) lines.add(Component.literal(line));
-            g.setComponentTooltipForNextFrame(font, lines, mx, my);
+            graphics.setComponentTooltipForNextFrame(font, lines, mx, my);
         } else if (overview.dragWave < 0 && !sidebar.dragging && !overWidget(mx, my)) {
             // Hovering text that was shortened with "…" shows all of it (buttons and text boxes have their own)
             String full = ArenaUi.cutAt(mx, my);
-            if (full != null) g.setTooltipForNextFrame(font, Component.literal(full), mx, my);
+            if (full != null) graphics.setTooltipForNextFrame(font, Component.literal(full), mx, my);
         }
 
-        g.outline(gl, gt, gw, gh, t.border.getRGB()); // the GUI's outer border, over everything inside it
+        graphics.outline(gl, gt, gw, gh, t.border.getRGB()); // the GUI's outer border, over everything inside it
 
         // The menu gets the real mouse position (saved above), so its own rows can still light up
-        menus.render(g, menuMx, menuMy);
+        menus.render(graphics, menuMx, menuMy);
     }
 
     /** True if the mouse is over a visible button or text box (they show their own tooltips). */
     private boolean overWidget(int mx, int my) {
         for (var child : children()) {
-            if (child instanceof AbstractWidget w && w.visible && w.isMouseOver(mx, my)) return true;
+            if (child instanceof AbstractWidget w && w.isMouseOver(mx, my)) return true;
         }
         return false;
     }
