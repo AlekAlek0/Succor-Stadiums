@@ -6,6 +6,7 @@ import net.minecraft.world.inventory.MerchantMenu;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.NonNullList;
+import net.minecraft.util.Prediction;
 
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
@@ -80,7 +81,7 @@ public class WithdrawExactCoinsHandler {
                 int take = Math.min(remaining, slotStack.getCount());
                 ItemStack withdrawn = slotStack.copyWithCount(take);
                 if (!player.getInventory().add(withdrawn)) {
-                    player.drop(withdrawn, false);
+                    player.drop(withdrawn, false, Prediction.SERVER_ONLY);
                 }
                 slotStack.shrink(take);
                 if (slotStack.isEmpty()) {
