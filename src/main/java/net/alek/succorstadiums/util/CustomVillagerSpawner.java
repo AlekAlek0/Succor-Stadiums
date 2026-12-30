@@ -65,7 +65,7 @@ public class CustomVillagerSpawner {
         );
 
         // NBT-equivalent flags
-        villager.setInvulnerable(true);
+        villager.setPermanentlyInvulnerable(true);
         villager.setPersistenceRequired();
         villager.setSilent(true);
         villager.setNoAi(true);
