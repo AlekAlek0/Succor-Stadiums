@@ -7,6 +7,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.Holder;
 import net.minecraft.util.Util;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -82,7 +83,7 @@ public abstract class PouchScrollMixin {
             // Only play the fail sound if 0.5 seconds have passed since it last played
             long now = Util.getMillis();
             if (now - this.succorstadiums$lastFailSoundTime >= FAIL_SOUND_COOLDOWN_MS) {
-                this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASS.value(), 1.0F, 1.0F));
+                this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASS, 1.0F, 1.0F));
                 this.succorstadiums$lastFailSoundTime = now;
             }
             player.sendOverlayMessage(deposit ? NO_COINS_TO_DEPOSIT_MESSAGE : NO_COINS_TO_WITHDRAW_MESSAGE);
@@ -92,7 +93,7 @@ public abstract class PouchScrollMixin {
 
         // Send the PouchScrollTransferPayload and play a sound effect
         ClientPlayNetworking.send(new PouchScrollTransferPayload(deposit));
-        this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(deposit ? SoundEvents.BUNDLE_INSERT : SoundEvents.BUNDLE_REMOVE_ONE, 1.0F, 1.0F));
+        this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(Holder.direct(deposit ? SoundEvents.BUNDLE_INSERT : SoundEvents.BUNDLE_REMOVE_ONE), 1.0F, 1.0F));
         ci.cancel();
     }
 
