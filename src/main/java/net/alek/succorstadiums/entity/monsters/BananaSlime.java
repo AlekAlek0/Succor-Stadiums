@@ -33,8 +33,9 @@ public class BananaSlime extends Slime {
         return new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(ModItems.BANANA_SLIME_BALL).getItem());
     }
 
+    // Leave out the isTiny check to allow tiny banana slimes to be able to do damage
     @Override
-    protected boolean isDealsDamage() {
+    protected boolean canDealDamage() {
         return this.isEffectiveAi();
     }
 }
