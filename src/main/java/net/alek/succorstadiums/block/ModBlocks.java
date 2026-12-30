@@ -1,13 +1,14 @@
 package net.alek.succorstadiums.block;
 
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.Item;
 import net.minecraft.core.Registry;
 
@@ -23,7 +24,7 @@ public class ModBlocks {
             properties -> new EnhancementAnvilBlock(properties
                     .requiresCorrectToolForDrops()
                     .strength(5.0F, 1200.0F)
-                    .sound(SoundType.ANVIL)));
+                    .sound(BlockSoundSets.ANVIL)));
 
 
     private static Block registerBlock(String name, Function<BlockBehaviour.Properties, Block> function) {
