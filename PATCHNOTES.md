@@ -2,6 +2,8 @@
 
 **Unreleased**
 
+**Succor Stadiums 1.0.0 for Minecraft 26.2 (2026-12-29)**
+
 **Added**
 - Added a description to the Magic Thistle tooltip: "Shoots a slow moving projectile."
 - Added an "Instant reload is on cooldown" message and error sound when left clicking to instantly reload the Arachno-Arcana Crossbow during its cooldown
