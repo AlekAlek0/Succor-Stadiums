@@ -1,9 +1,12 @@
 package net.alek.succorstadiums.network.arena;
 
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.Identifier;
+
+import io.netty.buffer.ByteBuf;
 
 import org.jspecify.annotations.NonNull;
 
@@ -23,6 +26,10 @@ public record ArenaDataPayload(List<ArenaEntry> arenas) implements CustomPacketP
     // Create the packet type for the arena action payload identified as succorstadiums:arena_data
     public static final CustomPacketPayload.Type<ArenaDataPayload> TYPE =
             new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(SuccorStadiums.MOD_ID, "arena_data"));
+
+    // Writes and reads a list of text, used for the armor items
+    private static final StreamCodec<ByteBuf, List<String>> STRING_LIST =
+            ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list());
 
     public record ArenaEntry(
             String name, double x, double y, double z,
@@ -102,7 +109,7 @@ public record ArenaDataPayload(List<ArenaEntry> arenas) implements CustomPacketP
             buf.writeUtf(mob.ridingMob() == null ? "" : mob.ridingMob());
             buf.writeUtf(mob.mainHandItem() == null ? "" : mob.mainHandItem());
             buf.writeUtf(mob.offHandItem() == null ? "" : mob.offHandItem());
-            buf.writeCollection(mob.armorItems() == null ? List.of() : mob.armorItems(), FriendlyByteBuf::writeUtf);
+            STRING_LIST.encode(buf, mob.armorItems() == null ? List.of() : mob.armorItems());
             buf.writeUtf(mob.potionEffects() == null ? "" : mob.potionEffects());
             buf.writeUtf(mob.enchantments() == null ? "" : mob.enchantments());
         }
@@ -119,7 +126,7 @@ public record ArenaDataPayload(List<ArenaEntry> arenas) implements CustomPacketP
             String ridingMob = buf.readUtf();
             String mainHandItem = buf.readUtf();
             String offHandItem = buf.readUtf();
-            List<String> armorItems = buf.readCollection(ArrayList::new, FriendlyByteBuf::readUtf);
+            List<String> armorItems = STRING_LIST.decode(buf);
             String potionEffects = buf.readUtf();
             String enchantments = buf.readUtf();
             mobs.add(new MobEntry(mobType, c, size,
@@ -192,7 +199,7 @@ public record ArenaDataPayload(List<ArenaEntry> arenas) implements CustomPacketP
                             buf.writeUtf(mob.ridingMob() == null ? "" : mob.ridingMob());
                             buf.writeUtf(mob.mainHandItem() == null ? "" : mob.mainHandItem());
                             buf.writeUtf(mob.offHandItem() == null ? "" : mob.offHandItem());
-                            buf.writeCollection(mob.armorItems(), FriendlyByteBuf::writeUtf);
+                            STRING_LIST.encode(buf, mob.armorItems());
                             buf.writeUtf(mob.potionEffects() == null ? "" : mob.potionEffects());
                             buf.writeUtf(mob.enchantments() == null ? "" : mob.enchantments());
                         }
@@ -250,7 +257,7 @@ public record ArenaDataPayload(List<ArenaEntry> arenas) implements CustomPacketP
                             String ridingMob = buf.readUtf();
                             String mainHandItem = buf.readUtf();
                             String offHandItem = buf.readUtf();
-                            List<String> armorItems = buf.readCollection(ArrayList::new, FriendlyByteBuf::readUtf);
+                            List<String> armorItems = STRING_LIST.decode(buf);
                             String potionEffects = buf.readUtf();
                             String enchantments = buf.readUtf();
 
