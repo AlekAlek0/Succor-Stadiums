@@ -50,7 +50,7 @@ public class ModEntityTypes {
     public static final EntityType<ThistleEntity> THISTLE = register(
             "thistle", EntityType.Builder.<ThistleEntity>of(ThistleEntity::new, MobCategory.MISC)
                     .noLootTable()
-                    .sized(0.25F, 0.25F)
+                    .sized(0.3125F, 0.3125F)
                     .clientTrackingRange(8)
                     .updateInterval(10)
     );

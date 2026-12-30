@@ -2,20 +2,27 @@
 
 **Unreleased**
 
+**Changed**
+- Changed required Minecraft version to 26.4 from 26.2
+- Changed required Fabric Loader version to 0.20.0 or newer from 0.19.2
+- Changed required Cloth Config version to 26.4.173 or newer from 26.2.155
+
+**Succor Stadiums 1.0.0 for Minecraft 26.2 (2026-12-29)**
+
 **Added**
 - Added a description to the Magic Thistle tooltip: "Shoots a slow moving projectile."
 - Added an "Instant reload is on cooldown" message and error sound when left clicking to instantly reload the Arachno-Arcana Crossbow during its cooldown
 
 **Changed**
-- Changed required Minecraft version to 26.4 from 26.2
-- Changed required Fabric Loader version to 0.20.0 or newer from 0.19.2
-- Changed required Cloth Config version to 26.4.173 or newer from 26.2.155
 - Changed Magic Stew eat time to 2.2 seconds from 2.5 seconds
 - Changed Arachno-Arcana Crossbow instant reload Mana Sickness to 10 seconds from 5 seconds
 - Changed Arachno-Arcana Crossbow instant reload cooldown to 20 seconds from 3 seconds
 - Changed Arachno Carapace armor step height to +0.1 blocks per piece, up to +0.4 with the full set, from +0.05 per piece, up to +0.2
 - Changed Paralysis spark particles to dark blue-green from white
 - Changed Mana Sickness star particles to start as a full star and play in reverse, from ending on the full star
+- Changed Magic Thistle thistle size to 0.31 blocks from 0.25 blocks, making it easier to hit with
+- Changed Magic Thistle quick shot speed to 4 blocks per second from 3 blocks per second
+- Changed Magic Thistle charged shot speed to 6 blocks per second from 5 blocks per second
 
 **Succor Stadiums 1.0.0 for Minecraft 26.2 (2026-12-27)**
 
