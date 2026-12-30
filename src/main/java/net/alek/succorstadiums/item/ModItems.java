@@ -283,11 +283,11 @@ public class ModItems {
             .stacksTo(1)));
 
     // Spawn Egg Items
-    public static final Item FARMBIE_RED_SPAWN_EGG = registerItem("farmbie_red_spawn_egg", properties -> new SpawnEggItem(properties.spawnEgg(ModEntityTypes.FARMBIE_RED)));
-    public static final Item FARMBIE_BLUE_SPAWN_EGG = registerItem("farmbie_blue_spawn_egg", properties -> new SpawnEggItem(properties.spawnEgg(ModEntityTypes.FARMBIE_BLUE)));
-    public static final Item GRASS_CREEPER_SPAWN_EGG = registerItem("grass_creeper_spawn_egg", properties -> new SpawnEggItem(properties.spawnEgg(ModEntityTypes.GRASS_CREEPER)));
-    public static final Item SKELCROW_SPAWN_EGG = registerItem("skelcrow_spawn_egg", properties -> new SpawnEggItem(properties.spawnEgg(ModEntityTypes.SKELCROW)));
-    public static final Item GRAY_SPIDER_SPAWN_EGG = registerItem("gray_spider_spawn_egg", properties -> new SpawnEggItem(properties.spawnEgg(ModEntityTypes.GRAY_SPIDER)));
+    public static final Item FARMBIE_RED_SPAWN_EGG = registerItem("farmbie_red_spawn_egg", properties -> new SpawnEggItem(properties.spawns(ModEntityTypes.FARMBIE_RED)));
+    public static final Item FARMBIE_BLUE_SPAWN_EGG = registerItem("farmbie_blue_spawn_egg", properties -> new SpawnEggItem(properties.spawns(ModEntityTypes.FARMBIE_BLUE)));
+    public static final Item GRASS_CREEPER_SPAWN_EGG = registerItem("grass_creeper_spawn_egg", properties -> new SpawnEggItem(properties.spawns(ModEntityTypes.GRASS_CREEPER)));
+    public static final Item SKELCROW_SPAWN_EGG = registerItem("skelcrow_spawn_egg", properties -> new SpawnEggItem(properties.spawns(ModEntityTypes.SKELCROW)));
+    public static final Item GRAY_SPIDER_SPAWN_EGG = registerItem("gray_spider_spawn_egg", properties -> new SpawnEggItem(properties.spawns(ModEntityTypes.GRAY_SPIDER)));
 
     // Equipment Items
     public static final Item PLAINS_COIN_POUCH = registerItem("plains_coin_pouch", properties -> new PlainsCoinPouchItem(properties
