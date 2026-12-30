@@ -3,9 +3,9 @@ package net.alek.succorstadiums.client.toast;
 import net.minecraft.client.gui.components.toasts.ToastManager;
 import net.minecraft.client.gui.components.toasts.Toast;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
@@ -13,6 +13,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.world.item.Item;
+import net.minecraft.core.Holder;
 
 import org.jspecify.annotations.NonNull;
 
@@ -60,14 +61,14 @@ public class RewardToast implements Toast {
 
     // ToastManager plays this ping once, when the toast first appears
     @Override
-    public SoundEvent getSoundEvent() {
+    public @NonNull Holder<SoundEvent> getSoundEvent() {
         return SoundEvents.UI_TOAST_IN;
     }
 
     // Drawn every frame: background, item icon, then the title and item name
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, @NonNull Font font, long fullyVisibleForMs) {
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, BACKGROUND_SPRITE, 0, 0, width(), height());
+        graphics.blitSprite(GuiPipeline.TEXTURED, BACKGROUND_SPRITE, 0, 0, width(), height());
 
         // Item icon on the left, like the advancement toast
         graphics.fakeItem(stack, 8, 8);
