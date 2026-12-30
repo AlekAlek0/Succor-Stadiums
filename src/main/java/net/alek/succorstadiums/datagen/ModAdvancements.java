@@ -42,7 +42,7 @@ public class ModAdvancements extends FabricAdvancementProvider {
 
         // Root advancement
         AdvancementHolder ROOT = Advancement.Builder.advancement()
-                .display(
+                .rootDisplay(
                         ModItems.BRENNON_ORE,
                         Component.literal("Succor Stadiums"),
                         Component.literal(""),
@@ -62,7 +62,6 @@ public class ModAdvancements extends FabricAdvancementProvider {
                         Items.TOTEM_OF_UNDYING,
                         Component.literal("Vincible"),
                         Component.literal("Die for the first time"),
-                        null,
                         AdvancementType.TASK,
                         true,
                         true,
@@ -78,7 +77,6 @@ public class ModAdvancements extends FabricAdvancementProvider {
                         ModItems.OAK_SWORD,
                         Component.literal("Baby's First Arena"),
                         Component.literal("Complete the first arena"),
-                        null,
                         AdvancementType.TASK,
                         true,
                         true,
@@ -94,7 +92,6 @@ public class ModAdvancements extends FabricAdvancementProvider {
                         Items.OAK_SAPLING,
                         Component.literal("Off to the Big City"),
                         Component.literal("Complete the plains arena"),
-                        null,
                         AdvancementType.TASK,
                         true,
                         true,
@@ -110,7 +107,6 @@ public class ModAdvancements extends FabricAdvancementProvider {
                         Items.ENDER_CHEST,
                         Component.literal("Pocket Dimension"),
                         Component.literal("Open your backpack for the first time"),
-                        null,
                         AdvancementType.TASK,
                         true,
                         true,
@@ -126,7 +122,6 @@ public class ModAdvancements extends FabricAdvancementProvider {
                         ModItems.DOG_WHISTLE,
                         Component.literal("Endless Companions"),
                         Component.literal("Use a summon item for the first time"),
-                        null,
                         AdvancementType.TASK,
                         true,
                         true,
