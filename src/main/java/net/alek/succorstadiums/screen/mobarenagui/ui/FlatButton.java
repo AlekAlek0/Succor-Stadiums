@@ -10,6 +10,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 
 import org.jspecify.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
 
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -17,7 +18,7 @@ import java.util.function.Supplier;
 import net.alek.succorstadiums.config.Theme;
 
 /**
- * A flat, theme-colored button that replaces vanilla's grey stone button in the arena GUI.
+ * A flat, theme-colored button that replaces vanilla's gray stone button in the arena GUI.
  * <p>
  * It extends AbstractButton, so Minecraft still handles clicking, the click sound,
  * keyboard activation (Enter/Space when focused) and narration for us; we only change
@@ -54,7 +55,7 @@ public class FlatButton extends AbstractButton {
     private final @Nullable Icon icon;
     /** What happens on click; it's given the input so it can check Shift / Ctrl. */
     private final Consumer<InputWithModifiers> onPress;
-    /** Grey text at the right end of a ROW button, or null (see rightText). */
+    /** Gray text at the right end of a ROW button, or null (see rightText). */
     private @Nullable Supplier<String> rightText;
 
     /** A button whose action wants the input, for example to do something else when Shift is held. */
@@ -92,7 +93,7 @@ public class FlatButton extends AbstractButton {
         return this;
     }
 
-    /** Grey text at the right end of a ROW button; read every frame, so it can change while typing. */
+    /** Gray text at the right end of a ROW button; read every frame, so it can change while typing. */
     public FlatButton rightText(Supplier<String> text) {
         this.rightText = text;
         return this;
@@ -100,7 +101,7 @@ public class FlatButton extends AbstractButton {
 
     /** Called by AbstractButton on a click, or Enter / Space while focused. */
     @Override
-    public void onPress(InputWithModifiers input) {
+    public void onPress(@NonNull InputWithModifiers input) {
         onPress.accept(input);
     }
 
@@ -110,11 +111,11 @@ public class FlatButton extends AbstractButton {
      * box, icon and label are drawn with them.
      */
     @Override
-    protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
+    protected void extractContents(@NonNull GuiGraphicsExtractor graphics) {
         Theme t = ArenaUi.theme();
         Font font = Minecraft.getInstance().font;
         // "Hot" = hovered or selected with Tab; a disabled button never lights up
-        boolean hot = isHoveredOrFocused() && active;
+        boolean hot = isHighlighted() && active;
         int x = getX(), y = getY(), w = getWidth(), h = getHeight();
 
         int fill, border, content;
@@ -170,7 +171,7 @@ public class FlatButton extends AbstractButton {
             }
         }
 
-        // Greyed out when disabled: blend everything toward the panel color
+        // Grayed out when disabled: blend everything toward the panel color
         if (!active) {
             int panel = t.panel.getRGB();
             if (fill != 0) fill = ArenaUi.mix(fill, panel, 0.55f);
@@ -179,19 +180,19 @@ public class FlatButton extends AbstractButton {
         }
 
         // The box: fill, then the outline over its edge; a selected tab gets a 2 px accent line along the bottom
-        if (fill != 0) g.fill(x, y, x + w, y + h, fill);
-        if (style == Style.DASHED) ArenaUi.dashedOutline(g, x, y, w, h, border);
-        else if (border != 0) g.outline(x, y, w, h, border);
-        if (style == Style.TAB_SELECTED) g.fill(x, y + h - 2, x + w, y + h, t.accent.getRGB());
+        if (fill != 0) graphics.fill(x, y, x + w, y + h, fill);
+        if (style == Style.DASHED) ArenaUi.dashedOutline(graphics, x, y, w, h, border);
+        else if (border != 0) graphics.outline(x, y, w, h, border);
+        if (style == Style.TAB_SELECTED) graphics.fill(x, y + h - 2, x + w, y + h, t.accent.getRGB());
 
         String label = getMessage().getString();
 
-        // ROW: icon and label on the left, optional grey text on the right
+        // ROW: icon and label on the left, optional gray text on the right
         if (style == Style.ROW) {
             // cx walks right as each piece is drawn
             int cx = x + 6;
             if (icon != null) {
-                icon.draw(g, cx, y + (h - icon.height) / 2, t.subtext.getRGB());
+                icon.draw(graphics, cx, y + (h - icon.height) / 2, t.subtext.getRGB());
                 cx += icon.width + 6;
             }
             // Measure the right text first, so the title is cut short before it runs into it
@@ -199,10 +200,10 @@ public class FlatButton extends AbstractButton {
             int rightW = right.isEmpty() ? 0 : font.width(right) + 12;
             String shown = ArenaUi.truncate(font, label, x + w - rightW - cx - 4);
             // Text is 8 px tall, so (h - 8) / 2 centers it up and down
-            g.text(font, shown, cx, y + (h - 8) / 2, content, false);
-            fullLabelTooltip(g, label, shown, mouseX, mouseY);
+            graphics.text(font, shown, cx, y + (h - 8) / 2, content, false);
+            fullLabelTooltip(graphics, label, shown);
             if (!right.isEmpty()) {
-                g.text(font, right, x + w - 6 - font.width(right), y + (h - 8) / 2, t.subtext.getRGB(), false);
+                graphics.text(font, right, x + w - 6 - font.width(right), y + (h - 8) / 2, t.subtext.getRGB(), false);
             }
             return;
         }
@@ -212,29 +213,29 @@ public class FlatButton extends AbstractButton {
         int gap = icon != null && !label.isEmpty() ? 4 : 0;
         String full = label;
         label = ArenaUi.truncate(font, label, w - 8 - iconW - gap);
-        fullLabelTooltip(g, full, label, mouseX, mouseY);
+        fullLabelTooltip(graphics, full, label);
         // Measure icon + gap + text together, then start half the leftover space in from the left
         int contentW = iconW + gap + font.width(label);
         int cx = x + (w - contentW) / 2;
         if (icon != null) {
-            icon.draw(g, cx, y + (h - icon.height) / 2, content);
+            icon.draw(graphics, cx, y + (h - icon.height) / 2, content);
             cx += iconW + gap;
         }
         if (!label.isEmpty()) {
-            g.text(font, label, cx, y + (h - 8) / 2, content, false);
+            graphics.text(font, label, cx, y + (h - 8) / 2, content, false);
         }
     }
 
     /** Hovering a button whose label had to be shortened (and that has no tooltip of its own) shows all of it. */
-    private void fullLabelTooltip(GuiGraphicsExtractor g, String full, String shown, int mouseX, int mouseY) {
+    private void fullLabelTooltip(GuiGraphicsExtractor graphics, String full, String shown) {
         if (!hasTooltip && !full.equals(shown) && isHovered()) {
-            g.setTooltipForNextFrame(Minecraft.getInstance().font, Component.literal(full), mouseX, mouseY);
+            graphics.setTooltipForNextFrame(Minecraft.getInstance().font, Component.literal(full), graphics.mouseX(), graphics.mouseY());
         }
     }
 
     /** What the narrator (screen reader) says for this button: vanilla's usual "label, button". */
     @Override
-    protected void updateWidgetNarration(NarrationElementOutput output) {
+    protected void updateWidgetNarration(@NonNull NarrationElementOutput output) {
         defaultButtonNarrationText(output);
     }
 }
