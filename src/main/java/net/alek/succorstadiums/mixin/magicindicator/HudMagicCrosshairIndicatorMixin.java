@@ -1,12 +1,11 @@
 package net.alek.succorstadiums.mixin.magicindicator;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.AttackIndicatorStatus;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Hud;
 import net.minecraft.util.ARGB;
@@ -43,7 +42,7 @@ public abstract class HudMagicCrosshairIndicatorMixin {
     private static final int VANILLA_OVERLAP_SHIFT = ICON_HEIGHT + 2;
 
     @Inject(method = "extractCrosshair", at = @At("TAIL"))
-    private void succorstadiums$extractMagicCrosshairIndicator(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void succorstadiums$extractMagicCrosshairIndicator(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         if (SuccorStadiumsConfigScreen.getConfig().magicIndicatorMode != MagicIndicatorMode.CROSSHAIR) {
             return;
         }
@@ -63,7 +62,7 @@ public abstract class HudMagicCrosshairIndicatorMixin {
         }
 
         float cooldownPercent = player.getCooldowns()
-                .getCooldownPercent(heldItem, deltaTracker.getGameTimeDeltaPartialTick(false));
+                .getCooldownPercent(heldItem, graphics.deltaTracker().getGameTimeDeltaPartialTick(false));
 
         if (cooldownPercent <= 0.0F) {
             return;
@@ -76,12 +75,12 @@ public abstract class HudMagicCrosshairIndicatorMixin {
             y += VANILLA_OVERLAP_SHIFT;
         }
 
-        graphics.blit(RenderPipelines.GUI_TEXTURED, MAGIC_INDICATOR_BACKGROUND,
+        graphics.blit(GuiPipeline.TEXTURED, MAGIC_INDICATOR_BACKGROUND,
                 x, y, 0.0F, 0.0F, ICON_WIDTH, ICON_HEIGHT, ICON_WIDTH, ICON_HEIGHT, ARGB.opaque(-1));
 
         int fillWidth = (int) ((1.0F - cooldownPercent) * (float) ICON_WIDTH);
 
-        graphics.blit(RenderPipelines.GUI_TEXTURED, MAGIC_INDICATOR_PROGRESS,
+        graphics.blit(GuiPipeline.TEXTURED, MAGIC_INDICATOR_PROGRESS,
                 x, y, 0.0F, 0.0F, fillWidth, ICON_HEIGHT, ICON_WIDTH, ICON_HEIGHT, ARGB.opaque(-1));
     }
 
