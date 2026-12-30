@@ -41,7 +41,7 @@ public class HayClumpEntity extends ThrowableItemProjectile {
 
     private ParticleOptions getParticle() {
         ItemStack item = this.getItem();
-        return item.isEmpty() ? ParticleTypes.ITEM_SNOWBALL : new ItemParticleOption(ParticleTypes.ITEM, ItemStackTemplate.fromNonEmptyStack(item));
+        return item.isEmpty() ? ParticleTypes.POOF : new ItemParticleOption(ParticleTypes.ITEM, ItemStackTemplate.fromNonEmptyStack(item));
     }
 
     @Override
