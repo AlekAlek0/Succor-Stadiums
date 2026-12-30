@@ -37,9 +37,9 @@ public class BananaSlimeOuterLayer extends RenderLayer<SlimeRenderState, SlimeMo
             int outlineColor = state.outlineColor;
 
             if (appearsGlowingWithInvisibility) {
-                submitNodeCollector.order(1).submitModel(this.model, state, poseStack, RenderTypes.outline(BananaSlimeRenderer.TEXTURE), lightCoords, overlayCoords, outlineColor, null);
+                submitNodeCollector.order(1).submitModel(this.model, state, poseStack, RenderTypes.outline(BananaSlimeRenderer.TEXTURE), lightCoords, overlayCoords, outlineColor);
             } else {
-                submitNodeCollector.order(1).submitModel(this.model, state, poseStack, RenderTypes.entityTranslucent(BananaSlimeRenderer.TEXTURE), lightCoords, overlayCoords, outlineColor, null);
+                submitNodeCollector.order(1).submitModel(this.model, state, poseStack, RenderTypes.entityTranslucent(BananaSlimeRenderer.TEXTURE), lightCoords, overlayCoords, outlineColor);
             }
         }
     }
