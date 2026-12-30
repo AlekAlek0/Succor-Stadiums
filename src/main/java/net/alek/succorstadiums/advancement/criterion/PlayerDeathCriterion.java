@@ -1,17 +1,20 @@
 package net.alek.succorstadiums.advancement.criterion;
 
-import net.minecraft.advancements.predicates.ContextAwarePredicate;
+import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.minecraft.advancements.triggers.SimpleCriterionTrigger;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.core.Holder;
 
 import com.mojang.serialization.Codec;
+
+import org.jspecify.annotations.NonNull;
 
 import java.util.Optional;
 
 public class PlayerDeathCriterion extends SimpleCriterionTrigger<PlayerDeathCriterion.Conditions> {
 
     @Override
-    public Codec<Conditions> codec() {
+    public @NonNull Codec<Conditions> codec() {
         return Conditions.CODEC;
     }
 
@@ -19,12 +22,12 @@ public class PlayerDeathCriterion extends SimpleCriterionTrigger<PlayerDeathCrit
         trigger(player, Conditions::requirementsMet);
     }
 
-    public record Conditions(Optional<ContextAwarePredicate> playerPredicate) implements SimpleCriterionTrigger.SimpleInstance {
-        public static Codec<PlayerDeathCriterion.Conditions> CODEC = ContextAwarePredicate.CODEC.optionalFieldOf("player")
+    public record Conditions(Optional<Holder<LootItemCondition>> playerPredicate) implements SimpleCriterionTrigger.SimpleInstance {
+        public static final Codec<PlayerDeathCriterion.Conditions> CODEC = LootItemCondition.CODEC.optionalFieldOf("player")
                 .xmap(Conditions::new, Conditions::player).codec();
 
         @Override
-        public Optional<ContextAwarePredicate> player() {
+        public @NonNull Optional<Holder<LootItemCondition>> player() {
             return this.playerPredicate;
         }
 
