@@ -94,10 +94,10 @@ final class ArenaContextMenus {
             boolean outside = !open.isMouseOver(mx, my);
             if (open.mouseClicked(mx, my) && menu == open) close();
             // Right-clicking somewhere else moves the menu there, as on a desktop
-            if (!(outside && event.button() == 1)) return true;
+            if (!(outside && event.isRightMouse())) return true;
         }
-        // Button 1 is the right mouse button (0 is left). No menu while a wave is being dragged.
-        return event.button() == 1 && screen.overview.dragWave < 0 && open(mx, my);
+        // Only a right-click opens a menu, and not while a wave is being dragged
+        return event.isRightMouse() && screen.overview.dragWave < 0 && open(mx, my);
     }
 
     /** Opens the right menu for the spot that was right-clicked. Returns false if there's none. */

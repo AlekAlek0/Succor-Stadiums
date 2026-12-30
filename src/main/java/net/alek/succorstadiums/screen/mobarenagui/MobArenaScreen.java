@@ -492,7 +492,7 @@ public class MobArenaScreen extends Screen {
 
         if (super.mouseClicked(event, doubleClick)) return true; // buttons and text boxes
         // The rows below are left-click only, and covered while a dialog is open
-        if (dialogs.isOpen() || event.button() != 0) return false;
+        if (dialogs.isOpen() || !event.isLeftMouse()) return false;
 
         // Nothing took the click: let go of the search box so keyboard shortcuts work again
         if (getFocused() == sidebar.searchBox) setFocused(null);
