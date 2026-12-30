@@ -33,7 +33,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "succorstadiums:arachno_carapace_chestplate"
+        "recipes": "succorstadiums:arachno_carapace_chestplate"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

@@ -23,7 +23,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "succorstadiums:arachno_carapace_helmet"
+        "recipes": "succorstadiums:arachno_carapace_helmet"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

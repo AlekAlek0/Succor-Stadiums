@@ -33,7 +33,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "succorstadiums:arachno_carapace_boots"
+        "recipes": "succorstadiums:arachno_carapace_boots"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

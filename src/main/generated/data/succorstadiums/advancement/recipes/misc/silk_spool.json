@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "succorstadiums:silk_spool"
+        "recipes": "succorstadiums:silk_spool"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

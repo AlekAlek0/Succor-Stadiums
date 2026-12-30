@@ -1,7 +1,7 @@
-// 26.2	-999999999-01-01T00:00:00	Succor Stadiums/minecraft:entity Loot Table
-5bddca8665f4438444f590ddf62faa4e1b9c3788 data/succorstadiums/loot_table/entities/banana_slime.json
-936cb1cfb7a7ef5383acb931cb5515f655c1df39 data/succorstadiums/loot_table/entities/farmbie_blue.json
-01f066f773d87956afc1169df1a88e4a5afe124b data/succorstadiums/loot_table/entities/farmbie_red.json
-7e69001c9dfb53be6086a357d743e84620ec466f data/succorstadiums/loot_table/entities/grass_creeper.json
-eb0360995798853c8d06680fc871bec17e1d1f9c data/succorstadiums/loot_table/entities/gray_spider.json
-14bfb8abc2ca8d90480433bb02aac9da61d30d81 data/succorstadiums/loot_table/entities/skelcrow.json
+// 26.4	-999999999-01-01T00:00:00	Succor Stadiums/minecraft:entity Loot Table
+51b0032c4af665fbab4be4f18e09af5634ad1cdd data/succorstadiums/loot_table/entities/banana_slime.json
+579b2bd0fe0f572b5f0ef76c9ac553b245941142 data/succorstadiums/loot_table/entities/farmbie_blue.json
+7fd4d36d2472616e4dc1ab213e49d76cf3e4788d data/succorstadiums/loot_table/entities/farmbie_red.json
+f55f16c3185a1377e03cfab0485f7e2b242ba8e7 data/succorstadiums/loot_table/entities/grass_creeper.json
+c5f6970d572893a6c858025e7f7156cfff6be180 data/succorstadiums/loot_table/entities/gray_spider.json
+825a8cc24d1150aa5e8c64333345d74608ab217a data/succorstadiums/loot_table/entities/skelcrow.json

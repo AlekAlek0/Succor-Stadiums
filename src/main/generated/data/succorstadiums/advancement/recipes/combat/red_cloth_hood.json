@@ -23,7 +23,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "succorstadiums:red_cloth_hood"
+        "recipes": "succorstadiums:red_cloth_hood"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

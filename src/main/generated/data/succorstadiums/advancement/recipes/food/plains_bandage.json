@@ -23,7 +23,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "succorstadiums:plains_bandage"
+        "recipes": "succorstadiums:plains_bandage"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

@@ -33,7 +33,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "succorstadiums:bownana"
+        "recipes": "succorstadiums:bownana"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

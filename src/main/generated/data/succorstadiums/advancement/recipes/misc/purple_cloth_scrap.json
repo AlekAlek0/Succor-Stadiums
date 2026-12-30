@@ -33,7 +33,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "succorstadiums:purple_cloth_scrap"
+        "recipes": "succorstadiums:purple_cloth_scrap"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

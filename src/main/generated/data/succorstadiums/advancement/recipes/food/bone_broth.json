@@ -23,7 +23,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "succorstadiums:bone_broth"
+        "recipes": "succorstadiums:bone_broth"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

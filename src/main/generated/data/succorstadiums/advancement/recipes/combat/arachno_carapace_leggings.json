@@ -33,7 +33,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "succorstadiums:arachno_carapace_leggings"
+        "recipes": "succorstadiums:arachno_carapace_leggings"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

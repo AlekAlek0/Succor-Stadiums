@@ -23,7 +23,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "succorstadiums:red_cloth_pants"
+        "recipes": "succorstadiums:red_cloth_pants"
       },
       "trigger": "minecraft:recipe_unlocked"
     }
