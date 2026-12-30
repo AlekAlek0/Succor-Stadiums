@@ -1,6 +1,7 @@
 package net.alek.succorstadiums.network.arena;
 
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.MinecraftServer;
@@ -9,7 +10,6 @@ import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.NonNull;
 
 import java.util.stream.Collectors;
-import java.util.ArrayList;
 import java.util.List;
 
 import net.alek.succorstadiums.SuccorStadiums;
@@ -20,9 +20,10 @@ public record AdvancementListPayload(List<String> ids) implements CustomPacketPa
     public static final CustomPacketPayload.Type<AdvancementListPayload> TYPE =
             new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(SuccorStadiums.MOD_ID, "advancement_list"));
 
-    public static final StreamCodec<FriendlyByteBuf, AdvancementListPayload> CODEC = StreamCodec.of(
-            (buf, p) -> buf.writeCollection(p.ids(), FriendlyByteBuf::writeUtf),
-            buf -> new AdvancementListPayload(buf.readCollection(ArrayList::new, FriendlyByteBuf::readUtf))
+    // Sends the IDs as a list of text. STRING_UTF8 handles one ID, and list() repeats it for the whole list
+    public static final StreamCodec<FriendlyByteBuf, AdvancementListPayload> CODEC = StreamCodec.composite(
+            ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), AdvancementListPayload::ids,
+            AdvancementListPayload::new
     );
 
     @Override
