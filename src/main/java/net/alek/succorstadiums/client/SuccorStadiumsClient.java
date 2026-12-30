@@ -1,7 +1,7 @@
 package net.alek.succorstadiums.client;
 
 
-import net.minecraft.client.renderer.special.SpecialModelRenderers;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.client.model.object.equipment.ShieldModel;
 import net.minecraft.client.renderer.entity.EntityRenderers;
@@ -10,10 +10,11 @@ import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.core.WritableRegistry;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.resources.Identifier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.core.Registry;
 
 import net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -57,19 +58,19 @@ public class SuccorStadiumsClient implements ClientModInitializer {
         ScreenCloseHandler.register();
         KeyInputHandler.register();
 
-        EntityRenderers.register(ModEntityTypes.RAZOR_THORN, RazorThornEntityRenderer::new);
-        EntityRenderers.register(ModEntityTypes.BALE_ARROW, BaleArrowEntityRenderer::new);
-        EntityRenderers.register(ModEntityTypes.HAY_CLUMP, ThrownItemRenderer::new);
-        EntityRenderers.register(ModEntityTypes.THISTLE, ThistleEntityRenderer::new);
+        EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, ModEntityTypes.RAZOR_THORN, RazorThornEntityRenderer::new);
+        EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, ModEntityTypes.BALE_ARROW, BaleArrowEntityRenderer::new);
+        EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, ModEntityTypes.HAY_CLUMP, ThrownItemRenderer::new);
+        EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, ModEntityTypes.THISTLE, ThistleEntityRenderer::new);
 
-        EntityRenderers.register(ModEntityTypes.BANANA_SLIME, BananaSlimeRenderer::new);
-        EntityRenderers.register(ModEntityTypes.FARMBIE_RED, FarmbieRedRenderer::new);
-        EntityRenderers.register(ModEntityTypes.FARMBIE_BLUE, FarmbieBlueRenderer::new);
-        EntityRenderers.register(ModEntityTypes.GRASS_CREEPER, GrassCreeperRenderer::new);
-        EntityRenderers.register(ModEntityTypes.SKELCROW, SkelcrowRenderer::new);
-        EntityRenderers.register(ModEntityTypes.GRAY_SPIDER, GraySpiderRenderer::new);
+        EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, ModEntityTypes.BANANA_SLIME, BananaSlimeRenderer::new);
+        EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, ModEntityTypes.FARMBIE_RED, FarmbieRedRenderer::new);
+        EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, ModEntityTypes.FARMBIE_BLUE, FarmbieBlueRenderer::new);
+        EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, ModEntityTypes.GRASS_CREEPER, GrassCreeperRenderer::new);
+        EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, ModEntityTypes.SKELCROW, SkelcrowRenderer::new);
+        EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, ModEntityTypes.GRAY_SPIDER, GraySpiderRenderer::new);
 
-        SpecialModelRenderers.ID_MAPPER.put(Identifier.fromNamespaceAndPath("succorstadiums", "cardboard_shield"), CardboardShieldSpecialRenderer.Unbaked.MAP_CODEC);
+        Registry.register(BuiltInClientRegistries.SPECIAL_MODEL_RENDERER_TYPE, "succorstadiums:cardboard_shield", CardboardShieldSpecialRenderer.Unbaked.MAP_CODEC);
         ModelLayerRegistry.registerModelLayer(CardboardShieldLayers.CARDBOARD_SHIELD, ShieldModel::createLayer);
 
         ParticleProviderRegistry.getInstance().register(ModParticles.FOREST_ANGRY, sprites -> new ForestAuraParticle.Provider(sprites, false));
@@ -84,7 +85,7 @@ public class SuccorStadiumsClient implements ClientModInitializer {
         ArenaRadiusRenderer.register();
         ItemLore.register();
 
-        MenuScreens.register(ModMenus.ENHANCEMENT, EnhancementScreen::new);
+        MenuScreens.register((WritableRegistry<MenuScreens.ScreenConstructor<?,?>>) BuiltInClientRegistries.MENU_SCREEN, ModMenus.ENHANCEMENT, EnhancementScreen::new);
 
         ClientPlayNetworking.registerGlobalReceiver(ResurrectionAmuletPayload.TYPE, (payload, context) -> context.client().execute(() -> {
             ItemStack stack = new ItemStack(ModItems.RESURRECTION_AMULET);
