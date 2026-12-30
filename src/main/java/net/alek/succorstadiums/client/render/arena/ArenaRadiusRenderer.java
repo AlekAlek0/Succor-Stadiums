@@ -1,7 +1,6 @@
 package net.alek.succorstadiums.client.render.arena;
 
-import net.minecraft.client.renderer.StagedVertexBuffer;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.resources.ResourceKey;
@@ -14,21 +13,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.util.Mth;
 
-import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.PrimitiveTopology;
 import com.mojang.blaze3d.vertex.PoseStack;
 import org.joml.Matrix4fc;
-import org.joml.Matrix4f;
-import org.joml.Vector3f;
-import org.joml.Vector4f;
 
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionContext;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -42,7 +34,6 @@ import java.util.LinkedHashMap;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.ArrayList;
-import java.util.Optional;
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.List;
@@ -63,7 +54,7 @@ import net.alek.succorstadiums.arena.SpawnSpot;
 // How it works each frame:
 //   1. Extraction (extract): reads the config, the arena data and the scan results into an immutable Frame
 //      and submits the label text.
-//   2. Drawing (renderAndDraw): turns the Frame into vertices and draws them in one batch.
+//   2. Submitting (submitGeometry): hands the walls and tiles to the game, which draws them in one batch.
 // Between frames, every tick: pollArenaData keeps the arena data fresh and scanInvalidTiles finds the invalid
 // blocks.
 //
@@ -78,18 +69,6 @@ public final class ArenaRadiusRenderer {
 
     // Invalid tiles are stored as x, y, z, reason (SpawnSpot.Spot ordinal) quads
     private static final int TILE_STRIDE = 4;
-
-    // Bytes reserved for the vertex buffer (1 << 22 = 4 MB), sized for the largest values the config allows:
-    // 32 arenas x 4 wall panels x 8 vertices x 16 bytes = 16 KB, plus 20000 tiles x 8 vertices x 16 bytes = 2.5 MB
-    private static final int BUFFER_SIZE = 1 << 22;
-
-    // Vanilla filled-box pipeline: translucent, depth tested (hidden behind blocks)
-    private static final RenderPipeline PIPELINE = RenderPipelines.DEBUG_FILLED_BOX;
-
-    // Initialize fixed values for a color multiplier of white, no model offset, and an unused texture matrix
-    private static final Vector4f COLOR_MODULATOR = new Vector4f(1f, 1f, 1f, 1f);
-    private static final Vector3f MODEL_OFFSET = new Vector3f();
-    private static final Matrix4f TEXTURE_MATRIX = new Matrix4f();
 
     // ── State ─────────────────────────────────────────────────────────────────
 
@@ -132,10 +111,6 @@ public final class ArenaRadiusRenderer {
 
     // Ticks counted since the last arena data request
     private static int pollTicks = 0;
-    // The GPU buffer the vertices are written into (created the first time something is drawn)
-    private static StagedVertexBuffer stagedBuffer = null;
-    // Set once the pipeline error has been logged, so it isn't logged every frame
-    private static boolean warnedTopology = false;
     // Set if floating text throws an error, which turns the labels off (the wall keeps working)
     private static boolean labelsBroken = false;
 
@@ -187,16 +162,14 @@ public final class ArenaRadiusRenderer {
     public static void register() {
         // Every frame, after the world is read: build the immutable frame and submit the labels
         LevelExtractionEvents.END_EXTRACTION.register(ArenaRadiusRenderer::extract);
-        // Every frame, after translucent terrain: draw the frame
-        LevelRenderEvents.AFTER_TRANSLUCENT_TERRAIN.register(ArenaRadiusRenderer::renderAndDraw);
+        // Every frame, while the game collects things to draw: submit the walls and tiles
+        LevelRenderEvents.COLLECT_SUBMITS.register(ArenaRadiusRenderer::submitGeometry);
         // Every tick: ask the server for fresh arena data while an overlay is on
         ClientTickEvents.END_CLIENT_TICK.register(ArenaRadiusRenderer::pollArenaData);
         // Every tick: run a slice of the invalid tile scan
         ClientTickEvents.END_CLIENT_TICK.register(ArenaRadiusRenderer::scanInvalidTiles);
         // Switch every overlay off when you leave the world
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> clear());
-        // Free the GPU buffer when the game closes
-        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> close());
     }
 
     // Whether an arena's overlay is switched on (used for the Show / Hide Area button text)
@@ -655,8 +628,8 @@ public final class ArenaRadiusRenderer {
 
     // ── Drawing ───────────────────────────────────────────────────────────────
 
-    // Every frame after translucent terrain: turns the frame into vertices and draws them in one batch
-    private static void renderAndDraw(LevelRenderContext context) {
+    // Every frame: picks the arenas to draw and submits their walls and tiles to the game as one batch
+    private static void submitGeometry(LevelSubmitContext context) {
         // The latest frame from extraction
         Frame current = frame;
         if (current == null || current.states().isEmpty()) return;
@@ -683,88 +656,30 @@ public final class ArenaRadiusRenderer {
             drawList = new ArrayList<>(drawList.subList(0, set.maxArenasDrawn()));
         }
 
-        // The vertex format the pipeline expects
-        var format = PIPELINE.getVertexFormatBinding(0);
-        if (format == null) return;
-
-        // This code writes quads, so the pipeline has to draw quads
-        PrimitiveTopology primitive = PIPELINE.getPrimitiveTopology();
-        if (primitive != PrimitiveTopology.QUADS) {
-            if (!warnedTopology) {
-                warnedTopology = true;
-                LOGGER.error("Arena area renderer expects a QUADS pipeline but got {}", primitive);
-            }
-            return;
-        }
-
-        // Create the vertex buffer the first time it is needed
-        if (stagedBuffer == null) {
-            stagedBuffer = new StagedVertexBuffer(() -> "Arena Area Buffer", BUFFER_SIZE);
-        }
-
-        // Start a new draw inside the buffer
-        var draw = stagedBuffer.appendDraw(format, primitive, RenderSystem.getProjectionType().vertexSorting());
+        // The lambda below runs later in the frame, so it needs a list variable that is never reassigned
+        final List<RadiusState> arenas = drawList;
 
         // The matrix stack for this frame
         PoseStack matrices = context.poseStack();
         matrices.pushPose();
         // Shift the world so the camera is at the origin (keeps float precision high far from spawn)
         matrices.translate(-camera.x, -camera.y, -camera.z);
-        Matrix4fc matrix = matrices.last().pose();
 
-        // Where the vertices are written
-        VertexConsumer builder = stagedBuffer.getVertexBuilder(draw);
-        // Tile budget shared by all arenas
-        int tilesLeft = set.maxTilesDrawn();
-        for (RadiusState a : drawList) {
-            // Wall first, then the invalid tiles with whatever tile budget is left
-            buildGeometry(builder, matrix, a, set);
-            tilesLeft -= buildInvalidTiles(builder, matrix, a.invalidTiles(), camera, tilesLeft, set);
-        }
-
-        // Restore the matrix stack
-        matrices.popPose();
-
-        // Send the vertices to the GPU
-        stagedBuffer.upload();
-        // Info needed to run the draw
-        var info = stagedBuffer.getExecuteInfo(draw);
-        if (info != null) {
-            Minecraft client = Minecraft.getInstance();
-
-            // Uniform data the shader needs (matrices, color multiplier and offsets)
-            var dynamicTransforms = RenderSystem.getDynamicUniforms().writeTransform(
-                    RenderSystem.getModelViewMatrixCopy(), COLOR_MODULATOR, MODEL_OFFSET, TEXTURE_MATRIX);
-
-            // The screen's color and depth targets
-            var mainTarget = client.gameRenderer.mainRenderTarget();
-            var colorView = mainTarget.getColorTextureView();
-            var depthView = mainTarget.getDepthTextureView();
-
-            // Draw only if there is a color target
-            if (colorView != null) {
-                // A render pass groups the draw commands. try-with-resources closes it automatically
-                try (var renderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-                        () -> MOD_ID + " arena area rendering",
-                        colorView, Optional.empty(), depthView, OptionalDouble.empty())) {
-                    // Use the filled-box pipeline
-                    renderPass.setPipeline(PIPELINE);
-                    // Standard uniforms (projection and so on)
-                    RenderSystem.bindDefaultUniforms(renderPass);
-                    // Our own transform data
-                    renderPass.setUniform("DynamicTransforms", dynamicTransforms);
-                    // Bind the vertices
-                    renderPass.setVertexBuffer(0, info.vertexBuffer().slice());
-                    // Bind the indices that turn each quad into triangles
-                    renderPass.setIndexBuffer(info.indexBuffer(), info.indexType());
-                    // Draw everything that was written
-                    renderPass.drawIndexed(info.indexCount(), 1, info.firstIndex(), info.baseVertex(), 0);
-                }
+        // Vanilla filled-box render type: translucent, depth tested (hidden behind blocks).
+        // The game owns the vertex buffer and the render pass, and calls this lambda when it wants the vertices
+        context.submitNodeCollector().submitCustomGeometry(matrices, RenderTypes.debugFilledBox(), (pose, builder) -> {
+            Matrix4fc matrix = pose.pose();
+            // Tile budget shared by all arenas
+            int tilesLeft = set.maxTilesDrawn();
+            for (RadiusState a : arenas) {
+                // Wall first, then the invalid tiles with whatever tile budget is left
+                buildGeometry(builder, matrix, a, set);
+                tilesLeft -= buildInvalidTiles(builder, matrix, a.invalidTiles(), camera, tilesLeft, set);
             }
-        }
+        });
 
-        // Tell the buffer this frame's draws are finished so it can be reused
-        stagedBuffer.endFrame();
+        // Restore the matrix stack (the submit keeps its own copy of the matrix)
+        matrices.popPose();
     }
 
     // Writes the wall of one arena into the buffer
@@ -894,15 +809,5 @@ public final class ArenaRadiusRenderer {
     // Adds one vertex: moves the position by the matrix and sets the color and alpha
     private static void vertex(VertexConsumer b, Matrix4fc m, float[] c, float alpha, double x, double y, double z) {
         b.addVertex(m, (float) x, (float) y, (float) z).setColor(c[0], c[1], c[2], alpha);
-    }
-
-    // ── Cleanup ───────────────────────────────────────────────────────────────
-
-    // Releases the GPU buffer (called when the game closes)
-    private static void close() {
-        if (stagedBuffer != null) {
-            stagedBuffer.close();
-            stagedBuffer = null;
-        }
     }
 }
