@@ -145,7 +145,7 @@ public class SummonersCaneItem extends Item implements MagicIndicator {
 
         // Set cooldown and return a success value for the interaction result
         player.getCooldowns().addCooldown(this.getDefaultInstance(), COOLDOWN_TICKS);
-        level.playSound(null, player, SoundEvents.WET_SPONGE_STEP, SoundSource.PLAYERS, 1.0f, 1.0f);
+        level.playSound(null, player, SoundEvents.WET_SPONGE.stepSound().orElseThrow().value(), SoundSource.PLAYERS, 1.0f, 1.0f);
         return InteractionResult.SUCCESS;
     }
 
