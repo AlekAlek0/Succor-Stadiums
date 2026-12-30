@@ -9,9 +9,6 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 
-import java.util.LinkedHashSet;
-import java.util.Set;
-
 public class FlintCharmItem extends Item {
     private static final Identifier ATTACK_DAMAGE_MODIFIER_ID =
             Identifier.fromNamespaceAndPath("succorstadiums", "flint_charm_attack_damage");
@@ -36,7 +33,7 @@ public class FlintCharmItem extends Item {
                 // Suppress the default tooltip created
                 .component(
                         DataComponents.TOOLTIP_DISPLAY,
-                        new TooltipDisplay(false, new LinkedHashSet<>(Set.of(DataComponents.ATTRIBUTE_MODIFIERS)))
+                        TooltipDisplay.DEFAULT.withHidden(DataComponents.ATTRIBUTE_MODIFIERS, true)
                 )
         );
     }
