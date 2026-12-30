@@ -49,7 +49,7 @@ public class BaleArrowEntity extends AbstractArrow {
                 if (horizontalDirection.lengthSqr() > 1.0E-7D && resistance > 0.0D) {
                     Vec3 push = horizontalDirection.normalize().scale(BALE_ARROW_KNOCKBACK_IMPULSE * resistance);
                     livingTarget.push(push.x, 0.1D, push.z);
-                    livingTarget.hurtMarked = true;
+                    livingTarget.syncVelocity = true;
                 }
             }
         }
