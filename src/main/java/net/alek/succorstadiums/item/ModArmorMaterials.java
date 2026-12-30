@@ -49,6 +49,6 @@ public class ModArmorMaterials {
     // Create red cloth armor material
     public static final ArmorMaterial RED_CLOTH_ARMOR_MATERIAL = new ArmorMaterial(0,
             ArmorMaterials.makeDefense(1,2,2,1, 0),
-            25, Holder.direct(SoundEvents.WOOL_HIT), 0.0f, 0.0f, null, RED_CLOTH_ARMOR_KEY);
+            25, SoundEvents.WOOL.hitSound().orElseThrow(), 0.0f, 0.0f, null, RED_CLOTH_ARMOR_KEY);
 
 }
