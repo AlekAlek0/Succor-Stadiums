@@ -1,8 +1,8 @@
 package net.alek.succorstadiums.mixin.mana;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Hud;
@@ -160,14 +160,14 @@ public abstract class HudManaMixin {
             int yo = yLine - row * 10;
             int pointsForThisIcon = (index + 1) * POINTS_PER_ICON;
 
-            graphics.blit(RenderPipelines.GUI_TEXTURED, manaEmpty, xo, yo,
+            graphics.blit(GuiPipeline.TEXTURED, manaEmpty, xo, yo,
                     0.0F, 0.0F, ICON_SIZE, ICON_SIZE, ICON_SIZE, ICON_SIZE, ARGB.opaque(-1));
 
             if (pointsForThisIcon <= mana) {
-                graphics.blit(RenderPipelines.GUI_TEXTURED, manaFull, xo, yo,
+                graphics.blit(GuiPipeline.TEXTURED, manaFull, xo, yo,
                         0.0F, 0.0F, ICON_SIZE, ICON_SIZE, ICON_SIZE, ICON_SIZE, ARGB.opaque(-1));
             } else if (pointsForThisIcon - 1 <= mana) {
-                graphics.blit(RenderPipelines.GUI_TEXTURED, manaHalf, xo, yo,
+                graphics.blit(GuiPipeline.TEXTURED, manaHalf, xo, yo,
                         0.0F, 0.0F, ICON_SIZE, ICON_SIZE, ICON_SIZE, ICON_SIZE, ARGB.opaque(-1));
             }
         }
@@ -185,14 +185,14 @@ public abstract class HudManaMixin {
                 int yo = yLine - row * 10;
                 int pointsForThisIcon = (i + 1) * POINTS_PER_ICON;
 
-                graphics.blit(RenderPipelines.GUI_TEXTURED, hyperEmpty, xo, yo,
+                graphics.blit(GuiPipeline.TEXTURED, hyperEmpty, xo, yo,
                         0.0F, 0.0F, ICON_SIZE, ICON_SIZE, ICON_SIZE, ICON_SIZE, ARGB.opaque(-1));
 
                 if (pointsForThisIcon <= hypermana) {
-                    graphics.blit(RenderPipelines.GUI_TEXTURED, hyperFull, xo, yo,
+                    graphics.blit(GuiPipeline.TEXTURED, hyperFull, xo, yo,
                             0.0F, 0.0F, ICON_SIZE, ICON_SIZE, ICON_SIZE, ICON_SIZE, ARGB.opaque(-1));
                 } else if (pointsForThisIcon - 1 <= hypermana) {
-                    graphics.blit(RenderPipelines.GUI_TEXTURED, hyperHalf, xo, yo,
+                    graphics.blit(GuiPipeline.TEXTURED, hyperHalf, xo, yo,
                             0.0F, 0.0F, ICON_SIZE, ICON_SIZE, ICON_SIZE, ICON_SIZE, ARGB.opaque(-1));
                 }
             }
