@@ -89,11 +89,10 @@ public class SuccorStadiumsClient implements ClientModInitializer {
 
         ClientPlayNetworking.registerGlobalReceiver(ResurrectionAmuletPayload.TYPE, (payload, context) -> context.client().execute(() -> {
             ItemStack stack = new ItemStack(ModItems.RESURRECTION_AMULET);
-            context.client().gameRenderer.displayItemActivation(stack);
-
             var level = context.client().level;
             var player = context.client().player;
             if (level == null || player == null) return;
+            player.displayItemActivation(stack);
 
             for (int i = 0; i < 100; i++) {
                 level.addParticle(
