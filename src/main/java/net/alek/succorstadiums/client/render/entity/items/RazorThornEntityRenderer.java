@@ -46,11 +46,11 @@ public class RazorThornEntityRenderer extends EntityRenderer<RazorThornEntity, R
         poseStack.pushPose();
 
         if (state.plantedOnGround) {
-            poseStack.mulPose(Axis.YP.rotationDegrees(state.yRot - 90.0f));
-            poseStack.mulPose(Axis.ZP.rotationDegrees(270.0f));
+            poseStack.rotateDegrees(Axis.YP, state.yRot - 90.0f);
+            poseStack.rotateDegrees(Axis.ZP, 270.0f);
         } else {
-            poseStack.mulPose(Axis.YP.rotationDegrees(state.yRot - 90.0f));
-            poseStack.mulPose(Axis.ZP.rotationDegrees(state.xRot));
+            poseStack.rotateDegrees(Axis.YP, state.yRot - 90.0f);
+            poseStack.rotateDegrees(Axis.ZP, state.xRot);
         }
 
         state.item.submit(poseStack, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);

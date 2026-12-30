@@ -22,7 +22,7 @@ import net.alek.succorstadiums.entity.projectile.ThistleEntity;
 import net.alek.succorstadiums.SuccorStadiums;
 import net.alek.succorstadiums.item.ModItems;
 
-// ThistleEntityRenderer class: draws the Blockbench model from the thistle projectile json file
+// ThistleEntityRenderer class: draws the Blockbench model from the thistle projectile JSON file
 public class ThistleEntityRenderer extends EntityRenderer<ThistleEntity, ThistleEntityRenderer.ThistleRenderState> {
 
     private static final Identifier MODEL =
@@ -71,8 +71,8 @@ public class ThistleEntityRenderer extends EntityRenderer<ThistleEntity, Thistle
         poseStack.translate(0.0F, state.boundingBoxHeight / 2.0F, 0.0F);
 
         // Point the flower (the north side of the model) in the direction of flight
-        poseStack.mulPose(Axis.YP.rotationDegrees(state.yRot + 180.0F));
-        poseStack.mulPose(Axis.XP.rotationDegrees(state.xRot));
+        poseStack.rotateDegrees(Axis.YP, state.yRot + 180.0F);
+        poseStack.rotateDegrees(Axis.XP, state.xRot);
         poseStack.translate(0.0F, MODEL_OFFSET_Y, MODEL_OFFSET_Z);
 
         state.item.submit(poseStack, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
