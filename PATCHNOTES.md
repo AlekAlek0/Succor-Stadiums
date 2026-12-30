@@ -13,6 +13,9 @@
 - Changed Arachno Carapace armor step height to +0.1 blocks per piece, up to +0.4 with the full set, from +0.05 per piece, up to +0.2
 - Changed Paralysis spark particles to dark blue-green from white
 - Changed Mana Sickness star particles to start as a full star and play in reverse, from ending on the full star
+- Changed Magic Thistle thistle size to 0.31 blocks from 0.25 blocks, making it easier to hit with
+- Changed Magic Thistle quick shot speed to 4 blocks per second from 3 blocks per second
+- Changed Magic Thistle charged shot speed to 6 blocks per second from 5 blocks per second
 
 **Succor Stadiums 1.0.0 for Minecraft 26.2 (2026-12-27)**
 

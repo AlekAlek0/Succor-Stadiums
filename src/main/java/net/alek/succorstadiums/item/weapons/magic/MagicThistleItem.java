@@ -37,8 +37,8 @@ public class MagicThistleItem extends Item implements MagicIndicator {
 
     // Everything that differs between the two shots
     private enum Shot {
-        UNCHARGED(3.0F, 3.0F, 20 * 6, 1, 1), // Half a star
-        CHARGED(6.0F, 5.0F, 20 * 12, 2, 2); // 1 Star
+        UNCHARGED(3.0F, 4.0F, 20 * 6, 1, 1), // Half a star
+        CHARGED(6.0F, 6.0F, 20 * 12, 2, 2); // 1 Star
 
         private final float damage;
         private final float blocksPerSecond;
