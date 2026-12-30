@@ -3,6 +3,8 @@ package net.alek.succorstadiums.item;
 import net.minecraft.world.item.ToolMaterial;
 import net.minecraft.tags.BlockTags;
 
+import net.alek.succorstadiums.datagen.ModItemTagProvider;
+
 // ModToolMaterials class
 public class ModToolMaterials {
 
@@ -13,7 +15,7 @@ public class ModToolMaterials {
             0F,
             0F,
             25,
-            null
+            ModItemTagProvider.NO_REPAIR_MATERIALS
     );
 
     // Create bone dagger tool material
@@ -23,7 +25,7 @@ public class ModToolMaterials {
             0F,
             0F,
             25,
-            null
+            ModItemTagProvider.NO_REPAIR_MATERIALS
     );
 
     // Create bananner blade tool material
@@ -33,7 +35,7 @@ public class ModToolMaterials {
             0F,
             0F,
             25,
-            null
+            ModItemTagProvider.NO_REPAIR_MATERIALS
     );
 
     // Create fumblebringer fork tool material
@@ -43,7 +45,7 @@ public class ModToolMaterials {
             0F,
             0F,
             25,
-            null
+            ModItemTagProvider.NO_REPAIR_MATERIALS
     );
 
     // Create great sword of the forest tool material
@@ -53,7 +55,7 @@ public class ModToolMaterials {
             0,
             0,
             25,
-            null
+            ModItemTagProvider.NO_REPAIR_MATERIALS
     );
 
     // Create sword of the forest tool material
@@ -63,7 +65,7 @@ public class ModToolMaterials {
             0,
             0,
             25,
-            null
+            ModItemTagProvider.NO_REPAIR_MATERIALS
     );
 
     // Create sprout sickle tool material
@@ -73,7 +75,7 @@ public class ModToolMaterials {
             0,
             0,
             25,
-            null
+            ModItemTagProvider.NO_REPAIR_MATERIALS
     );
 
 
@@ -84,7 +86,7 @@ public class ModToolMaterials {
             0,
             0,
             25,
-            null
+            ModItemTagProvider.NO_REPAIR_MATERIALS
     );
 
     // Create summoners cane tool material
@@ -94,6 +96,6 @@ public class ModToolMaterials {
             0,
             0,
             25,
-            null
+            ModItemTagProvider.NO_REPAIR_MATERIALS
     );
 }

@@ -1,10 +1,10 @@
 package net.alek.succorstadiums.dev;
 
 import net.minecraft.world.item.enchantment.ItemEnchantments;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
@@ -12,16 +12,16 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.commands.Commands;
-import net.minecraft.world.level.Level;
 import net.minecraft.ChatFormatting;
 
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.Collection;
 import java.util.UUID;
 import java.util.Set;
 
@@ -63,14 +63,14 @@ public class DevCommands {
         return Commands.literal("mana")
                 .then(Commands.literal("add")
                         .then(Commands.argument("targets", EntityArgument.players())
-                                .then(Commands.argument("amount", IntegerArgumentType.integer(0))
+                                .then(Commands.argument("amount", IntegerArgument.integer(0))
                                         .executes(DevCommands::executeAddMana)
                                 )
                         )
                 )
                 .then(Commands.literal("consume")
                         .then(Commands.argument("targets", EntityArgument.players())
-                                .then(Commands.argument("amount", IntegerArgumentType.integer(0))
+                                .then(Commands.argument("amount", IntegerArgument.integer(0))
                                         .executes(DevCommands::executeConsumeMana)
                                 )
                         )
@@ -82,14 +82,14 @@ public class DevCommands {
         return Commands.literal("hypermana")
                 .then(Commands.literal("add")
                         .then(Commands.argument("targets", EntityArgument.players())
-                                .then(Commands.argument("amount", IntegerArgumentType.integer(0))
+                                .then(Commands.argument("amount", IntegerArgument.integer(0))
                                         .executes(DevCommands::executeAddHypermana)
                                 )
                         )
                 )
                 .then(Commands.literal("consume")
                         .then(Commands.argument("targets", EntityArgument.players())
-                                .then(Commands.argument("amount", IntegerArgumentType.integer(0))
+                                .then(Commands.argument("amount", IntegerArgument.integer(0))
                                         .executes(DevCommands::executeConsumeHypermana)
                                 )
                         )
@@ -204,52 +204,60 @@ public class DevCommands {
         return 1;
     }
 
-    // Helper method for the mana add command
-    private static int executeAddMana(CommandContext<CommandSourceStack> ctx) {
-        Player player = (Player) ctx.getSource().getEntity();
-        Level level = ctx.getSource().getLevel();
-        int amount = IntegerArgumentType.getInteger(ctx, "amount");
+    // Helper method for the mana add command. Returns how many players got mana
+    private static int executeAddMana(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        int amount = IntegerArgument.getInteger(ctx, "amount");
+        int changed = 0;
 
-        assert player != null;
-        ManaData current = ManaHelper.get(player);
-        if (current.getMana() >= ManaHelper.getMaxMana(player)) {
-            level.playSound(null, player, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.UI, 1.0f, 0.7f);
-            player.sendOverlayMessage(MANA_FULL_MESSAGE);
-            return 0;
+        for (ServerPlayer target : EntityArgument.getPlayers(ctx, "targets")) {
+
+            // Tell a target whose mana is already full, then move on to the next one
+            if (ManaHelper.get(target).getMana() >= ManaHelper.getMaxMana(target)) {
+                target.level().playSound(null, target, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.UI, 1.0f, 0.7f);
+                target.sendOverlayMessage(MANA_FULL_MESSAGE);
+                continue;
+            }
+
+            ManaHelper.addMana(target, amount);
+            changed++;
         }
 
-        ManaHelper.addMana(player, amount);
-
-        return 0;
+        return changed;
     }
 
-    // Helper method for the mana consume command
-    private static int executeConsumeMana(CommandContext<CommandSourceStack> ctx) {
-        Player player = (Player) ctx.getSource().getEntity();
-        int amount = IntegerArgumentType.getInteger(ctx, "amount");
+    // Helper method for the mana consume command. Returns how many players were targeted
+    private static int executeConsumeMana(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        Collection<ServerPlayer> targets = EntityArgument.getPlayers(ctx, "targets");
+        int amount = IntegerArgument.getInteger(ctx, "amount");
 
-        ManaHelper.consumeManaOnlyClamped(player, amount);
+        for (ServerPlayer target : targets) {
+            ManaHelper.consumeManaOnlyClamped(target, amount);
+        }
 
-        return 0;
+        return targets.size();
     }
 
-    // Helper method for the hypermana add command
-    private static int executeAddHypermana(CommandContext<CommandSourceStack> ctx) {
-        Player player = (Player) ctx.getSource().getEntity();
-        int amount = IntegerArgumentType.getInteger(ctx, "amount");
+    // Helper method for the hypermana add command. Returns how many players were targeted
+    private static int executeAddHypermana(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        Collection<ServerPlayer> targets = EntityArgument.getPlayers(ctx, "targets");
+        int amount = IntegerArgument.getInteger(ctx, "amount");
 
-        ManaHelper.addHypermana(player, amount);
+        for (ServerPlayer target : targets) {
+            ManaHelper.addHypermana(target, amount);
+        }
 
-        return 0;
+        return targets.size();
     }
 
-    // Helper method for the hypermana consume command
-    private static int executeConsumeHypermana(CommandContext<CommandSourceStack> ctx) {
-        Player player = (Player) ctx.getSource().getEntity();
-        int amount = IntegerArgumentType.getInteger(ctx, "amount");
+    // Helper method for the hypermana consume command. Returns how many players were targeted
+    private static int executeConsumeHypermana(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        Collection<ServerPlayer> targets = EntityArgument.getPlayers(ctx, "targets");
+        int amount = IntegerArgument.getInteger(ctx, "amount");
 
-        ManaHelper.consumeHypermanaClamped(player, amount);
+        for (ServerPlayer target : targets) {
+            ManaHelper.consumeHypermanaClamped(target, amount);
+        }
 
-        return 0;
+        return targets.size();
     }
 }

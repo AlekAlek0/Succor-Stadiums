@@ -38,6 +38,10 @@ public class ModItemTagProvider extends FabricTagsProvider.ItemTagsProvider {
     public static final TagKey<Item> NO_CRIT_WEAPONS = TagKey.create(Registries.ITEM,
             Identifier.fromNamespaceAndPath(SuccorStadiums.MOD_ID, "no_crit_weapons"));
 
+    // Left empty on purpose: gear using it has no repair material, but two of the same item still combine in an anvil
+    public static final TagKey<Item> NO_REPAIR_MATERIALS = TagKey.create(Registries.ITEM,
+            Identifier.fromNamespaceAndPath(SuccorStadiums.MOD_ID, "no_repair_materials"));
+
 
     @Override
     protected void addTags(HolderLookup.@NonNull Provider wrapperLookup) {
@@ -82,5 +86,8 @@ public class ModItemTagProvider extends FabricTagsProvider.ItemTagsProvider {
         builder(NO_CRIT_WEAPONS)
                 .add(ResourceKey.create(Registries.ITEM,
                         Identifier.fromNamespaceAndPath(SuccorStadiums.MOD_ID, "sprout_sickle")));
+
+        // The game needs this tag's file to exist, even though nothing is in it
+        builder(NO_REPAIR_MATERIALS);
     }
 }
