@@ -38,8 +38,8 @@ public class EnhancementMenu extends AbstractContainerMenu {
         super(ModMenus.ENHANCEMENT, containerId);
         this.access = access;
 
-        this.addSlot(new Slot(inputs, 0, 8, 48));
-        this.addSlot(new Slot(inputs, 1, 44, 48) {
+        this.addSlot(new Slot(inputs, 0, 8, 48, Slot.Section.INPUT));
+        this.addSlot(new Slot(inputs, 1, 44, 48, Slot.Section.SECOND_INPUT) {
 
             @Override
             public Identifier getNoItemIcon() {
@@ -48,21 +48,15 @@ public class EnhancementMenu extends AbstractContainerMenu {
         });
 
         Container result = new SimpleContainer(1);
-        this.addSlot(new Slot(result, 0, 98, 48) {
+        this.addSlot(new Slot(result, 0, 98, 48, Slot.Section.RESULT) {
             @Override
             public boolean mayPlace(@NonNull ItemStack stack) {
                 return false;
             }
         });
 
-        for (int row = 0; row < 3; row++) {
-            for (int col = 0; col < 9; col++) {
-                this.addSlot(new Slot(inventory, col + row * 9 + 9, 8 + col * 18, 84 + row * 18));
-            }
-        }
-        for (int col = 0; col < 9; col++) {
-            this.addSlot(new Slot(inventory, col, 8 + col * 18, 142));
-        }
+        // Add the player's inventory and hotbar slots
+        this.addStandardInventorySlots(inventory, 8, 84);
     }
 
     @Override
