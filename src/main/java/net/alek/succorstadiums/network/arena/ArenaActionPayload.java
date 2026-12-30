@@ -1,13 +1,15 @@
 package net.alek.succorstadiums.network.arena;
 
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.Identifier;
 
+import io.netty.buffer.ByteBuf;
+
 import org.jspecify.annotations.NonNull;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import net.alek.succorstadiums.SuccorStadiums;
@@ -37,6 +39,10 @@ public record ArenaActionPayload(Action action, String arenaName, String newName
     public static final CustomPacketPayload.Type<ArenaActionPayload> TYPE =
             new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(SuccorStadiums.MOD_ID, "arena_action"));
 
+    // Writes and reads a list of text, used for the player names
+    private static final StreamCodec<ByteBuf, List<String>> STRING_LIST =
+            ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list());
+
     // Defines how to write the payload to bytes and read it back; both halves must use the same field order
     public static final StreamCodec<FriendlyByteBuf, ArenaActionPayload> CODEC = StreamCodec.of(
             (buf, p) -> {
@@ -52,7 +58,7 @@ public record ArenaActionPayload(Action action, String arenaName, String newName
                 buf.writeInt(p.width());
                 buf.writeInt(p.length());
                 buf.writeInt(p.delay());
-                buf.writeCollection(p.playerNames(), FriendlyByteBuf::writeUtf);
+                STRING_LIST.encode(buf, p.playerNames());
             },
 
             // Read the fields back in the same order they were written
@@ -67,7 +73,7 @@ public record ArenaActionPayload(Action action, String arenaName, String newName
                 int width = buf.readInt();
                 int length = buf.readInt();
                 int delay = buf.readInt();
-                List<String> playerNames = buf.readCollection(ArrayList::new, FriendlyByteBuf::readUtf);
+                List<String> playerNames = STRING_LIST.decode(buf);
 
                 // Return the new ArenaActionPayload
                 return new ArenaActionPayload(action, arenaName, newName, waveNumber, x, y, z, width, length, delay, playerNames);
