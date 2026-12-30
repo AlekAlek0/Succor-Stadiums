@@ -32,32 +32,30 @@ import net.alek.succorstadiums.item.ModItems;
 @Mixin(MerchantScreen.class)
 public abstract class MerchantWithdrawButtonMixin {
 
-    // Get the shopItem from the villager trade
+    // Get the index of the selected villager trade
     @Shadow
-    private int shopItem;
+    private int selectedOfferIndex;
 
     // Initialize the button
     @Unique
     private PouchIconButton succorstadiums$withdrawButton;
 
-    // Inject code at the end of the init method of the MerchantScreen class with our custom code to add our custom button
-    @Inject(method = "init", at = @At("TAIL"))
+    // Inject code at the end of the MerchantScreen constructor to add our custom button.
+    // MerchantScreen has no init method of its own to inject into, and it keeps its widgets when the window is resized,
+    // so the button only has to be added once
+    @Inject(method = "<init>", at = @At("TAIL"))
     private void succorstadiums$addWithdrawButton(CallbackInfo ci) {
-
-        // Get the merchant screen and calculate the top left corner of the trade screen
         MerchantScreen self = (MerchantScreen) (Object) this;
-        int xo = (self.width - 276) / 2;
-        int yo = (self.height - 166) / 2;
 
-        // Create the button and set its visibility to false
-        this.succorstadiums$withdrawButton = new PouchIconButton(xo + 248, yo + 36, button -> succorstadiums$onWithdrawClicked());
-        this.succorstadiums$withdrawButton.visible = false;
+        // Create the button and set its visibility to false. The screen has no size yet, so the position is set later
+        this.succorstadiums$withdrawButton = new PouchIconButton(0, 0, button -> succorstadiums$onWithdrawClicked());
+        this.succorstadiums$withdrawButton.setVisible(false);
 
         // Add the custom button to the merchants screen list of ui widgets
         ((ScreenInvokerMixin) self).succorstadiums$invokeAddRenderableWidget(this.succorstadiums$withdrawButton);
     }
 
-    // Inject code at the end of the extractContents method to update the visibility of our custom button
+    // Inject code at the end of the extractContents method to update the position and visibility of our custom button
     @Inject(method = "extractContents", at = @At("TAIL"))
     private void succorstadiums$updateWithdrawButtonVisibility(CallbackInfo ci) {
 
@@ -65,6 +63,11 @@ public abstract class MerchantWithdrawButtonMixin {
         MerchantScreen self = (MerchantScreen) (Object) this;
         MerchantMenu menu = self.getMenu();
         MerchantOffers offers = menu.getOffers();
+
+        // Place the button relative to the top left corner of the trade screen, so it follows window resizes
+        int xo = (self.width - 276) / 2;
+        int yo = (self.height - 166) / 2;
+        this.succorstadiums$withdrawButton.setPosition(xo + 248, yo + 36);
 
         // Initialize variables of if the trade costs coins and how many required coins
         boolean costsCoins = false;
@@ -78,10 +81,10 @@ public abstract class MerchantWithdrawButtonMixin {
 
         // Check to make sure the offer isn't empty, has a valid index of at least 1 or greater
         // and that the selected trade isn't past the end of the list
-        if (!offers.isEmpty() && this.shopItem >= 0 && this.shopItem < offers.size()) {
+        if (!offers.isEmpty() && this.selectedOfferIndex >= 0 && this.selectedOfferIndex < offers.size()) {
 
             // Get the trade offer and offer costs
-            MerchantOffer offer = offers.get(this.shopItem);
+            MerchantOffer offer = offers.get(this.selectedOfferIndex);
             ItemStack costA = offer.getCostA();
             ItemStack costB = offer.getCostB();
 
@@ -103,7 +106,7 @@ public abstract class MerchantWithdrawButtonMixin {
         }
 
         // Set the visibility of the button based on if the offer costs coins and if we have a pouch
-        this.succorstadiums$withdrawButton.visible = costsCoins && hasPouch;
+        this.succorstadiums$withdrawButton.setVisible(costsCoins && hasPouch);
 
         // Set the activity of the button based on if the offer costs coins and if we have enough coins for the trade cost
         this.succorstadiums$withdrawButton.active = costsCoins && hasPouch && availableCoins >= requiredCoins;
@@ -115,7 +118,7 @@ public abstract class MerchantWithdrawButtonMixin {
     // Helper method to send the payload when user clicks the custom button
     @Unique
     private void succorstadiums$onWithdrawClicked() {
-        ClientPlayNetworking.send(new WithdrawExactCoinsPayload(this.shopItem));
+        ClientPlayNetworking.send(new WithdrawExactCoinsPayload(this.selectedOfferIndex));
     }
 
     // Iterate through the inventory and find what stack contains the plains coin pouch
@@ -152,14 +155,14 @@ public abstract class MerchantWithdrawButtonMixin {
         }
 
         @Override
-        protected void extractContents(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        protected void extractContents(@NonNull GuiGraphicsExtractor graphics) {
             int bgColor;
 
             // Set the bgColor based on if the button is active or not
             if (!this.active) {
                 bgColor = 0xFF202020;
             } else {
-                bgColor = this.isHoveredOrFocused() ? 0xFF5A5A5A : 0xFF3C3C3C;
+                bgColor = this.isHighlighted() ? 0xFF5A5A5A : 0xFF3C3C3C;
             }
 
             // Create the button fill and outline
@@ -176,7 +179,7 @@ public abstract class MerchantWithdrawButtonMixin {
 
             // If the user is hovering over the button create the tooltip
             if (this.isHovered()) {
-                graphics.setTooltipForNextFrame(Minecraft.getInstance().font, this.getMessage(), mouseX, mouseY);
+                graphics.setTooltipForNextFrame(Minecraft.getInstance().font, this.getMessage(), graphics.mouseX(), graphics.mouseY());
             }
         }
 

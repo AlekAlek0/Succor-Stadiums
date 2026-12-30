@@ -3,7 +3,6 @@ package net.alek.succorstadiums.mixin.item.equipment;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Hud;
 
@@ -36,11 +35,11 @@ public abstract class HudPouchMixin {
     private static final int BOTTOM_OFFSET = 4;
 
     @Inject(method = "extractItemHotbar", at = @At("TAIL"))
-    private void succorstadiums$extractPouchCounter(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void succorstadiums$extractPouchCounter(GuiGraphicsExtractor graphics, CallbackInfo ci) {
 
         // Get the player and total coins count in pouch
         Player player = this.minecraft.player;
-        assert player != null;
+        if (player == null) return;
         int total = succorstadiums$getTotalCoins(player);
 
         // If total is less than or equal to 0 do nothing and return
