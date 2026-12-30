@@ -1,13 +1,15 @@
 package net.alek.succorstadiums.network.arena;
 
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.Identifier;
 
+import io.netty.buffer.ByteBuf;
+
 import org.jspecify.annotations.NonNull;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import net.alek.succorstadiums.arena.MobPresetManager;
@@ -19,6 +21,10 @@ public record MobPresetsPayload(List<PresetEntry> presets) implements CustomPack
 
     public static final CustomPacketPayload.Type<MobPresetsPayload> TYPE =
             new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(SuccorStadiums.MOD_ID, "mob_presets"));
+
+    // Writes and reads a list of text, used for the armor items
+    private static final StreamCodec<ByteBuf, List<String>> STRING_LIST =
+            ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list());
 
     /** Longest preset name allowed, on both the client form and the server. */
     public static final int MAX_NAME_LENGTH = 32;
@@ -39,21 +45,26 @@ public record MobPresetsPayload(List<PresetEntry> presets) implements CustomPack
             buf.writeUtf(name);
             buf.writeUtf(mainHandItem);
             buf.writeUtf(offHandItem);
-            buf.writeCollection(armorItems, FriendlyByteBuf::writeUtf);
+            STRING_LIST.encode(buf, armorItems);
             buf.writeUtf(potionEffects);
             buf.writeUtf(enchantments);
         }
 
         public static PresetEntry read(FriendlyByteBuf buf) {
             return new PresetEntry(buf.readUtf(), buf.readUtf(), buf.readUtf(),
-                    buf.readCollection(ArrayList::new, FriendlyByteBuf::readUtf),
+                    STRING_LIST.decode(buf),
                     buf.readUtf(), buf.readUtf());
         }
     }
 
-    public static final StreamCodec<FriendlyByteBuf, MobPresetsPayload> CODEC = StreamCodec.of(
-            (buf, p) -> buf.writeCollection(p.presets(), (b, e) -> e.write(b)),
-            buf -> new MobPresetsPayload(buf.readCollection(ArrayList::new, PresetEntry::read))
+    // Writes and reads one preset, using PresetEntry's own write and read methods
+    private static final StreamCodec<FriendlyByteBuf, PresetEntry> ENTRY_CODEC =
+            StreamCodec.ofMember(PresetEntry::write, PresetEntry::read);
+
+    // Sends every preset: list() repeats ENTRY_CODEC for the whole list
+    public static final StreamCodec<FriendlyByteBuf, MobPresetsPayload> CODEC = StreamCodec.composite(
+            ENTRY_CODEC.apply(ByteBufCodecs.list()), MobPresetsPayload::presets,
+            MobPresetsPayload::new
     );
 
     /** Builds the payload from the presets the server has saved. */
