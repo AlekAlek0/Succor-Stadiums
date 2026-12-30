@@ -22,8 +22,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.core.Direction;
 import net.minecraft.core.BlockPos;
 
-import com.mojang.serialization.MapCodec;
-
 import org.jspecify.annotations.NonNull;
 
 import java.util.Map;
@@ -33,7 +31,6 @@ import net.alek.succorstadiums.menu.EnhancementMenu;
 // EnhancementAnvilBlock class
 public class EnhancementAnvilBlock extends HorizontalDirectionalBlock {
 
-    public static final MapCodec<EnhancementAnvilBlock> CODEC = simpleCodec(EnhancementAnvilBlock::new);
     public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
     private static final Component TITLE = Component.translatable("container.succorstadiums.enhancement_anvil");
 
@@ -49,11 +46,6 @@ public class EnhancementAnvilBlock extends HorizontalDirectionalBlock {
     public EnhancementAnvilBlock(Properties properties) {
         super(properties);
         this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
-    }
-
-    @Override
-    public @NonNull MapCodec<EnhancementAnvilBlock> codec() {
-        return CODEC;
     }
 
     @Override
