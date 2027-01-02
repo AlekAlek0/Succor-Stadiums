@@ -14,7 +14,7 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Fixed
 
-Fixed a crash that could happen when a Mob Arena ended while another one was running
-Fixed an error when scrolling in menus before joining a world
-Fixed Plains Coin Pouch deposits stopping when the first coin stack in your inventory doesn't fit
-Fixed the dev mana and hypermana commands changing your own mana instead of the chosen players' mana
+- Fixed a crash that could happen when a Mob Arena ended while another one was running
+- Fixed an error when scrolling in menus before joining a world
+- Fixed Plains Coin Pouch deposits stopping when the first coin stack in your inventory doesn't fit
+- Fixed the dev mana and hypermana commands changing your own mana instead of the chosen players' mana
