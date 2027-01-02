@@ -108,6 +108,11 @@ This applies to commit messages, summaries, the changelog and comments.
 - Put warnings about existing worlds, saved data or config files, such as
   backing up worlds, only in the GitHub release notes, under a `**Heads up**`
   heading above the changes. Leave them out of `CHANGELOG.md`.
+- GitHub release notes use the same layout as `CHANGELOG.md`: the linked
+  version header with its date, then `**Heads up**` if there is a warning,
+  then the `###` headings with the same lines. Put the version's link line at
+  the bottom so the header is clickable. Optional mods, such as Mod Menu and
+  JEI, go as the last line under `### Changed`, only in the release notes.
 - For stat changes, show the new value first and the old value second, and
   use the same numbers in in-game tooltips.
 - Don't use internal or modding terms in the changelog: Mixin, datagen,
